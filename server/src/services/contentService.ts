@@ -396,8 +396,82 @@ export function validateChapterContent(
             continue;
           }
           site[field].forEach((project, pIndex) => {
+            const label = `websites[${index}].${field}[${pIndex}]`;
             if (!isPlainObject(project) || !isNonEmptyString(project.id) || !isNonEmptyString(project.name)) {
-              errors.push(`websites[${index}].${field}[${pIndex}] 必须包含 id 与 name`);
+              errors.push(`${label} 必须包含 id 与 name`);
+              return;
+            }
+            for (const key of ["language", "defaultBranch", "updatedAt"] as const) {
+              if (project[key] !== undefined && !isNonEmptyString(project[key])) {
+                errors.push(`${label}.${key} 必须是非空字符串`);
+              }
+            }
+            for (const key of ["stars", "forks", "watchers"] as const) {
+              if (
+                project[key] !== undefined &&
+                (typeof project[key] !== "number" || !Number.isFinite(project[key]) || project[key] < 0)
+              ) {
+                errors.push(`${label}.${key} 必须是非负数字`);
+              }
+            }
+            if (
+              project.collaborators !== undefined &&
+              (!Array.isArray(project.collaborators) ||
+                !project.collaborators.every((item) => typeof item === "string"))
+            ) {
+              errors.push(`${label}.collaborators 必须是字符串数组`);
+            }
+            if (project.files !== undefined) {
+              if (!Array.isArray(project.files)) {
+                errors.push(`${label}.files 必须是数组`);
+              } else {
+                project.files.forEach((file, fIndex) => {
+                  if (
+                    !isPlainObject(file) ||
+                    !isNonEmptyString(file.path) ||
+                    !isNonEmptyString(file.language) ||
+                    !isNonEmptyString(file.content)
+                  ) {
+                    errors.push(`${label}.files[${fIndex}] 必须包含非空 path、language、content`);
+                  }
+                });
+              }
+            }
+            if (project.commits !== undefined) {
+              if (!Array.isArray(project.commits)) {
+                errors.push(`${label}.commits 必须是数组`);
+              } else {
+                project.commits.forEach((commit, cIndex) => {
+                  if (
+                    !isPlainObject(commit) ||
+                    !isNonEmptyString(commit.hash) ||
+                    !isNonEmptyString(commit.author) ||
+                    !isNonEmptyString(commit.message) ||
+                    !isNonEmptyString(commit.time)
+                  ) {
+                    errors.push(`${label}.commits[${cIndex}] 必须包含非空 hash、author、message、time`);
+                  }
+                });
+              }
+            }
+            if (project.issues !== undefined) {
+              if (!Array.isArray(project.issues)) {
+                errors.push(`${label}.issues 必须是数组`);
+              } else {
+                project.issues.forEach((issue, iIndex) => {
+                  if (
+                    !isPlainObject(issue) ||
+                    typeof issue.id !== "number" ||
+                    !Number.isInteger(issue.id) ||
+                    !isNonEmptyString(issue.title) ||
+                    !isNonEmptyString(issue.author) ||
+                    (issue.status !== "open" && issue.status !== "closed") ||
+                    !isNonEmptyString(issue.body)
+                  ) {
+                    errors.push(`${label}.issues[${iIndex}] 必须包含 id、title、author、status（open/closed）、body`);
+                  }
+                });
+              }
             }
           });
         }
@@ -468,6 +542,20 @@ export function validateChapterContent(
           errors.push(`hints[${index}].steps 必须是非空字符串数组`);
         }
       });
+    }
+  }
+
+  // clueEmail（可选）：存在时须为对象且 subject/text 为非空字符串
+  if (raw.clueEmail !== undefined) {
+    if (!isPlainObject(raw.clueEmail)) {
+      errors.push("clueEmail 必须是对象");
+    } else {
+      if (!isNonEmptyString(raw.clueEmail.subject)) {
+        errors.push("clueEmail.subject 必须是非空字符串");
+      }
+      if (!isNonEmptyString(raw.clueEmail.text)) {
+        errors.push("clueEmail.text 必须是非空字符串");
+      }
     }
   }
 

@@ -107,6 +107,23 @@ function clearStoredPlayer(): void {
   }
 }
 
+/** 深比较两个 JSON 值（忽略对象键顺序），用于判断规范化是否改变了存档。 */
+function jsonEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((item, index) => jsonEqual(item, b[index]));
+  }
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  const aRecord = a as Record<string, unknown>;
+  const bRecord = b as Record<string, unknown>;
+  const aKeys = Object.keys(aRecord);
+  if (aKeys.length !== Object.keys(bRecord).length) return false;
+  return aKeys.every(
+    (key) => Object.prototype.hasOwnProperty.call(bRecord, key) && jsonEqual(aRecord[key], bRecord[key]),
+  );
+}
+
 function updateChapterState(
   state: PlayerState,
   chapterId: string,
@@ -252,6 +269,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       const chapterId = content.id;
       const isNewState = stateRes.state === null || stateRes.state === undefined;
       let state: PlayerState;
+      let normalizedChanged = false;
 
       if (isNewState) {
         state = createInitialState(chapters, content);
@@ -261,7 +279,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           chapters: { ...state.chapters, [chapterId]: state.chapters[chapterId] ?? state.chapters[state.currentChapterId] ?? emptyChapterState() },
         };
       } else {
-        const normalized = normalizeState(stateRes.state, chapters, content);
+        const rawState = stateRes.state;
+        const normalized = normalizeState(rawState, chapters, content);
         const chapterState =
           normalized.chapters[chapterId] ??
           normalizeChapterState(normalized.chapters[normalized.currentChapterId], content);
@@ -270,6 +289,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           currentChapterId: chapterId,
           chapters: { ...normalized.chapters, [chapterId]: chapterState },
         };
+        // 旧存档缺 stats 等被规范化为新结构：立即回写服务器（无变化不产生多余 PUT）
+        normalizedChanged = !jsonEqual(rawState, state);
       }
 
       const validAccountIds = (content.accounts ?? []).map((account) => account.id);
@@ -289,8 +310,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       });
       syncBgmSettings(state.settings);
 
-      if (isNewState) {
-        // 首次进入：把初始 state 保存到后端
+      if (isNewState || normalizedChanged) {
+        // 首次进入：把初始 state 保存到后端；旧存档规范化改变了内容（如补 stats）时立即回写
         void saveNowInternal();
       }
     } catch (error) {
@@ -428,7 +449,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         const latest = get();
         if (latest.state) {
           set({ state: bumpWrongAttempts(latest.state, latest.chapterId) });
-          scheduleSave();
+          // 即时保存，避免输错后立刻刷新丢失计数
+          void saveNowInternal();
         }
       }
       return { ok };
@@ -442,7 +464,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const { state, chapterId } = get();
     if (!state) return;
     set({ state: bumpWrongAttempts(state, chapterId) });
-    scheduleSave();
+    void saveNowInternal();
   },
 
   revealHint: (hintId, totalSteps) => {

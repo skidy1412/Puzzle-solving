@@ -1,7 +1,16 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { validatePuzzle } from "../api/client";
 import type { ChapterContent, Flags, PlayerState, Website } from "../api/types";
 import { clearCodehubSessionMarker, useBrowserSession } from "./browserSession";
 import { useGameStore } from "./gameStore";
+
+vi.mock("../api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/client")>();
+  return { ...actual, validatePuzzle: vi.fn() };
+});
+
+const mockedValidatePuzzle = vi.mocked(validatePuzzle);
+const realValidate = useGameStore.getState().validate;
 
 const website: Website = {
   domain: "http://codehub.internal",
@@ -95,6 +104,8 @@ const baseFlags: Flags = { siteDomainUnlocked: true, siteAdminLoggedIn: true };
 beforeEach(() => {
   sessionStore.clear();
   (globalThis as unknown as { window?: unknown }).window = fakeWindow;
+  mockedValidatePuzzle.mockReset();
+  mockedValidatePuzzle.mockResolvedValue({ success: false });
   useBrowserSession.getState().reset();
   setupStore({ ...baseFlags });
 });
@@ -208,5 +219,89 @@ describe("browser session 全屏 DDoS 攻击触发与停止后页面", () => {
     expect(session.role).toBe("zhou");
     expect(session.page).toEqual({ type: "ddos-stopped", projectId: "under-attack-project" });
     expect(session.addressInput).toBe("http://codehub.internal");
+  });
+});
+
+function stats(): { wrongAttempts: number; hintsUsed: number } {
+  const { state, chapterId } = useGameStore.getState();
+  return state?.chapters[chapterId]?.stats ?? { wrongAttempts: 0, hintsUsed: 0 };
+}
+
+describe("browser session 登录失败计入 wrongAttempts", () => {
+  beforeEach(() => {
+    useBrowserSession.getState().init(currentFlags());
+    useBrowserSession.getState().logoutSite();
+  });
+
+  it("用户名不在 accounts 中（非空用户名+密码）时 +1，且不发起 validate", async () => {
+    useBrowserSession.getState().setUsernameInput("gamma");
+    useBrowserSession.getState().setPasswordInput("some-pass");
+    await useBrowserSession.getState().submitLogin();
+    expect(useBrowserSession.getState().loginError).toBe("wrong");
+    expect(stats().wrongAttempts).toBe(1);
+    expect(mockedValidatePuzzle).not.toHaveBeenCalled();
+  });
+
+  it("空用户名、空密码或纯空白不计数", async () => {
+    useBrowserSession.getState().setUsernameInput("");
+    useBrowserSession.getState().setPasswordInput("some-pass");
+    await useBrowserSession.getState().submitLogin();
+
+    useBrowserSession.getState().setUsernameInput("gamma");
+    useBrowserSession.getState().setPasswordInput("");
+    await useBrowserSession.getState().submitLogin();
+
+    useBrowserSession.getState().setUsernameInput("gamma");
+    useBrowserSession.getState().setPasswordInput("   ");
+    await useBrowserSession.getState().submitLogin();
+
+    useBrowserSession.getState().setUsernameInput("   ");
+    useBrowserSession.getState().setPasswordInput("some-pass");
+    await useBrowserSession.getState().submitLogin();
+
+    expect(stats().wrongAttempts).toBe(0);
+  });
+
+  it("用户名匹配但密码错误：走 validate 失败只计 1 次，不双计", async () => {
+    // 恢复真实的 gameStore.validate，仅 mock 底层 validatePuzzle 返回失败
+    useGameStore.setState({ validate: realValidate });
+    useBrowserSession.getState().setUsernameInput("alpha");
+    useBrowserSession.getState().setPasswordInput("wrong-pass");
+    await useBrowserSession.getState().submitLogin();
+    expect(useBrowserSession.getState().loginError).toBe("wrong");
+    expect(mockedValidatePuzzle).toHaveBeenCalledTimes(1);
+    expect(stats().wrongAttempts).toBe(1);
+  });
+
+  it("已知用户名 + 空白密码不计数、不发 validate", async () => {
+    useGameStore.setState({ validate: realValidate });
+    useBrowserSession.getState().setUsernameInput("alpha");
+    useBrowserSession.getState().setPasswordInput("   ");
+    await useBrowserSession.getState().submitLogin();
+    expect(useBrowserSession.getState().loginError).toBe("wrong");
+    expect(mockedValidatePuzzle).not.toHaveBeenCalled();
+    expect(stats().wrongAttempts).toBe(0);
+  });
+
+  it("未知用户名 + 空白密码不计数、不发 validate", async () => {
+    useGameStore.setState({ validate: realValidate });
+    useBrowserSession.getState().setUsernameInput("gamma");
+    useBrowserSession.getState().setPasswordInput("   ");
+    await useBrowserSession.getState().submitLogin();
+    expect(useBrowserSession.getState().loginError).toBe("wrong");
+    expect(mockedValidatePuzzle).not.toHaveBeenCalled();
+    expect(stats().wrongAttempts).toBe(0);
+  });
+
+  it("用户名与密码正确时登录成功且不计数", async () => {
+    useGameStore.setState({ validate: realValidate });
+    mockedValidatePuzzle.mockResolvedValueOnce({ success: true });
+    useBrowserSession.getState().setUsernameInput("alpha");
+    useBrowserSession.getState().setPasswordInput("admin-pass");
+    await useBrowserSession.getState().submitLogin();
+    expect(useBrowserSession.getState().loginError).toBeNull();
+    expect(useBrowserSession.getState().page.type).toBe("codehub-admin");
+    expect(mockedValidatePuzzle).toHaveBeenCalledWith("chapter-01", "pz-site-admin-login", "alpha:admin-pass");
+    expect(stats().wrongAttempts).toBe(0);
   });
 });

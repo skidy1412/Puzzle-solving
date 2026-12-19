@@ -6,7 +6,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { openDatabase, resolveDbPath } from "./db/database.js";
+import { loadEnvFile } from "./env.js";
+import { createClueMailLogService } from "./services/clueMailService.js";
 import { loadContentStore, resolveContentDir } from "./services/contentService.js";
+import { createMailService, parseSmtpConfig } from "./services/mailService.js";
 import { createPlayerService } from "./services/playerService.js";
 
 /** 生产模式前端构建目录：相对 server 包根目录的 ../client/dist；可用 CLIENT_DIST_DIR 覆盖 */
@@ -30,6 +33,14 @@ function parsePort(raw: string | undefined): number | null {
 }
 
 function main(): void {
+  // 0. 环境变量：加载 server/.env（已存在的 process.env 优先；不打印任何值）
+  const envResult = loadEnvFile();
+  console.log(
+    envResult.loaded
+      ? `[env] 已加载 server/.env（写入 ${envResult.appliedKeys.length} 项，已有环境变量优先）`
+      : "[env] 未发现 server/.env，使用当前环境变量与默认值",
+  );
+
   // 1. 内容目录
   const resolved = resolveContentDir();
   if (!resolved) {
@@ -57,11 +68,21 @@ function main(): void {
 
   // 3. 应用
   const playerService = createPlayerService(db);
+  const clueMailLogService = createClueMailLogService(db);
+  const smtpConfig = parseSmtpConfig(process.env);
+  const mailService = createMailService(smtpConfig);
+  console.log(
+    smtpConfig
+      ? `[mail] SMTP 已配置（host=${smtpConfig.host}，port=${smtpConfig.port}，secure=${String(smtpConfig.secure)}）`
+      : "[mail] SMTP 未配置（缺少 SMTP_USER/SMTP_PASS，clue-email 将返回 503）",
+  );
   const clientDistDir = resolveClientDistDir();
   const app = createApp({
     contentDir: resolved.dir,
     contentStore,
     playerService,
+    clueMailLogService,
+    mailService,
     clientDistDir,
   });
   if (clientDistDir) {

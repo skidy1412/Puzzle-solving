@@ -1,12 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, ChapterContent, ChapterStats, ChapterSummary, PlayerState } from "../api/types";
-import { putPlayerState, validatePuzzle } from "../api/client";
+import {
+  createPlayer,
+  getChapterContent,
+  getChapters,
+  getPlayerState,
+  putPlayerState,
+  validatePuzzle,
+} from "../api/client";
 import { useGameStore } from "./gameStore";
 import { normalizeState } from "./initState";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
-  return { ...actual, validatePuzzle: vi.fn(), putPlayerState: vi.fn() };
+  return {
+    ...actual,
+    validatePuzzle: vi.fn(),
+    putPlayerState: vi.fn(),
+    getChapters: vi.fn(),
+    getChapterContent: vi.fn(),
+    getPlayerState: vi.fn(),
+    createPlayer: vi.fn(),
+  };
 });
 
 const mockedValidate = vi.mocked(validatePuzzle);
@@ -172,6 +187,29 @@ describe("stats.wrongAttempts 计数与持久化", () => {
     expect(lastCall[2].chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 1, hintsUsed: 0 });
   });
 
+  it("校验失败计数即时保存（不等防抖/无需额外 saveNow）", async () => {
+    setupStore();
+    useGameStore.setState({ player: { playerId: "p1", token: "t1" } });
+    mockedValidate.mockResolvedValueOnce({ success: false });
+    await useGameStore.getState().validate("pz-mail-login", "wrong-mail-pass");
+
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    const firstCall = mockedPut.mock.calls[0]!;
+    expect(firstCall[0]).toBe("p1");
+    expect(firstCall[2].chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 1, hintsUsed: 0 });
+  });
+
+  it("recordWrongAttempt 即时保存（不等防抖/无需额外 saveNow）", () => {
+    setupStore();
+    useGameStore.setState({ player: { playerId: "p2", token: "t2" } });
+    useGameStore.getState().recordWrongAttempt();
+
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    const firstCall = mockedPut.mock.calls[0]!;
+    expect(firstCall[0]).toBe("p2");
+    expect(firstCall[2].chapters["chapter-01"]?.stats.wrongAttempts).toBe(1);
+  });
+
   it("recordWrongAttempt 计数并随存档写入（邮箱不匹配 / DDoS 超时入口）", async () => {
     setupStore();
     useGameStore.setState({ player: { playerId: "p2", token: "t2" } });
@@ -236,5 +274,87 @@ describe("stats.hintsUsed 计数与提示进度", () => {
     useGameStore.getState().resetProgress();
     expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
     expect(hintLevels()).toEqual({});
+  });
+});
+
+describe("bootstrap 载入旧存档时规范化回写", () => {
+  const mockedGetChapters = vi.mocked(getChapters);
+  const mockedGetChapterContent = vi.mocked(getChapterContent);
+  const mockedGetPlayerState = vi.mocked(getPlayerState);
+  const mockedCreatePlayer = vi.mocked(createPlayer);
+
+  const validState: PlayerState = {
+    schemaVersion: 1,
+    currentChapterId: "chapter-01",
+    settings: { volume: 0.5, muted: false },
+    chapters: {
+      "chapter-01": {
+        unlockedAccounts: [],
+        solvedPuzzles: ["pz-encrypted-memo"],
+        currentAccountId: null,
+        readEmails: ["mail-1"],
+        flags: { biosSeen: true },
+        notes: "我的推理",
+        stats: { wrongAttempts: 2, hintsUsed: 1 },
+      },
+    },
+  };
+
+  beforeEach(() => {
+    mockedGetChapters.mockReset().mockResolvedValue({ chapters });
+    mockedGetChapterContent.mockReset().mockResolvedValue(content);
+    mockedCreatePlayer.mockReset().mockResolvedValue({ playerId: "p1", token: "t1" });
+    mockedGetPlayerState.mockReset();
+    mockedPut.mockReset().mockResolvedValue({ updatedAt: "2026-01-01T00:00:00.000Z" });
+    useGameStore.setState({ player: null, state: null, phase: "loading" });
+  });
+
+  it("旧存档缺 stats：载入后立即 PUT，payload 补上 stats:{0,0}", async () => {
+    const legacyState = {
+      ...validState,
+      chapters: {
+        "chapter-01": {
+          unlockedAccounts: [],
+          solvedPuzzles: ["pz-encrypted-memo"],
+          currentAccountId: null,
+          readEmails: ["mail-1"],
+          flags: { biosSeen: true },
+          notes: "我的推理",
+        },
+      },
+    } as unknown as PlayerState;
+    mockedGetPlayerState.mockResolvedValue({ state: legacyState, updatedAt: "2026-01-01T00:00:00.000Z" });
+
+    await useGameStore.getState().bootstrap();
+
+    expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    const [playerId, token, payload] = mockedPut.mock.calls[0]!;
+    expect(playerId).toBe("p1");
+    expect(token).toBe("t1");
+    expect(payload.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(payload.chapters["chapter-01"]?.notes).toBe("我的推理");
+  });
+
+  it("已有合法 stats 且规范化无变化：载入不产生多余保存", async () => {
+    mockedGetPlayerState.mockResolvedValue({
+      state: structuredClone(validState),
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    await useGameStore.getState().bootstrap();
+
+    expect(stats()).toEqual({ wrongAttempts: 2, hintsUsed: 1 });
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("新玩家初始 state 仍然立即保存，且含默认 stats", async () => {
+    mockedGetPlayerState.mockResolvedValue({ state: null, updatedAt: "2026-01-01T00:00:00.000Z" });
+
+    await useGameStore.getState().bootstrap();
+
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    const [, , payload] = mockedPut.mock.calls[0]!;
+    expect(payload.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
   });
 });

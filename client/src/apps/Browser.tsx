@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
-import type { Website, WebsiteProject } from "../api/types";
+import type { Website, WebsiteProject, ZhouProject } from "../api/types";
 import { PixelIcon } from "../components/PixelIcon";
 import { useBrowserSession, type BrowserRole } from "../state/browserSession";
 import { useGameStore } from "../state/gameStore";
+import { RepoView, type RepoProjectView } from "./RepoView";
 import type { AppProps } from "./types";
 
 function collaboratorsLabel(collaborators: string[] | undefined): string {
@@ -69,64 +70,60 @@ function DdosStoppedPage({
     }, 120);
   };
 
-  const readme = `# ${project?.id ?? projectId}\n\n${project?.description ?? "周一的个人项目。"}\n\n## 文件\n- README.md\n- src/main.ts\n- src/utils.ts\n- .gitignore`;
+  const repoProject: RepoProjectView = {
+    ...(project ?? {}),
+    id: project?.id ?? projectId,
+    name: project?.name ?? projectId,
+    description: project?.description ?? "周一的个人项目。",
+  };
 
-  return (
-    <div className="xp-codehub-body">
-      <button type="button" className="xp-linkbtn" onClick={onBack}>
-        ← 返回项目列表
-      </button>
-      <div className="xp-repo-detail">
-        <h2 className="xp-repo-detail-title">{project?.name ?? projectId}</h2>
-        <div className="xp-repo-detail-meta">
-          <span>合作者：无</span>
-        </div>
-        <div className="xp-repo-detail-desc">{project?.description ?? "周一的个人项目。"}</div>
+  const capturePanel = (
+    <div className="xp-capture-panel" role="status" aria-label="项目状态与抓包">
+      <div className="xp-capture-row">
+        <span className="xp-capture-label">Status</span>
+        <span className="xp-capture-ok">ATTACK HALTED / 攻击已停止</span>
+      </div>
+      <div className="xp-capture-row">
+        <span className="xp-capture-label">Target</span>
+        <span>{project?.id ?? projectId}</span>
+      </div>
+      <div className="xp-capture-note">
+        攻击已停止，服务流量已恢复正常。可在服务器上抓取残留的网络数据包，分析攻击来源。
+      </div>
 
-        <div className="xp-capture-panel" role="status" aria-label="项目状态与抓包">
-          <div className="xp-capture-row">
-            <span className="xp-capture-label">Status</span>
-            <span className="xp-capture-ok">ATTACK HALTED / 攻击已停止</span>
-          </div>
-          <div className="xp-capture-row">
-            <span className="xp-capture-label">Target</span>
-            <span>{project?.id ?? projectId}</span>
-          </div>
-          <div className="xp-capture-note">
-            攻击已停止，服务流量已恢复正常。可在服务器上抓取残留的网络数据包，分析攻击来源。
-          </div>
-
-          {capturing && (
-            <div className="xp-capture-progress-area">
-              <div className="xp-ddos-line">[*] Capturing packets on eth0 ... {progress}%</div>
-              <div className="xp-ddos-progress">
-                <div className="xp-ddos-progress-fill" style={{ width: `${progress}%` }} />
-              </div>
-            </div>
-          )}
-
-          {!capturing && alreadyCaptured && (
-            <div className="xp-ddos-done">抓包完成，已保存到桌面：{captureFileName}</div>
-          )}
-
-          <div className="xp-capture-actions">
-            <button
-              type="button"
-              className="xp-btn xp-btn-primary"
-              onClick={startCapture}
-              disabled={capturing}
-            >
-              {capturing ? "抓包中…" : alreadyCaptured ? "重新抓包" : "抓包"}
-            </button>
+      {capturing && (
+        <div className="xp-capture-progress-area">
+          <div className="xp-ddos-line">[*] Capturing packets on eth0 ... {progress}%</div>
+          <div className="xp-ddos-progress">
+            <div className="xp-ddos-progress-fill" style={{ width: `${progress}%` }} />
           </div>
         </div>
+      )}
 
-        <div className="xp-readme xp-sunken">
-          <div className="xp-readme-title">README.md</div>
-          <pre className="xp-readme-body">{readme}</pre>
-        </div>
+      {!capturing && alreadyCaptured && (
+        <div className="xp-ddos-done">抓包完成，已保存到桌面：{captureFileName}</div>
+      )}
+
+      <div className="xp-capture-actions">
+        <button
+          type="button"
+          className="xp-btn xp-btn-primary"
+          onClick={startCapture}
+          disabled={capturing}
+        >
+          {capturing ? "抓包中…" : alreadyCaptured ? "重新抓包" : "抓包"}
+        </button>
       </div>
     </div>
+  );
+
+  return (
+    <RepoView
+      key={`${repoProject.id}:${projectId}`}
+      project={repoProject}
+      onBack={onBack}
+      beforeTabs={capturePanel}
+    />
   );
 }
 
@@ -194,7 +191,8 @@ export function Browser(_props: AppProps): ReactElement {
     );
   };
 
-  const renderProjectDetail = (project: WebsiteProject | undefined, extra?: ReactElement): ReactElement => {
+  /** 仓库视图（管理员 projects / 周一 zhouProjects 共用同一套渲染组件）。 */
+  const renderRepo = (project: WebsiteProject | ZhouProject | undefined, projectId: string): ReactElement => {
     if (!project) {
       return (
         <div className="xp-codehub-body">
@@ -205,24 +203,26 @@ export function Browser(_props: AppProps): ReactElement {
         </div>
       );
     }
+    const repoProject: RepoProjectView = {
+      ...project,
+      description: project.description ?? "周一的个人项目。",
+    };
     return (
-      <div className="xp-codehub-body">
-        <button type="button" className="xp-linkbtn" onClick={backToProjects}>
-          ← 返回项目列表
-        </button>
-        <div className="xp-repo-detail">
-          <h2 className="xp-repo-detail-title">{project.name}</h2>
-          <div className="xp-repo-detail-meta">
-            <span>合作者：{collaboratorsLabel(project.collaborators)}</span>
-          </div>
-          <div className="xp-repo-detail-desc">{project.description}</div>
-          <div className="xp-readme xp-sunken">
-            <div className="xp-readme-title">README.md</div>
-            <pre className="xp-readme-body">{`# ${project.id}\n\n${project.description}\n\n## 文件\n- README.md\n- src/main.ts\n- src/utils.ts\n- .gitignore`}</pre>
-          </div>
-          {extra}
-        </div>
-      </div>
+      <RepoView key={`${projectId}:${project.id}`} project={repoProject} onBack={backToProjects} />
+    );
+  };
+
+  const renderProjectSummary = (item: WebsiteProject | ZhouProject): ReactElement => {
+    const collaborators = item.collaborators ?? [];
+    return (
+      <span className="xp-repo-cardmeta">
+        {collaborators.length > 0 && (
+          <span className="xp-repo-badge">协作者：{collaboratorsLabel(collaborators)}</span>
+        )}
+        {item.language && <span className="xp-repo-tag">{item.language}</span>}
+        {item.updatedAt && <span className="xp-repo-updated">更新于 {item.updatedAt}</span>}
+        {typeof item.stars === "number" && <span className="xp-repo-stat">★ {item.stars}</span>}
+      </span>
     );
   };
 
@@ -321,7 +321,7 @@ export function Browser(_props: AppProps): ReactElement {
         return (
           <div className="xp-codehub">
             {renderSiteHeader()}
-            {renderProjectDetail(project)}
+            {renderRepo(project, page.projectId)}
           </div>
         );
       }
@@ -340,7 +340,7 @@ export function Browser(_props: AppProps): ReactElement {
                 >
                   <span className="xp-repo-name">{item.name}</span>
                   <span className="xp-repo-desc">{item.description}</span>
-                  <span className="xp-repo-meta">合作者：{collaboratorsLabel(item.collaborators)}</span>
+                  {renderProjectSummary(item)}
                 </button>
               ))}
             </div>
@@ -354,25 +354,10 @@ export function Browser(_props: AppProps): ReactElement {
         ? website.zhouProjects.find((item) => item.id === page.projectId)
         : undefined;
       if (page.projectId) {
-        if (zhouProject) {
-          return (
-            <div className="xp-codehub">
-              {renderSiteHeader()}
-              {renderProjectDetail(
-                {
-                  id: zhouProject.id,
-                  name: zhouProject.name,
-                  description: zhouProject.description ?? "周一的个人项目。",
-                  collaborators: [],
-                },
-              )}
-            </div>
-          );
-        }
         return (
           <div className="xp-codehub">
             {renderSiteHeader()}
-            {renderProjectDetail(undefined)}
+            {renderRepo(zhouProject, page.projectId)}
           </div>
         );
       }
@@ -399,6 +384,7 @@ export function Browser(_props: AppProps): ReactElement {
                       ))}
                   </span>
                   <span className="xp-repo-desc">{item.description ?? "周一的个人项目。"}</span>
+                  {renderProjectSummary(item)}
                 </button>
               ))}
             </div>
@@ -426,7 +412,12 @@ export function Browser(_props: AppProps): ReactElement {
     return (
       <div className="xp-codehub">
         {renderSiteHeader()}
-        {renderProjectDetail(undefined)}
+        <div className="xp-codehub-body">
+          <button type="button" className="xp-linkbtn" onClick={backToProjects}>
+            ← 返回项目列表
+          </button>
+          <div className="xp-app-empty">项目不存在。</div>
+        </div>
       </div>
     );
   };

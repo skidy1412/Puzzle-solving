@@ -37,6 +37,10 @@ export interface ValidateResponse {
   success: boolean;
 }
 
+export interface ClueEmailResponse {
+  sent: boolean;
+}
+
 export interface ApiErrorBody {
   error?: {
     code?: string;
@@ -143,18 +147,53 @@ export interface WebsiteAccount {
   displayName: string;
 }
 
-export interface WebsiteProject {
+export interface RepoFile {
+  path: string;
+  language?: string;
+  content: string;
+}
+
+export interface RepoCommit {
+  hash: string;
+  author: string;
+  message: string;
+  time: string;
+}
+
+export interface RepoIssue {
+  id: number;
+  title: string;
+  author: string;
+  status: string;
+  body?: string;
+}
+
+/** 代码仓库视图可选字段（projects[] / zhouProjects[] 共用；缺失时前端优雅降级）。 */
+export interface RepoData {
+  description?: string;
+  collaborators?: string[];
+  language?: string;
+  defaultBranch?: string;
+  updatedAt?: string;
+  stars?: number;
+  forks?: number;
+  watchers?: number;
+  files?: RepoFile[];
+  commits?: RepoCommit[];
+  issues?: RepoIssue[];
+}
+
+export interface WebsiteProject extends RepoData {
   id: string;
   name: string;
   description: string;
   collaborators: string[];
 }
 
-export interface ZhouProject {
+export interface ZhouProject extends RepoData {
   id: string;
   name: string;
   underAttack?: boolean;
-  description?: string;
 }
 
 export interface CaptureConfig {

@@ -7,11 +7,11 @@ import {
   MAILBOX_LABEL,
   MYSTERIOUS_REPLY_SUBJECT,
   MYSTERIOUS_SENDER,
+  buildClueEmailSentLines,
   getEmailsForFolder,
   getLoggedInMailboxes,
   getMailboxAddress,
   isMysteriousOriginal,
-  isValidEmailFormat,
   mailLoginErrorMessage,
   recipientLabel,
   senderLabel,
@@ -34,7 +34,8 @@ function listParty(email: Email): string {
 
 /**
  * 虚拟邮件客户端（前端模拟窗口）。
- * 邮件内容来自 chapter.json 的 emails；现实邮箱表单仅在校验通过后显示，且绝不上传/落库/写日志。
+ * 邮件内容来自 chapter.json 的 emails；现实邮箱表单仅在校验通过后显示，
+ * 提交时仅调用 clue-email 发信接口，邮箱不写入存档/存储/日志。
  */
 export function MailClient(_props: AppProps): ReactElement {
   const content = useGameStore((s) => s.content);
@@ -52,7 +53,9 @@ export function MailClient(_props: AppProps): ReactElement {
   const replying = useMailSession((s) => s.replying);
   const replyBody = useMailSession((s) => s.replyBody);
   const replyStatus = useMailSession((s) => s.replyStatus);
-  const reFilling = useMailSession((s) => s.reFilling);
+  const realEmailStatus = useMailSession((s) => s.realEmailStatus);
+  const realEmailError = useMailSession((s) => s.realEmailError);
+  const realEmailSentTo = useMailSession((s) => s.realEmailSentTo);
 
   const init = useMailSession((s) => s.init);
   const setAccountInput = useMailSession((s) => s.setAccountInput);
@@ -67,17 +70,17 @@ export function MailClient(_props: AppProps): ReactElement {
   const cancelReply = useMailSession((s) => s.cancelReply);
   const setReplyBody = useMailSession((s) => s.setReplyBody);
   const sendReply = useMailSession((s) => s.sendReply);
-  const beginRefill = useMailSession((s) => s.beginRefill);
-  const cancelRefill = useMailSession((s) => s.cancelRefill);
-  const completeRealEmailSubmit = useMailSession((s) => s.completeRealEmailSubmit);
+  const submitRealEmail = useMailSession((s) => s.submitRealEmail);
+  const clearRealEmailError = useMailSession((s) => s.clearRealEmailError);
+  const dismissRealEmailModal = useMailSession((s) => s.dismissRealEmailModal);
 
-  // 现实邮箱表单：邮箱字符串只存在于浏览器内存，展示后立即清空，不写入任何存储/网络/日志
+  // 现实邮箱表单：输入框内容只存在于组件内存；发送请求由会话层发起，不写入任何持久化存储/日志
   const [realEmailInput, setRealEmailInput] = useState("");
-  const [emailFormatError, setEmailFormatError] = useState<string | null>(null);
-  const [emailModalValue, setEmailModalValue] = useState<string | null>(null);
   const [loginShake, setLoginShake] = useState(0);
   const readerPaneRef = useRef<HTMLDivElement>(null);
   const replyPanelRef = useRef<HTMLFormElement>(null);
+  const realEmailSending = realEmailStatus === "sending";
+  const siteDomain = content?.websites?.[0]?.domain ?? null;
 
   useEffect(() => {
     init(flags);
@@ -114,22 +117,12 @@ export function MailClient(_props: AppProps): ReactElement {
     void sendReply();
   };
 
-  const handleRealEmailSubmit = (event: FormEvent<HTMLFormElement>): void => {
+  const handleRealEmailSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    const value = realEmailInput.trim();
-    if (!isValidEmailFormat(value)) {
-      setEmailFormatError("请输入正确的邮箱地址，例如 name@example.com");
-      return;
-    }
-    // 仅写入内存状态用于弹窗展示；不调用任何接口、不写 state/localStorage/console。
-    setEmailModalValue(value);
-    setRealEmailInput("");
-    setEmailFormatError(null);
-    completeRealEmailSubmit();
-  };
-
-  const closeEmailModal = (): void => {
-    setEmailModalValue(null);
+    if (realEmailSending) return;
+    const ok = await submitRealEmail(realEmailInput);
+    // 仅在发送成功时清空输入框（仅内存）；失败保留输入以便重试
+    if (ok) setRealEmailInput("");
   };
 
   const renderLogin = (): ReactElement => {
@@ -363,15 +356,12 @@ export function MailClient(_props: AppProps): ReactElement {
             <div className="xp-mail-realbox-head">
               <strong>第一章 · 留下你的邮箱</strong>
               <span>
-                你已发现关键信息。如果想继续冒险，请留下你的真实邮箱，创作者会人工发送下一封携带隐藏线索的邮件。
+                你已发现关键信息。如果想继续冒险，请留下你的真实邮箱，我们会发送下一封携带隐藏线索的邮件。
               </span>
             </div>
-            {flags.mailFormFilled === true && !reFilling ? (
+            {flags.mailFormFilled === true ? (
               <div className="xp-mail-realdone">
-                <span>已完成：你已提交邮箱，请耐心等待创作者的邮件。</span>
-                <button type="button" className="xp-btn xp-btn-small" onClick={beginRefill}>
-                  重新填写
-                </button>
+                <span>已完成：你已提交邮箱，邮件已发送，请查收（包括垃圾邮件箱）。</span>
               </div>
             ) : (
               <form className="xp-mail-realform" onSubmit={handleRealEmailSubmit}>
@@ -384,25 +374,25 @@ export function MailClient(_props: AppProps): ReactElement {
                   spellCheck={false}
                   placeholder="请输入你自己的真实邮箱地址"
                   value={realEmailInput}
+                  disabled={realEmailSending}
                   onChange={(event) => {
                     setRealEmailInput(event.target.value);
-                    setEmailFormatError(null);
+                    clearRealEmailError();
                   }}
                   aria-label="你的真实邮箱地址"
                 />
-                <button type="submit" className="xp-btn xp-btn-primary">
-                  确认发送
+                <button
+                  type="submit"
+                  className="xp-btn xp-btn-primary"
+                  disabled={realEmailSending}
+                >
+                  {realEmailSending ? "正在发送…" : "确认发送"}
                 </button>
-                {flags.mailFormFilled === true && (
-                  <button type="button" className="xp-btn" onClick={cancelRefill}>
-                    取消
-                  </button>
-                )}
               </form>
             )}
-            {emailFormatError && (
+            {flags.mailFormFilled !== true && realEmailError && (
               <div className="xp-mail-error" role="alert">
-                {emailFormatError}
+                {realEmailError}
               </div>
             )}
           </section>
@@ -419,16 +409,15 @@ export function MailClient(_props: AppProps): ReactElement {
     <div className="xp-mail-client">
       {mailbox === null ? renderLogin() : renderMailbox(mailbox)}
 
-      {emailModalValue !== null && (
-        <Modal title="已记录你的邮箱" onClose={closeEmailModal} width={480}>
+      {realEmailSentTo !== null && (
+        <Modal title="邮件已发送" onClose={dismissRealEmailModal} width={480}>
           <div className="xp-mail-modal-body">
-            <p>已记录你填写的邮箱：{emailModalValue}</p>
-            <p>本游戏不会上传你的邮箱至服务器。</p>
-            <p>请耐心等待，创作者会人工向该邮箱发送一封携带隐藏线索的邮件。</p>
-            <p>第一章到此告一段落，等待外部邮件线索继续冒险。</p>
+            {buildClueEmailSentLines(realEmailSentTo, siteDomain).map((line, index) => (
+              <p key={index}>{line}</p>
+            ))}
           </div>
           <div className="xp-modal-actions">
-            <button type="button" className="xp-btn xp-btn-primary" onClick={closeEmailModal}>
+            <button type="button" className="xp-btn xp-btn-primary" onClick={dismissRealEmailModal}>
               好的
             </button>
           </div>

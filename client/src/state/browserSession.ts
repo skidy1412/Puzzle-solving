@@ -239,12 +239,14 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
       return;
     }
     const username = usernameInput.trim();
-    if (!username || passwordInput.length === 0) {
+    if (!username || passwordInput.trim().length === 0) {
       set({ loginError: "wrong" });
       return;
     }
     const account = findSiteAccount(website, username);
     if (!account) {
+      // 非空用户名 + 非空密码但用户名不匹配：前端直接判错，计入 wrongAttempts（见 8C.1）
+      useGameStore.getState().recordWrongAttempt();
       set({ loginError: "wrong" });
       return;
     }

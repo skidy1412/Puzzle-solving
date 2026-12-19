@@ -1,8 +1,26 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, putPlayerState, sendClueEmail } from "../api/client";
 import type { ChapterContent, Email, Flags, PlayerState } from "../api/types";
-import { LIN_MAILBOX, ZHOU_MAILBOX } from "../lib/mail";
+import {
+  CLUE_EMAIL_ERROR_TEXT,
+  LIN_MAILBOX,
+  REAL_EMAIL_FORMAT_ERROR,
+  ZHOU_MAILBOX,
+} from "../lib/mail";
 import { useGameStore } from "./gameStore";
 import { useMailSession } from "./mailSession";
+
+vi.mock("../api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/client")>();
+  return {
+    ...actual,
+    putPlayerState: vi.fn(),
+    sendClueEmail: vi.fn(),
+  };
+});
+
+const mockedPutState = vi.mocked(putPlayerState);
+const mockedSendClueEmail = vi.mocked(sendClueEmail);
 
 const emails: Email[] = [
   {
@@ -97,6 +115,9 @@ function currentStats(): { wrongAttempts: number; hintsUsed: number } {
 }
 
 beforeEach(() => {
+  mockedPutState.mockReset();
+  mockedPutState.mockResolvedValue({ updatedAt: "2003-10-27 00:00" });
+  mockedSendClueEmail.mockReset();
   setupStore({}, async () => ({ ok: true }));
 });
 
@@ -314,5 +335,195 @@ describe("mail session 登录页已登录邮箱快捷入口", () => {
     expect(useMailSession.getState().mailbox).toBe("lin");
     expect(useMailSession.getState().selectedEmailId).toBeNull();
     expect(currentFlags()).toMatchObject({ mailBoxOpened: true, zhouMailOpened: true });
+  });
+});
+
+describe("mail session 现实邮箱发信（clue-email）", () => {
+  const playerEmail = "secret.player@example.com";
+  const storageWrites: string[] = [];
+  const fakeLocalStorage = {
+    getItem: (): string | null => null,
+    setItem: (key: string, value: string): void => {
+      storageWrites.push(`${key}=${String(value)}`);
+    },
+    removeItem: (): void => {},
+    clear: (): void => {},
+  };
+  const fakeWindow = { localStorage: fakeLocalStorage, sessionStorage: fakeLocalStorage };
+  const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+
+  function installPrivacyProbes() {
+    storageWrites.length = 0;
+    (globalThis as unknown as { window?: unknown }).window = fakeWindow;
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    return () => {
+      const consoleCalls = [
+        ...logSpy.mock.calls,
+        ...warnSpy.mock.calls,
+        ...errorSpy.mock.calls,
+        ...infoSpy.mock.calls,
+      ];
+      logSpy.mockRestore();
+      warnSpy.mockRestore();
+      errorSpy.mockRestore();
+      infoSpy.mockRestore();
+      return consoleCalls.flat().map((item) => String(item));
+    };
+  }
+
+  afterAll(() => {
+    if (originalWindow === undefined) {
+      delete (globalThis as unknown as { window?: unknown }).window;
+    } else {
+      (globalThis as unknown as { window?: unknown }).window = originalWindow;
+    }
+  });
+
+  function setupRealEmailStore(flags: Flags = { keyInfoFound: true }) {
+    setupStore(flags, async () => ({ ok: true }));
+    useGameStore.setState({ player: { playerId: "player-1", token: "token-1" } });
+    useMailSession.getState().init(currentFlags());
+  }
+
+  it("前端格式校验失败：不发请求、不写 flag、不计入错误次数", async () => {
+    setupRealEmailStore();
+    const readConsole = installPrivacyProbes();
+    try {
+      const ok = await useMailSession.getState().submitRealEmail("not-an-email");
+      expect(ok).toBe(false);
+      expect(mockedSendClueEmail).not.toHaveBeenCalled();
+      expect(useMailSession.getState().realEmailError).toBe(REAL_EMAIL_FORMAT_ERROR);
+      expect(useMailSession.getState().realEmailSentTo).toBeNull();
+      expect(currentFlags().mailFormFilled).toBeUndefined();
+      expect(currentStats().wrongAttempts).toBe(0);
+
+      const ok2 = await useMailSession.getState().submitRealEmail("   ");
+      expect(ok2).toBe(false);
+      expect(mockedSendClueEmail).not.toHaveBeenCalled();
+      expect(currentStats().wrongAttempts).toBe(0);
+    } finally {
+      readConsole();
+    }
+  });
+
+  it("发送成功：仅调用一次 clue-email（body 仅 email），写 mailFormFilled，邮箱不落盘/不进存档/不进 console", async () => {
+    setupRealEmailStore();
+    mockedSendClueEmail.mockResolvedValue({ sent: true });
+    const readConsole = installPrivacyProbes();
+    const ok = await useMailSession.getState().submitRealEmail(`  ${playerEmail}  `);
+    expect(ok).toBe(true);
+    expect(mockedSendClueEmail).toHaveBeenCalledTimes(1);
+    expect(mockedSendClueEmail).toHaveBeenCalledWith("player-1", "token-1", playerEmail);
+    expect(currentFlags().mailFormFilled).toBe(true);
+    expect(useMailSession.getState().realEmailSentTo).toBe(playerEmail);
+    expect(useMailSession.getState().realEmailError).toBeNull();
+    expect(useMailSession.getState().realEmailStatus).toBe("idle");
+    expect(currentStats().wrongAttempts).toBe(0);
+
+    // 隐私：邮箱仅存在于请求 body 与内存弹窗状态
+    const consoleCalls = readConsole();
+    expect(storageWrites.some((item) => item.includes(playerEmail))).toBe(false);
+    expect(consoleCalls.some((item) => item.includes(playerEmail))).toBe(false);
+    expect(JSON.stringify(useGameStore.getState().state)).not.toContain(playerEmail);
+    expect(JSON.stringify(mockedPutState.mock.calls)).not.toContain(playerEmail);
+  });
+
+  it("发送中禁用重复提交：并发调用只发出一次请求", async () => {
+    setupRealEmailStore();
+    let resolveSend: (value: { sent: boolean }) => void = () => undefined;
+    mockedSendClueEmail.mockImplementation(
+      () =>
+        new Promise<{ sent: boolean }>((resolve) => {
+          resolveSend = resolve;
+        }),
+    );
+    const first = useMailSession.getState().submitRealEmail(playerEmail);
+    expect(useMailSession.getState().realEmailStatus).toBe("sending");
+    const second = await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(second).toBe(false);
+    expect(mockedSendClueEmail).toHaveBeenCalledTimes(1);
+    expect(currentFlags().mailFormFilled).toBeUndefined();
+
+    resolveSend({ sent: true });
+    await expect(first).resolves.toBe(true);
+    expect(currentFlags().mailFormFilled).toBe(true);
+    expect(useMailSession.getState().realEmailStatus).toBe("idle");
+  });
+
+  it.each([
+    ["INVALID_EMAIL", 400, CLUE_EMAIL_ERROR_TEXT.INVALID_EMAIL],
+    ["KEY_INFO_NOT_FOUND", 403, CLUE_EMAIL_ERROR_TEXT.KEY_INFO_NOT_FOUND],
+    ["CLUE_ALREADY_SENT", 409, CLUE_EMAIL_ERROR_TEXT.CLUE_ALREADY_SENT],
+    ["MAIL_NOT_CONFIGURED", 503, CLUE_EMAIL_ERROR_TEXT.MAIL_NOT_CONFIGURED],
+    ["MAIL_SEND_FAILED", 502, CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED],
+  ])("失败 %s：提示对应文案、不写 flag、不计数、不泄露邮箱，可重试成功", async (code, status, expected) => {
+    setupRealEmailStore();
+    mockedSendClueEmail.mockRejectedValueOnce(
+      new ApiError(`server error for ${playerEmail}`, status, code),
+    );
+    const readConsole = installPrivacyProbes();
+    const ok = await useMailSession.getState().submitRealEmail(playerEmail);
+    const consoleCalls = readConsole();
+    expect(ok).toBe(false);
+    expect(useMailSession.getState().realEmailError).toBe(expected);
+    expect(useMailSession.getState().realEmailError).not.toContain(playerEmail);
+    expect(useMailSession.getState().realEmailStatus).toBe("idle");
+    expect(useMailSession.getState().realEmailSentTo).toBeNull();
+    expect(currentFlags().mailFormFilled).toBeUndefined();
+    expect(currentStats().wrongAttempts).toBe(0);
+    expect(storageWrites.some((item) => item.includes(playerEmail))).toBe(false);
+    expect(consoleCalls.some((item) => item.includes(playerEmail))).toBe(false);
+    expect(JSON.stringify(useGameStore.getState().state)).not.toContain(playerEmail);
+
+    // 保留输入可重试：再次提交成功
+    mockedSendClueEmail.mockResolvedValueOnce({ sent: true });
+    const retryOk = await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(retryOk).toBe(true);
+    expect(currentFlags().mailFormFilled).toBe(true);
+    expect(useMailSession.getState().realEmailError).toBeNull();
+    expect(useMailSession.getState().realEmailSentTo).toBe(playerEmail);
+  });
+
+  it("网络错误（非 ApiError / NETWORK_ERROR）统一提示稍后重试，不写 flag", async () => {
+    setupRealEmailStore();
+    mockedSendClueEmail.mockRejectedValueOnce(new ApiError("网络不可用", 0, "NETWORK_ERROR"));
+    const ok = await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(ok).toBe(false);
+    expect(useMailSession.getState().realEmailError).toBe(CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED);
+    expect(currentFlags().mailFormFilled).toBeUndefined();
+    expect(currentStats().wrongAttempts).toBe(0);
+
+    mockedSendClueEmail.mockRejectedValueOnce(new Error(`boom ${playerEmail}`));
+    const readConsole = installPrivacyProbes();
+    const ok2 = await useMailSession.getState().submitRealEmail(playerEmail);
+    const consoleCalls = readConsole();
+    expect(ok2).toBe(false);
+    expect(useMailSession.getState().realEmailError).toBe(CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED);
+    expect(consoleCalls.some((item) => item.includes(playerEmail))).toBe(false);
+  });
+
+  it("刷新后 mailFormFilled 为 true：恢复为已完成态且不再自动发送", () => {
+    setupRealEmailStore({ keyInfoFound: true, mailFormFilled: true });
+    expect(mockedSendClueEmail).not.toHaveBeenCalled();
+    expect(currentFlags().mailFormFilled).toBe(true);
+    expect(useMailSession.getState().realEmailSentTo).toBeNull();
+  });
+
+  it("输入变化/关闭弹窗可清空错误与内存中的邮箱", async () => {
+    setupRealEmailStore();
+    mockedSendClueEmail.mockResolvedValueOnce({ sent: true });
+    await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(useMailSession.getState().realEmailSentTo).toBe(playerEmail);
+    useMailSession.getState().dismissRealEmailModal();
+    expect(useMailSession.getState().realEmailSentTo).toBeNull();
+
+    mockedSendClueEmail.mockRejectedValueOnce(new ApiError("x", 503, "MAIL_NOT_CONFIGURED"));
+    await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(useMailSession.getState().realEmailError).not.toBeNull();
+    useMailSession.getState().clearRealEmailError();
+    expect(useMailSession.getState().realEmailError).toBeNull();
   });
 });

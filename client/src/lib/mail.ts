@@ -212,3 +212,43 @@ export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function isValidEmailFormat(value: string): boolean {
   return EMAIL_PATTERN.test(value.trim());
 }
+
+export const REAL_EMAIL_FORMAT_ERROR = "邮箱格式不正确";
+
+export const CLUE_EMAIL_DEFAULT_DOMAIN = "http://codehub.internal";
+
+/** 现实邮箱发信失败提示（按后端错误码映射；文案不含邮箱内容）。 */
+export const CLUE_EMAIL_ERROR_TEXT = {
+  INVALID_EMAIL: "邮箱格式不正确",
+  KEY_INFO_NOT_FOUND: "请先找到关键信息",
+  CLUE_ALREADY_SENT: "该进度已发送过线索邮件",
+  MAIL_NOT_CONFIGURED: "邮件服务尚未配置，请稍后重试或联系创作者",
+  MAIL_SEND_FAILED: "邮件发送失败，请稍后重试",
+} as const;
+
+export function clueEmailErrorMessage(code: string | null | undefined): string {
+  switch (code) {
+    case "INVALID_EMAIL":
+      return CLUE_EMAIL_ERROR_TEXT.INVALID_EMAIL;
+    case "KEY_INFO_NOT_FOUND":
+      return CLUE_EMAIL_ERROR_TEXT.KEY_INFO_NOT_FOUND;
+    case "CLUE_ALREADY_SENT":
+      return CLUE_EMAIL_ERROR_TEXT.CLUE_ALREADY_SENT;
+    case "MAIL_NOT_CONFIGURED":
+      return CLUE_EMAIL_ERROR_TEXT.MAIL_NOT_CONFIGURED;
+    case "MAIL_SEND_FAILED":
+    default:
+      return CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED;
+  }
+}
+
+/** 发送成功弹窗正文（逐行文本；仅用于内存展示，不落盘/不写日志）。 */
+export function buildClueEmailSentLines(email: string, siteDomain?: string | null): string[] {
+  const domain = siteDomain && siteDomain.trim() ? siteDomain.trim().replace(/\/+$/, "") : CLUE_EMAIL_DEFAULT_DOMAIN;
+  return [
+    `邮件已发送至：${email}`,
+    "请查收你的邮箱（若未收到请检查垃圾邮件箱）。",
+    `接下来的线索，还藏在你来过的地方：${domain}`,
+    "第一章到此告一段落，等待邮件线索继续冒险。",
+  ];
+}

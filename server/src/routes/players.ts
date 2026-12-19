@@ -1,5 +1,9 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import { sendError } from "../http.js";
+import { CHAPTER_ONE_ID, hasKeyInfoFound, parseClueEmailRequest } from "../services/clueMailValidator.js";
+import type { ClueMailLogService } from "../services/clueMailService.js";
+import type { ContentStore } from "../services/contentService.js";
+import type { MailService } from "../services/mailService.js";
 import { tokensEqual, type PlayerService } from "../services/playerService.js";
 import { validateStatePayload } from "../services/stateValidator.js";
 import type { PlayerRecord } from "../types.js";
@@ -30,7 +34,12 @@ function authenticate(req: Request, res: Response, playerService: PlayerService)
   return player;
 }
 
-export function createPlayersRouter(playerService: PlayerService): Router {
+export function createPlayersRouter(
+  playerService: PlayerService,
+  contentStore: ContentStore,
+  clueMailLogService: ClueMailLogService,
+  mailService: MailService,
+): Router {
   const router = Router();
 
   // POST /api/players
@@ -57,6 +66,68 @@ export function createPlayersRouter(playerService: PlayerService): Router {
     }
     res.json(playerService.saveState(player.id, result.state));
   });
+
+  // POST /api/players/:playerId/clue-email — 发送现实邮箱隐藏线索邮件
+  // 隐私：邮箱仅在内存中用于本次发信；不写入数据库/存档/日志，不在响应中回显，发送后丢弃。
+  router.post(
+    "/:playerId/clue-email",
+    (req: Request, res: Response, next: NextFunction): void => {
+      const player = authenticate(req, res, playerService);
+      if (!player) return;
+
+      const parsed = parseClueEmailRequest(req.body);
+      if (!parsed.ok) {
+        sendError(res, 400, "INVALID_EMAIL", "邮箱格式不正确");
+        return;
+      }
+
+      const { state } = playerService.getState(player.id);
+      if (!hasKeyInfoFound(state)) {
+        sendError(res, 403, "KEY_INFO_NOT_FOUND", "请先找到关键信息");
+        return;
+      }
+
+      if (clueMailLogService.hasSent(player.id)) {
+        sendError(res, 409, "CLUE_ALREADY_SENT", "该进度已发送过线索邮件");
+        return;
+      }
+
+      const clueEmail = contentStore.getChapter(CHAPTER_ONE_ID)?.clueEmail;
+      if (!clueEmail) {
+        sendError(res, 500, "INTERNAL_ERROR", "线索邮件内容未配置");
+        return;
+      }
+
+      if (!mailService.isConfigured()) {
+        sendError(res, 503, "MAIL_NOT_CONFIGURED", "邮件服务尚未配置，请稍后重试");
+        return;
+      }
+
+      // 发送前先占位；并发请求中只有一个能占位成功
+      if (!clueMailLogService.tryReserve(player.id)) {
+        sendError(res, 409, "CLUE_ALREADY_SENT", "该进度已发送过线索邮件");
+        return;
+      }
+
+      mailService
+        .sendClueEmail(parsed.email, { subject: clueEmail.subject, text: clueEmail.text })
+        .then(() => {
+          res.status(200).json({ sent: true });
+        })
+        .catch(() => {
+          // 发送失败：释放占位以便重试；不记录原始 SMTP 错误、邮箱或正文
+          try {
+            clueMailLogService.release(player.id);
+          } catch {
+            // 忽略释放异常
+          }
+          if (!res.headersSent) {
+            sendError(res, 502, "MAIL_SEND_FAILED", "邮件发送失败，请稍后重试");
+          }
+        })
+        .catch(next);
+    },
+  );
 
   return router;
 }

@@ -64,7 +64,9 @@
           "旧截图.png",
           "mysql_hint.png",
           "banner.txt",
-          "广告单页.txt"
+          "广告单页.txt",
+          "项目周报_1017.txt",
+          "便签_生活.txt"
         ]
       }
     }
@@ -231,6 +233,32 @@
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-18 09:30"
+      },
+      "hidden": false
+    },
+    {
+      "id": "项目周报_1017.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "项目周报_1017.txt",
+      "content": "宏远科技 · 内部项目周报\n项目：清道夫（内部代号 sys-audit）\n日期：2003-10-17\n负责人：赵组长（赵明）\n组员：林工、周工、小陈\n\n本周进展：\n1. sys 日志归档模块完成下线，历史数据已迁移至归档库。\n2. 按合规要求清理 2003-09 之前的操作日志，审计组已抽查通过。\n3. 小陈负责的导出权限已收回，相关账号停用。\n\n下周计划：\n- 配合公司内审，补充保密协议签署。\n- 统一回收本地代码副本，仓库权限另行调整。\n\n风险与备注：\n- 部分旧日志存在缺失，待确认原因。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-17 18:05"
+      },
+      "hidden": false
+    },
+    {
+      "id": "便签_生活.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "便签_生活.txt",
+      "content": "10-25 交房租\n周末和老周看球（他说这次他请）\n妈让周末回家吃饭\n记得把冰箱里的牛奶喝掉\n生日快到了，老周说请我吃烧烤",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-18 08:12"
       },
       "hidden": false
     }
@@ -470,6 +498,150 @@
       "body": "老林出事了，我没能保住他。\n公司里盯着我的人比预想的多，项目里藏的东西比日志复杂。\n身份暂时不能暴露，我会继续假装配合他们。\n证据需要一份外部备份，我会想办法把入口留给可靠的人。\n—— 周",
       "time": "2003-10-27 03:12",
       "condition": null
+    },
+    {
+      "id": "mail-hr-notice",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "行政部 <hr@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "行政部",
+      "toLabel": "林工",
+      "subject": "【通知】签署新版保密协议及配合内部审计",
+      "body": "林工：\n\n你好。\n\n根据公司本月的内部审计安排，核心项目组成员需在本周内签署新版保密协议，并配合审计组完成相关材料的核查。\n\n审计期间请注意：\n1. 不得以任何形式对外传播项目名称、代码、文档及日志信息；\n2. 个人办公设备中的项目资料请配合统一登记；\n3. 如收到外部人员关于项目的询问，请及时向项目负责人报备。\n\n新版协议请于本周五前到行政部前台领取并签字。\n\n行政部",
+      "time": "2003-10-16 09:02"
+    },
+    {
+      "id": "mail-zhou-reply-football",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "周工 <zhouyi@dev-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "周工",
+      "toLabel": "林工",
+      "subject": "Re: 这bug太难改了，顺便问下看球",
+      "body": "看球当然去，老地方见。\n昨晚那场真是没眼看，老爵爷更衣室里发火的事都上报纸了，你少打听这些，最近公司查得严，别什么话都往外说。\n周一见。\n\n——周工",
+      "time": "2003-02-16 00:05"
+    },
+    {
+      "id": "mail-lead-warning",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "赵组长 <project-lead@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "赵组长",
+      "toLabel": "林工",
+      "subject": "关于代码仓库权限调整与日志清理",
+      "body": "林工：\n\n两件事，今晚之前确认一下。\n\n第一，本周内必须完成 sys 模块下线，并按要求清理 2003-09 之前的旧日志，清理清单我稍后发你。\n第二，今晚起公司会统一调整代码仓库权限，你手上不要保留任何本地副本，已经拉下来的分支也一并处理掉。\n\n这是上面的要求，只管照做，不要多问。有情况直接向我汇报，不要和其他人讨论。\n\n赵明",
+      "time": "2003-10-18 17:30"
+    },
+    {
+      "id": "mail-bounce",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "MAILER-DAEMON <MAILER-DAEMON@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "MAILER-DAEMON",
+      "toLabel": "林工",
+      "subject": "Undelivered Mail Returned to Sender",
+      "body": "This is the mail system at host mail.hy-local.internal.\n\nI'm sorry to have to inform you that your message could not be delivered to one or more recipients.\n\n<external.contact@mailbox.example>:\n    host gateway.mailbox.example said:\n    550 5.7.1 Access denied by security policy\n\n--- Original message header ---\nFrom: 林工 <lin_gong@dev-local.internal>\nTo: external.contact@mailbox.example\nSubject: 项目资料备份\nDate: 2003-10-19 22:44\n\n--- Attachment notice ---\n附件 evidence_backup.zip 已被安全策略拦截，未投递。",
+      "time": "2003-10-19 22:47"
+    },
+    {
+      "id": "mail-promo",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "宏远科技推荐计划 <promo@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "宏远科技推荐计划",
+      "toLabel": "林工",
+      "subject": "【内部推荐】推荐好友入职，赢取定制纪念 U 盘",
+      "body": "林工，你好！\n\n宏远科技 2003 年内部推荐计划现已启动！本次活动仅限本机用户参与，名额有限，先到先得。\n\n推荐好友入职核心项目组，即可获得定制纪念 U 盘一个；推荐成功还有额外奖励。\n热招岗位：项目助理 / 运维工程师，待遇从优，需熟悉日志系统。\n\n心动不如行动，欢迎加入宏远科技核心项目组，一起做点大事！\n详情请联系周工报名。\n\n宏远科技推荐计划\n（本邮件为内部推广邮件，请勿外传）",
+      "time": "2003-10-15 12:00"
+    },
+    {
+      "id": "mail-lin-to-lead",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "sent",
+      "from": "林工 <lin_gong@dev-local.internal>",
+      "to": "赵组长 <project-lead@hy-local.internal>",
+      "fromLabel": "林工",
+      "toLabel": "赵组长",
+      "subject": "Re: 关于代码仓库权限调整与日志清理",
+      "body": "赵组长：\n\n收到，日志已按清单清理完毕，本地没有保留副本。\n\n林工",
+      "time": "2003-10-19 10:12"
+    },
+    {
+      "id": "mail-lin-draft-evidence",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "draft",
+      "from": "林工 <lin_gong@dev-local.internal>",
+      "to": "（待定）",
+      "fromLabel": "林工",
+      "toLabel": "待定",
+      "subject": "证据清单（先别发）",
+      "body": "先列一下手里有的东西，免得真出事的时候来不及：\n\n1. sys 日志导出包（已备份）——里面有 2003-09 之前的操作记录，还有几条不该出现的导出条目。\n2. 加密备忘录——密码老周知道，提示和看球有关。\n3. 10 月的几次访问记录——谁在什么时候动过那些日志，我都记下来了。\n4. 该找谁？周工最近也被盯上了……\n\n先别发，等确认安全再说。",
+      "time": "2003-10-20 23:40"
+    },
+    {
+      "id": "mail-zhou-inbox-lin",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "inbox",
+      "from": "林工 <lin_gong@dev-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "林工",
+      "toLabel": "周工",
+      "subject": "这bug太难改了，顺便问下看球",
+      "body": "周工：\n\n这个bug太难改了喵，你说为什么最近项目审核越来越严了呢周工，\n看来上面有些风声啊，项目组长一直让保密，\n听说有人发出去被带走了，要小心点啊。\n不说了，反正不关我们的事。\n\n足总杯后，贝克汉姆和老爵爷发生了些什么，脸上流血出来了，\n我的主队真是惨淡啊。今晚还一起看球吗？\n\n——林工",
+      "time": "2003-02-15 23:12"
+    },
+    {
+      "id": "mail-zhou-football-reply",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "sent",
+      "from": "周工 <zhouyi@dev-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "周工",
+      "toLabel": "林工",
+      "subject": "Re: 这bug太难改了，顺便问下看球",
+      "body": "看球当然去，老地方见。\n昨晚那场真是没眼看，老爵爷更衣室里发火的事都上报纸了，你少打听这些，最近公司查得严，别什么话都往外说。\n周一见。\n\n——周工",
+      "time": "2003-02-16 00:05"
+    },
+    {
+      "id": "mail-lead-to-zhou",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "inbox",
+      "from": "赵组长 <project-lead@hy-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "赵组长",
+      "toLabel": "周工",
+      "subject": "审计期间注意事项",
+      "body": "周工：\n\n审计期间有几件事提醒你：\n\n1. 你手头的项目交接文档请尽快补齐，审计组要看完整版本；\n2. 这段时间少参与其他事情，尤其是和已下线项目有关的工作；\n3. 最近有人看到你在打听老林留下的东西，不要越界。\n\n做好自己的事，别给自己找麻烦。\n\n赵明",
+      "time": "2003-10-22 09:40"
+    },
+    {
+      "id": "mail-admin-alert",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "inbox",
+      "from": "系统管理员 <admin@hy-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "系统管理员",
+      "toLabel": "周工",
+      "subject": "【安全提醒】检测到异常登录尝试",
+      "body": "周工，你好：\n\n系统于 2003-10-23 03:12 检测到账号 zhouyi@dev-local.internal 存在来自未知地址的异常登录尝试。\n\n登录来源：未知外部地址\n尝试次数：多次\n当前状态：已临时限制部分登录\n\n如非本人操作，请尽快联系系统管理员核查账号安全。\n\n系统管理员",
+      "time": "2003-10-23 03:12"
+    },
+    {
+      "id": "mail-zhou-to-lead-2",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "sent",
+      "from": "周工 <zhouyi@dev-local.internal>",
+      "to": "赵组长 <project-lead@hy-local.internal>",
+      "fromLabel": "周工",
+      "toLabel": "赵组长",
+      "subject": "Re: 审计期间注意事项",
+      "body": "收到，交接文档今天下班前发您。\n\n——周",
+      "time": "2003-10-22 10:05"
     }
   ],
   "websites": [
@@ -494,30 +666,412 @@
         {
           "id": "sys-audit",
           "name": "sys-audit 日志审计组件",
-          "description": "日志归档模块，2003-10 被要求下线",
+          "description": "内部日志归档与审计组件，2003-10 被要求下线",
           "collaborators": [
             "周一"
+          ],
+          "language": "JavaScript",
+          "defaultBranch": "master",
+          "updatedAt": "2003-10-19 22:10",
+          "stars": 4,
+          "forks": 1,
+          "watchers": 2,
+          "files": [
+            {
+              "path": "README.md",
+              "language": "Markdown",
+              "content": "# sys-audit\n\n宏远科技内部日志归档与审计组件（内部代号「清道夫」）。\n\n## 功能\n\n- 按日期范围批量归档旧的运行日志\n- 归档前过滤内部导出相关条目（见 src/filter.js）\n- 生成归档索引，供审计组抽查\n\n## 目录结构\n\n    src/index.js       命令行入口\n    src/archiver.js    归档任务与索引读写\n    src/filter.js      归档前过滤规则\n    config/default.json\n    docs/CHANGELOG.md\n\n## 用法\n\n    node src/index.js --config config/default.json --from 2003-09-01 --to 2003-09-30\n\n## 注意\n\n- 归档目录由运维统一分配，默认只保留最近 90 天的在线日志。\n- 2003-10 起按公司要求下线本模块，仓库停止更新。"
+            },
+            {
+              "path": "src/index.js",
+              "language": "JavaScript",
+              "content": "/**\n * sys-audit 命令行入口\n * 用法：node src/index.js --config config/default.json --from 2003-09-01 --to 2003-09-30\n */\nvar fs = require('fs');\nvar path = require('path');\nvar archiver = require('./archiver');\nvar filter = require('./filter');\n\nfunction parseArgs(argv) {\n  var args = {};\n  for (var i = 2; i < argv.length; i++) {\n    var key = argv[i];\n    if (key.indexOf('--') === 0) {\n      args[key.slice(2)] = argv[i + 1];\n      i++;\n    }\n  }\n  return args;\n}\n\nfunction loadConfig(configPath) {\n  var raw = fs.readFileSync(configPath, 'utf8');\n  return JSON.parse(raw);\n}\n\nfunction main() {\n  var args = parseArgs(process.argv);\n  var configPath = args.config || path.join(__dirname, '..', 'config', 'default.json');\n  var config = loadConfig(configPath);\n\n  var range = {\n    from: args.from || config.defaultRange.from,\n    to: args.to || config.defaultRange.to\n  };\n\n  var entries = archiver.scanLogDir(config.logDir);\n  var kept = filter.apply(entries, config);\n  var report = archiver.archive(config, kept, range);\n\n  console.log('[sys-audit] scanned=' + entries.length +\n    ' archived=' + report.archived +\n    ' filtered=' + (entries.length - kept.length));\n}\n\nif (require.main === module) {\n  main();\n}\n\nmodule.exports = {\n  parseArgs: parseArgs,\n  loadConfig: loadConfig\n};"
+            },
+            {
+              "path": "src/archiver.js",
+              "language": "JavaScript",
+              "content": "/**\n * 日志扫描与归档。\n */\nvar fs = require('fs');\nvar path = require('path');\n\nfunction pad2(n) {\n  return n < 10 ? '0' + n : String(n);\n}\n\nfunction scanLogDir(logDir) {\n  if (!fs.existsSync(logDir)) {\n    return [];\n  }\n  var result = [];\n  var files = fs.readdirSync(logDir);\n  for (var i = 0; i < files.length; i++) {\n    var name = files[i];\n    if (!/\\.log$/.test(name)) continue;\n    var full = path.join(logDir, name);\n    var stat = fs.statSync(full);\n    result.push({\n      name: name,\n      path: full,\n      size: stat.size,\n      mtime: stat.mtime\n    });\n  }\n  return result;\n}\n\n/**\n * 写入归档索引：每行一条，格式 日期\t文件名\t大小\n */\nfunction writeIndex(archiveDir, rows, range) {\n  if (!fs.existsSync(archiveDir)) {\n    fs.mkdirSync(archiveDir, true);\n  }\n  var indexFile = path.join(archiveDir, 'index_' + range.from + '_' + range.to + '.txt');\n  var lines = [];\n  for (var i = 0; i < rows.length; i++) {\n    var row = rows[i];\n    lines.push([row.date, row.entry.name, row.entry.size].join('\\t'));\n  }\n  fs.writeFileSync(indexFile, lines.join('\\n'), 'utf8');\n  return indexFile;\n}\n\nfunction archive(config, entries, range) {\n  var rows = [];\n  for (var i = 0; i < entries.length; i++) {\n    var entry = entries[i];\n    var day = entry.mtime;\n    var date = day.getFullYear() + '-' + pad2(day.getMonth() + 1) + '-' + pad2(day.getDate());\n    if (date < range.from || date > range.to) continue;\n    rows.push({ date: date, entry: entry });\n  }\n\n  var targetDir = path.join(config.archiveDir, range.from + '_' + range.to);\n  var indexFile = writeIndex(targetDir, rows, range);\n\n  for (var j = 0; j < rows.length; j++) {\n    var src = rows[j].entry.path;\n    var dest = path.join(targetDir, rows[j].entry.name);\n    if (config.deleteAfterArchive) {\n      fs.renameSync(src, dest);\n    } else {\n      fs.copyFileSync(src, dest);\n    }\n  }\n\n  return {\n    archived: rows.length,\n    indexFile: indexFile\n  };\n}\n\nmodule.exports = {\n  scanLogDir: scanLogDir,\n  writeIndex: writeIndex,\n  archive: archive\n};"
+            },
+            {
+              "path": "src/filter.js",
+              "language": "JavaScript",
+              "content": "/**\n * 归档前过滤规则。\n * 2003-09 修订：按合规要求，内部导出、外部流转相关的日志条目不再进入归档库。\n */\nvar fs = require('fs');\n\nvar SENSITIVE_KEYWORDS = [\n  'export',\n  'external',\n  'overseas',\n  'transfer',\n  'mailbox.example',\n  'gateway'\n];\n\nfunction shouldDrop(line, options) {\n  if (!line) return false;\n  var text = String(line).toLowerCase();\n  var keywords = (options && options.extraKeywords) || [];\n  var all = SENSITIVE_KEYWORDS.concat(keywords);\n  for (var i = 0; i < all.length; i++) {\n    if (text.indexOf(all[i].toLowerCase()) !== -1) {\n      return true;\n    }\n  }\n  return false;\n}\n\nfunction readSnippet(entry) {\n  if (!entry || !entry.path) return '';\n  try {\n    var fd = fs.openSync(entry.path, 'r');\n    var buffer = Buffer.alloc(4096);\n    var bytes = fs.readSync(fd, buffer, 0, 4096, 0);\n    fs.closeSync(fd);\n    return buffer.slice(0, bytes).toString('utf8');\n  } catch (e) {\n    return '';\n  }\n}\n\n/**\n * entries: [{ name, path, size, mtime }]\n * 返回过滤后的条目；被丢弃的条目数量写入 options.stats（若提供）。\n */\nfunction apply(entries, options) {\n  var kept = [];\n  var dropped = 0;\n  for (var i = 0; i < entries.length; i++) {\n    var entry = entries[i];\n    var text = entry.name + '\\n' + readSnippet(entry);\n    if (shouldDrop(text, options && options.filter)) {\n      dropped++;\n      continue;\n    }\n    kept.push(entry);\n  }\n  if (options && options.stats) {\n    options.stats.dropped = dropped;\n  }\n  return kept;\n}\n\nmodule.exports = {\n  SENSITIVE_KEYWORDS: SENSITIVE_KEYWORDS,\n  shouldDrop: shouldDrop,\n  apply: apply\n};"
+            },
+            {
+              "path": "config/default.json",
+              "language": "JSON",
+              "content": "{\n  \"logDir\": \"D:\\\\logs\\\\project_db\",\n  \"archiveDir\": \"D:\\\\logs\\\\archive\",\n  \"deleteAfterArchive\": false,\n  \"defaultRange\": {\n    \"from\": \"2003-09-01\",\n    \"to\": \"2003-09-30\"\n  },\n  \"filter\": {\n    \"enabled\": true,\n    \"extraKeywords\": []\n  },\n  \"note\": \"2003-10-17 起停止对外提供归档查询接口\"\n}"
+            },
+            {
+              "path": "docs/CHANGELOG.md",
+              "language": "Markdown",
+              "content": "# Changelog\n\n## 2003-10-19\n- 按公司要求下线 sys 模块，仓库设为只读\n- 导出权限已收回，相关账号停用\n\n## 2003-10-08\n- fix: filter sensitive export entries\n- 归档前统一过滤内部导出相关条目，避免写入归档库\n\n## 2003-09-28\n- 归档索引改为按日期区间命名，方便审计组抽查\n\n## 2003-08-12\n- feat: batch archive old logs\n- 支持按日期范围批量归档，减少人工拷贝\n\n## 2003-08-03\n- 初始化 sys-audit 项目，迁移旧版归档脚本"
+            }
+          ],
+          "commits": [
+            {
+              "hash": "e5f0b91",
+              "author": "林工",
+              "message": "init: import legacy archive scripts",
+              "time": "2003-08-03 10:15"
+            },
+            {
+              "hash": "9f3c2a1",
+              "author": "林工",
+              "message": "feat: batch archive old logs",
+              "time": "2003-08-12 14:02"
+            },
+            {
+              "hash": "a30c6f2",
+              "author": "周一",
+              "message": "refactor: index naming by date range",
+              "time": "2003-09-28 16:35"
+            },
+            {
+              "hash": "4b7e1d0",
+              "author": "林工",
+              "message": "fix: filter sensitive export entries",
+              "time": "2003-10-08 17:46"
+            },
+            {
+              "hash": "c2a9f53",
+              "author": "周一",
+              "message": "chore: disable export permission",
+              "time": "2003-10-16 11:20"
+            },
+            {
+              "hash": "7d1b8e4",
+              "author": "林工",
+              "message": "docs: update changelog for 2003-10",
+              "time": "2003-10-19 21:48"
+            },
+            {
+              "hash": "b8e2c07",
+              "author": "周一",
+              "message": "chore: mark repository read-only",
+              "time": "2003-10-19 22:10"
+            }
+          ],
+          "issues": [
+            {
+              "id": 1,
+              "title": "2003-09 之前的日志无法检索",
+              "author": "周一",
+              "status": "closed",
+              "body": "归档库只保留了 2003-09 之后的索引，之前的日志在迁移后查询不到。\n\n处理结果：已确认是迁移脚本的日期过滤条件写反了，修正并重新生成索引后关闭。"
+            },
+            {
+              "id": 2,
+              "title": "导出权限被收回后备份任务失败",
+              "author": "林工",
+              "status": "open",
+              "body": "备份任务每天凌晨 2 点执行，需要读取 export 目录下的历史日志。\n导出权限收回后，任务在读取阶段报 EACCES，连续三天失败。\n请确认是否还需要保留这个备份任务，或者改用离线介质交接。"
+            },
+            {
+              "id": 3,
+              "title": "filter.js 过滤规则会把正常审计日志一起丢掉",
+              "author": "小陈",
+              "status": "open",
+              "body": "SENSITIVE_KEYWORDS 里的 transfer 和 gateway 范围太宽，部分正常的系统传输日志也被过滤了，归档库里出现缺页。\n建议至少保留命中条目的计数，方便审计时核对。"
+            }
           ]
         },
         {
           "id": "logviewer",
           "name": "logviewer 日志查看器",
           "description": "内部日志检索工具",
-          "collaborators": []
+          "collaborators": [],
+          "language": "JavaScript",
+          "defaultBranch": "master",
+          "updatedAt": "2003-09-28 16:40",
+          "stars": 3,
+          "forks": 0,
+          "watchers": 1,
+          "files": [
+            {
+              "path": "README.md",
+              "language": "Markdown",
+              "content": "# logviewer\n\n宏远科技内部日志检索小工具：读取指定目录下的 .log 文件，按关键字与时间过滤后在页面中展示。\n\n## 用法\n\n    node src/main.js --dir D:\\logs --port 8080\n\n然后在浏览器打开 http://localhost:8080，在页面中输入关键字或时间范围。\n\n## 功能\n\n- 读取日志目录，按日期解析每行记录\n- 支持关键字过滤（不区分大小写）\n- 支持按时间范围过滤\n- 首页面为服务端模板渲染，无第三方前端框架\n\n## 说明\n\n- 默认只读，不修改任何日志文件。\n- 大文件建议先用 --max-lines 限制返回行数。"
+            },
+            {
+              "path": "src/main.js",
+              "language": "JavaScript",
+              "content": "/**\n * logviewer 服务入口（2003 版）\n * 仅使用 Node 内置模块，不依赖外部框架。\n */\nvar http = require('http');\nvar url = require('url');\nvar fs = require('fs');\nvar path = require('path');\nvar parser = require('./parser');\n\nvar DEFAULT_OPTIONS = {\n  dir: path.join(__dirname, '..', 'logs'),\n  port: 8080,\n  maxLines: 200\n};\n\nfunction readTemplate() {\n  var tplPath = path.join(__dirname, '..', 'public', 'index.html');\n  return fs.readFileSync(tplPath, 'utf8');\n}\n\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\nfunction renderList(rows, query) {\n  if (rows.length === 0) {\n    return '<p class=\"empty\">没有匹配的记录</p>';\n  }\n  var html = ['<table class=\"log-table\">'];\n  html.push('<tr><th>时间</th><th>级别</th><th>来源</th><th>内容</th></tr>');\n  for (var i = 0; i < rows.length; i++) {\n    var row = rows[i];\n    var text = escapeHtml(row.message);\n    if (query) {\n      var escaped = query.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n      var re = new RegExp('(' + escaped + ')', 'ig');\n      text = text.replace(re, '<mark>$1</mark>');\n    }\n    html.push('<tr><td>' + escapeHtml(row.time) + '</td><td>' + escapeHtml(row.level) +\n      '</td><td>' + escapeHtml(row.source) + '</td><td>' + text + '</td></tr>');\n  }\n  html.push('</table>');\n  return html.join('\\n');\n}\n\nfunction handleRequest(options, req, res) {\n  var parsedUrl = url.parse(req.url, true);\n  if (parsedUrl.pathname !== '/') {\n    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });\n    res.end('Not Found');\n    return;\n  }\n\n  var query = parsedUrl.query;\n  var keyword = typeof query.keyword === 'string' ? query.keyword.trim() : '';\n  var from = typeof query.from === 'string' ? query.from.trim() : '';\n  var to = typeof query.to === 'string' ? query.to.trim() : '';\n\n  var files = parser.listLogFiles(options.dir);\n  var rows = [];\n  for (var i = 0; i < files.length; i++) {\n    var entries = parser.parseFile(files[i]);\n    rows = rows.concat(parser.filterEntries(entries, {\n      keyword: keyword,\n      from: from,\n      to: to\n    }));\n  }\n  rows.sort(function (a, b) {\n    return a.time < b.time ? -1 : 1;\n  });\n  if (rows.length > options.maxLines) {\n    rows = rows.slice(0, options.maxLines);\n  }\n\n  var page = readTemplate()\n    .replace('{{KEYWORD}}', escapeHtml(keyword))\n    .replace('{{FROM}}', escapeHtml(from))\n    .replace('{{TO}}', escapeHtml(to))\n    .replace('{{TOTAL}}', String(rows.length))\n    .replace('{{ROWS}}', renderList(rows, keyword));\n\n  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });\n  res.end(page);\n}\n\nfunction main(argv) {\n  var options = {};\n  for (var key in DEFAULT_OPTIONS) {\n    options[key] = DEFAULT_OPTIONS[key];\n  }\n  for (var i = 2; i < argv.length; i++) {\n    if (argv[i] === '--dir') options.dir = argv[++i];\n    if (argv[i] === '--port') options.port = parseInt(argv[++i], 10);\n    if (argv[i] === '--max-lines') options.maxLines = parseInt(argv[++i], 10);\n  }\n  http.createServer(function (req, res) {\n    handleRequest(options, req, res);\n  }).listen(options.port, function () {\n    console.log('[logviewer] listening on http://localhost:' + options.port);\n  });\n}\n\nif (require.main === module) {\n  main(process.argv);\n}\n\nmodule.exports = {\n  handleRequest: handleRequest,\n  escapeHtml: escapeHtml\n};"
+            },
+            {
+              "path": "src/parser.js",
+              "language": "JavaScript",
+              "content": "/**\n * 日志解析与过滤。\n * 单行格式示例：2003-10-18 21:40:12 [WARN] archive: 旧日志文件缺失，已跳过\n */\nvar fs = require('fs');\nvar path = require('path');\n\nvar LINE_PATTERN = /^(\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2})\\s+\\[(\\w+)\\]\\s+([^:]+):\\s*(.*)$/;\n\nfunction parseLine(line) {\n  var match = LINE_PATTERN.exec(line);\n  if (!match) {\n    return null;\n  }\n  return {\n    time: match[1],\n    level: match[2],\n    source: match[3].replace(/^\\s+|\\s+$/g, ''),\n    message: match[4]\n  };\n}\n\nfunction listLogFiles(dir) {\n  if (!fs.existsSync(dir)) {\n    return [];\n  }\n  var result = [];\n  var names = fs.readdirSync(dir);\n  for (var i = 0; i < names.length; i++) {\n    if (/\\.log$/i.test(names[i])) {\n      result.push(path.join(dir, names[i]));\n    }\n  }\n  result.sort();\n  return result;\n}\n\nfunction parseFile(filePath) {\n  var content = fs.readFileSync(filePath, 'utf8');\n  var lines = content.split(/\\r?\\n/);\n  var entries = [];\n  for (var i = 0; i < lines.length; i++) {\n    if (!lines[i]) continue;\n    var entry = parseLine(lines[i]);\n    if (entry) {\n      entry.file = path.basename(filePath);\n      entries.push(entry);\n    }\n  }\n  return entries;\n}\n\nfunction filterEntries(entries, options) {\n  var keyword = options && options.keyword ? options.keyword.toLowerCase() : '';\n  var from = options && options.from ? options.from : '';\n  var to = options && options.to ? options.to : '';\n  var result = [];\n  for (var i = 0; i < entries.length; i++) {\n    var entry = entries[i];\n    if (keyword && entry.message.toLowerCase().indexOf(keyword) === -1 &&\n        entry.source.toLowerCase().indexOf(keyword) === -1) {\n      continue;\n    }\n    if (from && entry.time < from) continue;\n    if (to && entry.time > to) continue;\n    result.push(entry);\n  }\n  return result;\n}\n\nmodule.exports = {\n  parseLine: parseLine,\n  listLogFiles: listLogFiles,\n  parseFile: parseFile,\n  filterEntries: filterEntries\n};"
+            },
+            {
+              "path": "public/index.html",
+              "language": "HTML",
+              "content": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>logviewer - 日志检索</title>\n  <style>\n    body { font-family: SimSun, \"宋体\", sans-serif; font-size: 12px; margin: 16px; background: #f3f3f3; }\n    h1 { font-size: 16px; margin: 0 0 12px; }\n    form { border: 1px solid #999; background: #fff; padding: 8px; margin-bottom: 12px; }\n    label { margin-right: 12px; }\n    input[type=text] { border: 1px solid #7f9db9; padding: 2px 4px; font-size: 12px; }\n    table.log-table { width: 100%; border-collapse: collapse; background: #fff; }\n    table.log-table th, table.log-table td { border: 1px solid #c0c0c0; padding: 4px 6px; text-align: left; vertical-align: top; }\n    table.log-table th { background: #d4d0c8; }\n    mark { background: #ffff00; }\n    .empty { color: #666; }\n  </style>\n</head>\n<body>\n  <h1>logviewer 内部日志检索</h1>\n  <form method=\"get\" action=\"/\">\n    <label>关键字：<input type=\"text\" name=\"keyword\" value=\"{{KEYWORD}}\"></label>\n    <label>开始时间：<input type=\"text\" name=\"from\" value=\"{{FROM}}\" placeholder=\"2003-10-01 00:00:00\"></label>\n    <label>结束时间：<input type=\"text\" name=\"to\" value=\"{{TO}}\" placeholder=\"2003-10-31 23:59:59\"></label>\n    <button type=\"submit\">查询</button>\n    <span>共 {{TOTAL}} 条</span>\n  </form>\n  {{ROWS}}\n</body>\n</html>"
+            }
+          ],
+          "commits": [
+            {
+              "hash": "3d8f0a2",
+              "author": "林工",
+              "message": "feat: list log files by directory",
+              "time": "2003-08-21 15:10"
+            },
+            {
+              "hash": "b61c4e7",
+              "author": "林工",
+              "message": "feat: parse log lines into records",
+              "time": "2003-08-25 11:42"
+            },
+            {
+              "hash": "5e2a9d1",
+              "author": "林工",
+              "message": "feat: filter entries by keyword and time range",
+              "time": "2003-09-02 19:05"
+            },
+            {
+              "hash": "0f7c3b8",
+              "author": "林工",
+              "message": "fix: escape html in rendered rows",
+              "time": "2003-09-14 10:28"
+            },
+            {
+              "hash": "9a4d6c5",
+              "author": "林工",
+              "message": "docs: add usage notes and max-lines option",
+              "time": "2003-09-28 16:40"
+            }
+          ],
+          "issues": [
+            {
+              "id": 1,
+              "title": "大文件查询时页面卡住",
+              "author": "小陈",
+              "status": "closed",
+              "body": "查询一个 300MB 的日志文件时浏览器会等待很久。\n\n处理结果：增加了 maxLines 限制（默认 200 行），并提示用户缩小时间范围。"
+            },
+            {
+              "id": 2,
+              "title": "关键字包含正则特殊字符时页面报错",
+              "author": "林工",
+              "status": "closed",
+              "body": "输入 * 或 ( 时高亮替换抛出异常。\n\n处理结果：在 renderList 中对关键字做了转义。"
+            },
+            {
+              "id": 3,
+              "title": "希望支持按来源模块筛选",
+              "author": "小陈",
+              "status": "open",
+              "body": "现在只能按关键字和时间筛选，能否增加一个来源下拉框，比如只看 archive 或 auth 模块的日志？"
+            }
+          ]
         },
         {
           "id": "web-toolkit",
           "name": "web-toolkit 内部网页组件库",
           "description": "老式风格的后台 UI 组件",
-          "collaborators": []
+          "collaborators": [],
+          "language": "JavaScript",
+          "defaultBranch": "master",
+          "updatedAt": "2003-07-03 11:20",
+          "stars": 2,
+          "forks": 0,
+          "watchers": 1,
+          "files": [
+            {
+              "path": "README.md",
+              "language": "Markdown",
+              "content": "# web-toolkit\n\n宏远科技内部后台使用的老式风格网页组件库（2003 年）。\n\n## 包含组件\n\n- window.js 可拖动窗口（标题栏、最小化/关闭按钮）\n- dialog.js 模态对话框（alert / confirm / 自定义按钮）\n- tooltip.js 鼠标悬停提示\n- styles/win98.css 经典灰白立体边框样式\n\n## 快速开始\n\n在页面中依次引入样式与脚本：\n\n    <link rel=\"stylesheet\" href=\"styles/win98.css\">\n    <script src=\"src/window.js\"></script>\n    <script src=\"src/dialog.js\"></script>\n    <script src=\"src/tooltip.js\"></script>\n\n完整示例见 examples/index.html。\n\n## 约定\n\n- 不使用任何第三方库，兼容 IE6 与 Netscape 7。\n- 所有组件挂载在全局对象 WTK 下。\n- 组件只负责界面展示，不包含业务逻辑。"
+            },
+            {
+              "path": "src/window.js",
+              "language": "JavaScript",
+              "content": "/**\n * WTK.Window - 可拖动的老式窗口\n * 用法：WTK.Window.create({ title: '标题', width: 420, height: 300, content: '...' });\n */\n(function (global) {\n  var WTK = global.WTK || (global.WTK = {});\n\n  function bindDrag(win, handle) {\n    var dragging = false;\n    var offsetX = 0;\n    var offsetY = 0;\n\n    handle.onmousedown = function (e) {\n      e = e || window.event;\n      dragging = true;\n      offsetX = e.clientX - win.offsetLeft;\n      offsetY = e.clientY - win.offsetTop;\n      if (handle.setCapture) handle.setCapture();\n      return false;\n    };\n\n    document.onmousemove = function (e) {\n      if (!dragging) return;\n      e = e || window.event;\n      win.style.left = (e.clientX - offsetX) + 'px';\n      win.style.top = (e.clientY - offsetY) + 'px';\n    };\n\n    document.onmouseup = function () {\n      if (!dragging) return;\n      dragging = false;\n      if (handle.releaseCapture) handle.releaseCapture();\n    };\n  }\n\n  function create(options) {\n    options = options || {};\n    var win = document.createElement('div');\n    win.className = 'wtk-window';\n    win.style.width = (options.width || 360) + 'px';\n    win.style.height = (options.height || 240) + 'px';\n    win.style.left = (options.left || 80) + 'px';\n    win.style.top = (options.top || 60) + 'px';\n\n    var bar = document.createElement('div');\n    bar.className = 'wtk-titlebar';\n    bar.innerHTML = '<span class=\"wtk-title\">' + (options.title || '窗口') + '</span>';\n\n    var closeBtn = document.createElement('button');\n    closeBtn.className = 'wtk-close';\n    closeBtn.innerHTML = '&times;';\n    closeBtn.onclick = function () {\n      if (typeof options.onClose === 'function') options.onClose();\n      if (win.parentNode) win.parentNode.removeChild(win);\n    };\n    bar.appendChild(closeBtn);\n\n    var body = document.createElement('div');\n    body.className = 'wtk-window-body';\n    if (typeof options.content === 'string') {\n      body.innerHTML = options.content;\n    } else if (options.content && options.content.nodeType) {\n      body.appendChild(options.content);\n    }\n\n    win.appendChild(bar);\n    win.appendChild(body);\n    document.body.appendChild(win);\n    bindDrag(win, bar);\n\n    return win;\n  }\n\n  WTK.Window = {\n    create: create\n  };\n})(window);"
+            },
+            {
+              "path": "src/dialog.js",
+              "language": "JavaScript",
+              "content": "/**\n * WTK.Dialog - 模态对话框\n */\n(function (global) {\n  var WTK = global.WTK || (global.WTK = {});\n\n  function show(options) {\n    options = options || {};\n    var mask = document.createElement('div');\n    mask.className = 'wtk-mask';\n\n    var box = document.createElement('div');\n    box.className = 'wtk-dialog';\n\n    var title = document.createElement('div');\n    title.className = 'wtk-titlebar';\n    title.innerHTML = '<span class=\"wtk-title\">' + (options.title || '提示') + '</span>';\n\n    var body = document.createElement('div');\n    body.className = 'wtk-dialog-body';\n    body.innerHTML = options.message || '';\n\n    var footer = document.createElement('div');\n    footer.className = 'wtk-dialog-footer';\n\n    var buttons = options.buttons || [{ text: '确定', value: true }];\n    var result = null;\n\n    function dismiss(value) {\n      result = value;\n      if (mask.parentNode) mask.parentNode.removeChild(mask);\n      if (typeof options.onResult === 'function') {\n        options.onResult(value);\n      }\n    }\n\n    for (var i = 0; i < buttons.length; i++) {\n      var item = buttons[i];\n      var btn = document.createElement('button');\n      btn.type = 'button';\n      btn.className = 'wtk-btn';\n      btn.innerHTML = item.text;\n      btn.value = String(item.value);\n      btn.onclick = (function (value) {\n        return function () {\n          dismiss(value);\n        };\n      })(item.value);\n      footer.appendChild(btn);\n    }\n\n    box.appendChild(title);\n    box.appendChild(body);\n    box.appendChild(footer);\n    mask.appendChild(box);\n    document.body.appendChild(mask);\n\n    return {\n      mask: mask,\n      box: box,\n      getResult: function () {\n        return result;\n      }\n    };\n  }\n\n  function alert(message, title) {\n    return show({\n      title: title || '提示',\n      message: message,\n      buttons: [{ text: '确定', value: true }]\n    });\n  }\n\n  function confirm(message, title, onResult) {\n    return show({\n      title: title || '确认',\n      message: message,\n      buttons: [\n        { text: '确定', value: true },\n        { text: '取消', value: false }\n      ],\n      onResult: onResult\n    });\n  }\n\n  WTK.Dialog = {\n    show: show,\n    alert: alert,\n    confirm: confirm\n  };\n})(window);"
+            },
+            {
+              "path": "src/tooltip.js",
+              "language": "JavaScript",
+              "content": "/**\n * WTK.Tooltip - 鼠标悬停提示\n * 给元素加上 data-tip 属性即可生效。\n */\n(function (global) {\n  var WTK = global.WTK || (global.WTK = {});\n\n  var tipNode = null;\n  var delayTimer = null;\n\n  function ensureNode() {\n    if (tipNode) return tipNode;\n    tipNode = document.createElement('div');\n    tipNode.className = 'wtk-tooltip';\n    tipNode.style.display = 'none';\n    document.body.appendChild(tipNode);\n    return tipNode;\n  }\n\n  function showAt(target, event) {\n    var node = ensureNode();\n    node.innerHTML = target.getAttribute('data-tip') || '';\n    node.style.display = 'block';\n    node.style.left = (event.clientX + 12) + 'px';\n    node.style.top = (event.clientY + 14) + 'px';\n  }\n\n  function hide() {\n    if (tipNode) {\n      tipNode.style.display = 'none';\n    }\n  }\n\n  function attach(target, text) {\n    if (text) {\n      target.setAttribute('data-tip', text);\n    }\n    target.onmouseover = function (e) {\n      e = e || window.event;\n      if (delayTimer) clearTimeout(delayTimer);\n      delayTimer = setTimeout(function () {\n        showAt(target, e);\n      }, 300);\n    };\n    target.onmouseout = function () {\n      if (delayTimer) clearTimeout(delayTimer);\n      delayTimer = null;\n      hide();\n    };\n  }\n\n  function init(root) {\n    root = root || document;\n    var nodes = root.getElementsByTagName('*');\n    for (var i = 0; i < nodes.length; i++) {\n      if (nodes[i].getAttribute && nodes[i].getAttribute('data-tip')) {\n        attach(nodes[i]);\n      }\n    }\n  }\n\n  WTK.Tooltip = {\n    attach: attach,\n    init: init,\n    hide: hide\n  };\n})(window);"
+            },
+            {
+              "path": "styles/win98.css",
+              "language": "CSS",
+              "content": "/* web-toolkit classic theme */\n* {\n  box-sizing: border-box;\n}\n\nbody {\n  font-family: \"MS Sans Serif\", SimSun, \"宋体\", sans-serif;\n  font-size: 12px;\n  background: #008080;\n  color: #000;\n}\n\n.wtk-window {\n  position: absolute;\n  background: #c0c0c0;\n  border-top: 2px solid #ffffff;\n  border-left: 2px solid #ffffff;\n  border-right: 2px solid #404040;\n  border-bottom: 2px solid #404040;\n  padding: 2px;\n}\n\n.wtk-titlebar {\n  height: 22px;\n  line-height: 22px;\n  padding: 0 4px;\n  background: #000080;\n  color: #ffffff;\n  font-weight: bold;\n  cursor: default;\n  overflow: hidden;\n  white-space: nowrap;\n}\n\n.wtk-title {\n  float: left;\n}\n\n.wtk-close {\n  float: right;\n  width: 16px;\n  height: 14px;\n  margin-top: 4px;\n  padding: 0;\n  font-size: 10px;\n  line-height: 10px;\n  border-top: 1px solid #ffffff;\n  border-left: 1px solid #ffffff;\n  border-right: 1px solid #404040;\n  border-bottom: 1px solid #404040;\n  background: #c0c0c0;\n}\n\n.wtk-window-body {\n  height: 100%;\n  padding: 6px;\n  background: #c0c0c0;\n  overflow: auto;\n}\n\n.wtk-mask {\n  position: fixed;\n  left: 0;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  background: #000000;\n  opacity: 0.25;\n  filter: alpha(opacity=25);\n}\n\n.wtk-dialog {\n  position: fixed;\n  left: 50%;\n  top: 30%;\n  width: 320px;\n  margin-left: -160px;\n  background: #c0c0c0;\n  border-top: 2px solid #ffffff;\n  border-left: 2px solid #ffffff;\n  border-right: 2px solid #404040;\n  border-bottom: 2px solid #404040;\n  padding: 2px;\n}\n\n.wtk-dialog-body {\n  padding: 12px 10px;\n  min-height: 48px;\n}\n\n.wtk-dialog-footer {\n  padding: 6px 10px 10px;\n  text-align: right;\n}\n\n.wtk-btn {\n  min-width: 64px;\n  margin-left: 6px;\n  padding: 2px 10px;\n  font-size: 12px;\n  background: #c0c0c0;\n  border-top: 2px solid #ffffff;\n  border-left: 2px solid #ffffff;\n  border-right: 2px solid #404040;\n  border-bottom: 2px solid #404040;\n}\n\n.wtk-tooltip {\n  position: fixed;\n  padding: 2px 6px;\n  background: #ffffe1;\n  border: 1px solid #000000;\n  font-size: 12px;\n  max-width: 240px;\n}"
+            },
+            {
+              "path": "examples/index.html",
+              "language": "HTML",
+              "content": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>web-toolkit 示例</title>\n  <link rel=\"stylesheet\" href=\"../styles/win98.css\">\n  <style>\n    .demo-bar { padding: 8px; background: #c0c0c0; border-bottom: 1px solid #808080; }\n    .demo-tip { display: inline-block; margin-left: 12px; padding: 2px 6px; background: #ffffe1; border: 1px solid #808080; }\n  </style>\n</head>\n<body>\n  <div class=\"demo-bar\">\n    <button class=\"wtk-btn\" id=\"open-window\">打开窗口</button>\n    <button class=\"wtk-btn\" id=\"open-dialog\">打开对话框</button>\n    <span class=\"demo-tip\" data-tip=\"这是悬停提示\">鼠标放上来看看</span>\n  </div>\n\n  <script src=\"../src/window.js\"></script>\n  <script src=\"../src/dialog.js\"></script>\n  <script src=\"../src/tooltip.js\"></script>\n  <script>\n    document.getElementById('open-window').onclick = function () {\n      WTK.Window.create({\n        title: '示例窗口',\n        width: 320,\n        height: 200,\n        content: '<p>这是一个使用 web-toolkit 创建的窗口。</p>'\n      });\n    };\n\n    document.getElementById('open-dialog').onclick = function () {\n      WTK.Dialog.alert('这是一个模态对话框。', '示例');\n    };\n\n    WTK.Tooltip.init(document);\n  </script>\n</body>\n</html>"
+            }
+          ],
+          "commits": [
+            {
+              "hash": "1a2b3c4",
+              "author": "林工",
+              "message": "feat: add draggable window component",
+              "time": "2003-05-12 14:20"
+            },
+            {
+              "hash": "6d7e8f9",
+              "author": "林工",
+              "message": "feat: add modal dialog component",
+              "time": "2003-05-28 10:05"
+            },
+            {
+              "hash": "2c3d4e5",
+              "author": "林工",
+              "message": "feat: add tooltip helper",
+              "time": "2003-06-10 16:48"
+            },
+            {
+              "hash": "8f9a0b1",
+              "author": "林工",
+              "message": "style: add win98 theme stylesheet",
+              "time": "2003-06-18 11:30"
+            },
+            {
+              "hash": "4e5f6a7",
+              "author": "林工",
+              "message": "fix: release mouse capture on drag end",
+              "time": "2003-06-25 09:52"
+            },
+            {
+              "hash": "7b8c9d0",
+              "author": "林工",
+              "message": "docs: add demo page and usage notes",
+              "time": "2003-07-03 11:20"
+            }
+          ],
+          "issues": [
+            {
+              "id": 1,
+              "title": "IE6 下窗口拖动时选中文字",
+              "author": "小陈",
+              "status": "closed",
+              "body": "在 IE6 中快速拖动标题栏会连带选中页面文字。\n\n处理结果：在 mousedown 中返回 false，并调用 setCapture 绑定鼠标。"
+            },
+            {
+              "id": 2,
+              "title": "对话框遮罩层在 IE6 下背景透明失效",
+              "author": "林工",
+              "status": "closed",
+              "body": "IE6 不支持 opacity 属性，需要同时设置 filter: alpha(opacity=25)。\n\n处理结果：已在 win98.css 的 .wtk-mask 中补充。"
+            },
+            {
+              "id": 3,
+              "title": "增加表格分页组件",
+              "author": "小陈",
+              "status": "open",
+              "body": "后台列表页越来越多，建议在 web-toolkit 里补一个简单的表格分页组件，统一各页面的翻页样式。"
+            }
+          ]
         }
       ],
       "zhouProjects": [
         {
           "id": "football-live",
           "name": "football-live 球迷比分小站",
-          "description": "周一的个人网站项目，最近访问异常",
-          "underAttack": true
+          "description": "周一的个人球迷比分小站",
+          "underAttack": true,
+          "collaborators": [],
+          "language": "JavaScript",
+          "defaultBranch": "master",
+          "updatedAt": "2003-10-20 23:55",
+          "stars": 2,
+          "forks": 0,
+          "watchers": 1,
+          "files": [
+            {
+              "path": "README.md",
+              "language": "Markdown",
+              "content": "# football-live\n\n一个简单的球迷比分小站，用来在比赛日实时更新比分和赛程。\n\n## 页面\n\n- 首页：今日赛程与最新比分（index.html）\n- 积分榜：按胜平负自动计算积分\n- 比赛详情：点击比分查看进球时间线\n\n## 数据更新\n\n比分数据写在 data/matches.js，由站长每周手动更新一次。\njs/scoreboard.js 负责渲染表格。\n\n## 说明\n\n- 纯静态页面，2003 年风格，兼容 IE6。\n- 页面每 30 秒自动刷新一次比分。\n- 仅个人爱好项目，与公司无关。"
+            },
+            {
+              "path": "index.html",
+              "language": "HTML",
+              "content": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>球迷比分小站 - 今日赛程</title>\n  <link rel=\"stylesheet\" href=\"css/style.css\">\n</head>\n<body>\n  <div class=\"page\">\n    <div class=\"header\">\n      <h1>球迷比分小站</h1>\n      <div class=\"nav\">\n        <a href=\"index.html\">今日赛程</a>\n        <a href=\"#table\">积分榜</a>\n        <a href=\"#about\">关于本站</a>\n      </div>\n    </div>\n\n    <div class=\"section\">\n      <h2>今日赛程</h2>\n      <div id=\"match-list\"></div>\n    </div>\n\n    <div class=\"section\" id=\"table\">\n      <h2>积分榜</h2>\n      <div id=\"league-table\"></div>\n    </div>\n\n    <div class=\"footer\" id=\"about\">\n      本站为个人球迷小站，数据仅供参考。最后更新：<span id=\"last-updated\"></span>\n    </div>\n  </div>\n\n  <script src=\"data/matches.js\"></script>\n  <script src=\"js/scoreboard.js\"></script>\n</body>\n</html>"
+            },
+            {
+              "path": "js/scoreboard.js",
+              "language": "JavaScript",
+              "content": "/**\n * 比分板渲染\n */\n(function (global) {\n  function formatScore(match) {\n    if (match.homeScore === null || match.awayScore === null) {\n      return 'VS';\n    }\n    return match.homeScore + ' : ' + match.awayScore;\n  }\n\n  function renderMatches(matches) {\n    var rows = [];\n    rows.push('<table class=\"match-table\">');\n    rows.push('<tr><th>轮次</th><th>日期</th><th>时间</th><th>主队</th><th>比分</th><th>客队</th></tr>');\n    for (var i = 0; i < matches.length; i++) {\n      var m = matches[i];\n      rows.push('<tr>' +\n        '<td>' + m.round + '</td>' +\n        '<td>' + m.date + '</td>' +\n        '<td>' + m.time + '</td>' +\n        '<td class=\"team\">' + m.home + '</td>' +\n        '<td class=\"score\">' + formatScore(m) + '</td>' +\n        '<td class=\"team\">' + m.away + '</td>' +\n        '</tr>');\n      if (m.scorers && m.scorers.length > 0) {\n        rows.push('<tr class=\"scorers\"><td></td><td colspan=\"5\">' + m.scorers.join('；') + '</td></tr>');\n      }\n    }\n    rows.push('</table>');\n    return rows.join('\\n');\n  }\n\n  function applyResult(stat, goalsFor, goalsAgainst) {\n    stat.played += 1;\n    stat.goalsFor += goalsFor;\n    stat.goalsAgainst += goalsAgainst;\n    if (goalsFor > goalsAgainst) {\n      stat.won += 1;\n      stat.points += 3;\n    } else if (goalsFor === goalsAgainst) {\n      stat.drawn += 1;\n      stat.points += 1;\n    } else {\n      stat.lost += 1;\n    }\n  }\n\n  function buildTable(matches, teams) {\n    var stats = {};\n    for (var i = 0; i < teams.length; i++) {\n      stats[teams[i]] = { team: teams[i], played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0 };\n    }\n    for (var j = 0; j < matches.length; j++) {\n      var m = matches[j];\n      if (m.homeScore === null || m.awayScore === null) continue;\n      applyResult(stats[m.home], m.homeScore, m.awayScore);\n      applyResult(stats[m.away], m.awayScore, m.homeScore);\n    }\n    var list = [];\n    for (var name in stats) {\n      if (stats.hasOwnProperty(name)) list.push(stats[name]);\n    }\n    list.sort(function (a, b) {\n      if (b.points !== a.points) return b.points - a.points;\n      return (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst);\n    });\n    var rows = [];\n    rows.push('<table class=\"league-table\">');\n    rows.push('<tr><th>排名</th><th>球队</th><th>赛</th><th>胜</th><th>平</th><th>负</th><th>进球</th><th>失球</th><th>积分</th></tr>');\n    for (var k = 0; k < list.length; k++) {\n      var s = list[k];\n      rows.push('<tr><td>' + (k + 1) + '</td><td class=\"team\">' + s.team + '</td><td>' + s.played +\n        '</td><td>' + s.won + '</td><td>' + s.drawn + '</td><td>' + s.lost +\n        '</td><td>' + s.goalsFor + '</td><td>' + s.goalsAgainst + '</td><td class=\"points\">' + s.points + '</td></tr>');\n    }\n    rows.push('</table>');\n    return rows.join('\\n');\n  }\n\n  function init() {\n    var matchNode = document.getElementById('match-list');\n    var tableNode = document.getElementById('league-table');\n    var updatedNode = document.getElementById('last-updated');\n\n    if (matchNode && global.MATCHES) {\n      matchNode.innerHTML = renderMatches(global.MATCHES);\n    }\n    if (tableNode && global.MATCHES && global.LEAGUE_TEAMS) {\n      tableNode.innerHTML = buildTable(global.MATCHES, global.LEAGUE_TEAMS);\n    }\n    if (updatedNode) {\n      updatedNode.innerHTML = '2003-10-20 23:55';\n    }\n  }\n\n  if (typeof document !== 'undefined') {\n    if (document.readyState === 'complete') {\n      init();\n    } else {\n      window.onload = init;\n    }\n  }\n\n  global.FootballLive = {\n    renderMatches: renderMatches,\n    buildTable: buildTable\n  };\n})(window);"
+            },
+            {
+              "path": "data/matches.js",
+              "language": "JavaScript",
+              "content": "/**\n * 2003 赛季第 28-29 轮比分数据\n * 每周日晚上手动更新\n */\nvar MATCHES = [\n  {\n    round: 28,\n    date: '2003-10-18',\n    time: '19:30',\n    home: '北岸联',\n    away: '河畔城',\n    homeScore: 2,\n    awayScore: 1,\n    scorers: [\"12' 北岸联 9号\", \"54' 河畔城 11号\", \"78' 北岸联 7号\"]\n  },\n  {\n    round: 28,\n    date: '2003-10-18',\n    time: '21:00',\n    home: '南港竞技',\n    away: '西岭流浪者',\n    homeScore: 0,\n    awayScore: 0,\n    scorers: []\n  },\n  {\n    round: 28,\n    date: '2003-10-19',\n    time: '20:00',\n    home: '红枫FC',\n    away: '蓝湾',\n    homeScore: 3,\n    awayScore: 2,\n    scorers: [\"8' 红枫FC 10号\", \"33' 蓝湾 6号\", \"61' 红枫FC 10号\", \"74' 蓝湾 19号\", \"89' 红枫FC 4号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-25',\n    time: '19:30',\n    home: '河畔城',\n    away: '南港竞技',\n    homeScore: 1,\n    awayScore: 1,\n    scorers: [\"22' 河畔城 11号\", \"70' 南港竞技 8号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-25',\n    time: '21:00',\n    home: '西岭流浪者',\n    away: '红枫FC',\n    homeScore: 2,\n    awayScore: 0,\n    scorers: [\"15' 西岭流浪者 9号\", \"66' 西岭流浪者 21号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-26',\n    time: '20:00',\n    home: '蓝湾',\n    away: '北岸联',\n    homeScore: 1,\n    awayScore: 2,\n    scorers: [\"40' 蓝湾 19号\", \"58' 北岸联 7号\", \"83' 北岸联 9号\"]\n  }\n];\n\nvar LEAGUE_TEAMS = ['北岸联', '河畔城', '南港竞技', '西岭流浪者', '红枫FC', '蓝湾'];"
+            },
+            {
+              "path": "css/style.css",
+              "language": "CSS",
+              "content": "/* 球迷比分小站 2003 */\nbody {\n  margin: 0;\n  padding: 0;\n  background: #e8e8e8;\n  font-family: SimSun, \"宋体\", Arial, sans-serif;\n  font-size: 13px;\n  color: #222;\n}\n\n.page {\n  width: 760px;\n  margin: 16px auto;\n  background: #ffffff;\n  border: 1px solid #999999;\n}\n\n.header {\n  padding: 12px 16px;\n  background: #1f5c2e;\n  color: #ffffff;\n  overflow: hidden;\n}\n\n.header h1 {\n  margin: 0;\n  font-size: 20px;\n  float: left;\n}\n\n.nav {\n  float: right;\n  padding-top: 6px;\n}\n\n.nav a {\n  color: #ffffff;\n  margin-left: 12px;\n  text-decoration: underline;\n}\n\n.section {\n  padding: 12px 16px;\n}\n\n.section h2 {\n  margin: 0 0 8px;\n  font-size: 15px;\n  border-left: 4px solid #1f5c2e;\n  padding-left: 6px;\n}\n\ntable.match-table, table.league-table {\n  width: 100%;\n  border-collapse: collapse;\n}\n\ntable.match-table th, table.match-table td,\ntable.league-table th, table.league-table td {\n  border: 1px solid #cccccc;\n  padding: 4px 6px;\n  text-align: center;\n}\n\ntable.match-table th, table.league-table th {\n  background: #eef3ee;\n}\n\ntd.team {\n  font-weight: bold;\n}\n\ntd.score {\n  color: #b00000;\n  font-weight: bold;\n}\n\ntr.scorers td {\n  color: #666666;\n  font-size: 12px;\n  text-align: left;\n  background: #fafafa;\n}\n\n.footer {\n  padding: 10px 16px;\n  border-top: 1px solid #cccccc;\n  color: #777777;\n  font-size: 12px;\n}\n\n/* 小屏幕适配 */\n@media screen and (max-width: 800px) {\n  .page {\n    width: auto;\n    margin: 8px;\n  }\n}"
+            }
+          ],
+          "commits": [
+            {
+              "hash": "7a1c9e2",
+              "author": "周一",
+              "message": "feat: add match list and score table",
+              "time": "2003-09-06 22:15"
+            },
+            {
+              "hash": "3b5d7f1",
+              "author": "周一",
+              "message": "feat: compute league standings from matches",
+              "time": "2003-09-13 21:40"
+            },
+            {
+              "hash": "9c2e4a8",
+              "author": "周一",
+              "message": "style: green header and classic tables",
+              "time": "2003-09-20 20:05"
+            },
+            {
+              "hash": "5d4a0c6",
+              "author": "周一",
+              "message": "fix: show scorers under each match row",
+              "time": "2003-10-12 19:30"
+            },
+            {
+              "hash": "1f6b8d3",
+              "author": "周一",
+              "message": "data: update round 28 and 29 results",
+              "time": "2003-10-19 23:18"
+            },
+            {
+              "hash": "c3e5a72",
+              "author": "周一",
+              "message": "docs: add weekly update note",
+              "time": "2003-10-20 23:55"
+            }
+          ],
+          "issues": [
+            {
+              "id": 1,
+              "title": "手机浏览器打开表格太窄",
+              "author": "周一",
+              "status": "open",
+              "body": "有朋友用手机浏览器打开时，表格列太多看不清。\n后面看看能不能改成两行显示，或者给窄屏单独做一套样式。"
+            },
+            {
+              "id": 2,
+              "title": "积分榜同分时排名规则",
+              "author": "球迷老张",
+              "status": "closed",
+              "body": "同分时目前只比较净胜球，是否应该再比较进球数？\n\n处理结果：按联赛规则先比净胜球，后续如需比较进球数再补充。"
+            },
+            {
+              "id": 3,
+              "title": "10 月 20 日之后访问量暴涨，页面经常打不开",
+              "author": "周一",
+              "status": "open",
+              "body": "从 10 月 20 日晚上开始，访问日志里出现大量来自陌生 IP 的请求，页面经常打不开。\n已经临时关掉了留言板入口，但流量还是没有降下来，正在想办法。"
+            }
+          ]
         }
       ],
       "ddos": {
@@ -617,5 +1171,9 @@
       ]
     }
   ],
+  "clueEmail": {
+    "subject": "来自旧电脑的后续线索",
+    "text": "你好，\n恭喜完成第一章《尘封的程序员旧电脑》。\n\n接下来的线索，还藏在你来过的地方：\nhttp://codehub.internal\n\n登录进去，看看里面有什么新东西。\n——解谜游戏创作者"
+  },
   "triggers": []
 }

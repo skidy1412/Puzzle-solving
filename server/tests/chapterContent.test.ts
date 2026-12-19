@@ -81,6 +81,8 @@ describe("第一章真实内容加载", () => {
       "mysql_hint.png",
       "banner.txt",
       "广告单页.txt",
+      "项目周报_1017.txt",
+      "便签_生活.txt",
     ]);
 
     for (const account of chapter.accounts) {
@@ -203,6 +205,57 @@ describe("第一章真实内容加载", () => {
     expect(ad.content).not.toContain("高亮");
   });
 
+  it("剧情丰富新增文件：项目周报_1017.txt 与 便签_生活.txt 内容与设计 6.10/6.11 一致", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const files = new Map(chapter.files.map((f) => [f.id, f]));
+
+    const weekly = files.get("项目周报_1017.txt")!;
+    expect(weekly.accountId).toBe("owner");
+    expect(weekly.parentId).toBeNull();
+    expect(weekly.type).toBe("text");
+    expect(weekly.name).toBe("项目周报_1017.txt");
+    expect(weekly.content).toBe(
+      [
+        "宏远科技 · 内部项目周报",
+        "项目：清道夫（内部代号 sys-audit）",
+        "日期：2003-10-17",
+        "负责人：赵组长（赵明）",
+        "组员：林工、周工、小陈",
+        "",
+        "本周进展：",
+        "1. sys 日志归档模块完成下线，历史数据已迁移至归档库。",
+        "2. 按合规要求清理 2003-09 之前的操作日志，审计组已抽查通过。",
+        "3. 小陈负责的导出权限已收回，相关账号停用。",
+        "",
+        "下周计划：",
+        "- 配合公司内审，补充保密协议签署。",
+        "- 统一回收本地代码副本，仓库权限另行调整。",
+        "",
+        "风险与备注：",
+        "- 部分旧日志存在缺失，待确认原因。",
+      ].join("\n"),
+    );
+
+    const note = files.get("便签_生活.txt")!;
+    expect(note.accountId).toBe("owner");
+    expect(note.parentId).toBeNull();
+    expect(note.type).toBe("text");
+    expect(note.name).toBe("便签_生活.txt");
+    expect(note.content).toBe(
+      [
+        "10-25 交房租",
+        "周末和老周看球（他说这次他请）",
+        "妈让周末回家吃饭",
+        "记得把冰箱里的牛奶喝掉",
+        "生日快到了，老周说请我吃烧烤",
+      ].join("\n"),
+    );
+
+    for (const file of [weekly, note]) {
+      expect(JSON.stringify(file)).not.toMatch(/0215|sys_2003lin|matchday99|贝克街221b|stop/i);
+    }
+  });
+
   it("9 个谜题与设计文档一致，答案校验全部通过", () => {
     const chapter = store.getChapter("chapter-01")!;
     expect(chapter.puzzles.map((p) => p.id)).toEqual([
@@ -301,10 +354,32 @@ describe("第一章真实内容加载", () => {
     expect(notes.rows[2].value).toBe("日志清理工作由项目组长直接负责");
   });
 
-  it("邮件数据：林工 3 封（含条件回信）、周工 2 封（可疑已发送 + 草稿箱）", () => {
+  it("邮件数据：共 17 封（原有 5 封 + 剧情丰富新增 12 封），关键邮件 id 与内容完整", () => {
     const chapter = store.getChapter("chapter-01")!;
     const emails = chapter.emails!;
-    expect(emails).toHaveLength(5);
+    expect(emails).toHaveLength(17);
+    expect(new Set(emails.map((e) => e.id)).size).toBe(17);
+
+    // 原有 5 封关键邮件 id 保持不变（前端依赖 id 判断 keyInfoFound 等）
+    expect(emails.map((e) => e.id)).toEqual([
+      "mail-lin-to-zhou",
+      "mail-mysterious-incoming",
+      "mail-mysterious-reply",
+      "mail-zhou-to-lead",
+      "mail-zhou-draft",
+      "mail-hr-notice",
+      "mail-zhou-reply-football",
+      "mail-lead-warning",
+      "mail-bounce",
+      "mail-promo",
+      "mail-lin-to-lead",
+      "mail-lin-draft-evidence",
+      "mail-zhou-inbox-lin",
+      "mail-zhou-football-reply",
+      "mail-lead-to-zhou",
+      "mail-admin-alert",
+      "mail-zhou-to-lead-2",
+    ]);
 
     const linSent = emails.find((e) => e.id === "mail-lin-to-zhou")!;
     expect(linSent.mailbox).toBe("lin_gong@dev-local.internal");
@@ -355,6 +430,179 @@ describe("第一章真实内容加载", () => {
     }
     for (const email of emails.filter((e) => e.mailbox === "zhouyi@dev-local.internal")) {
       expect(email.body).not.toContain("matchday99");
+    }
+  });
+
+  it("新增 12 封剧情邮件：邮箱/文件夹/主题/时间/要点正确，未添加 condition，正文不含任何答案", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const emails = chapter.emails!;
+    const byId = new Map(emails.map((e) => [e.id, e]));
+
+    interface ExpectedMail {
+      mailbox: string;
+      folder: string;
+      from: string;
+      to: string;
+      subject: string;
+      time: string;
+      contains: string[];
+    }
+
+    const expected: Record<string, ExpectedMail> = {
+      "mail-hr-notice": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "hr@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "【通知】签署新版保密协议及配合内部审计",
+        time: "2003-10-16 09:02",
+        contains: ["内部审计", "新版保密协议", "不得以任何形式对外传播", "核心项目组"],
+      },
+      "mail-zhou-reply-football": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "zhouyi@dev-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "Re: 这bug太难改了，顺便问下看球",
+        time: "2003-02-16 00:05",
+        contains: ["看球当然去，老地方见", "老爵爷更衣室", "别什么话都往外说", "周一见"],
+      },
+      "mail-lead-warning": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "project-lead@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "关于代码仓库权限调整与日志清理",
+        time: "2003-10-18 17:30",
+        contains: ["sys 模块下线", "清理 2003-09 之前的旧日志", "本地副本", "不要多问"],
+      },
+      "mail-bounce": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "MAILER-DAEMON@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "Undelivered Mail Returned to Sender",
+        time: "2003-10-19 22:47",
+        contains: [
+          "external.contact@mailbox.example",
+          "550 5.7.1 Access denied by security policy",
+          "evidence_backup.zip",
+          "安全策略拦截",
+        ],
+      },
+      "mail-promo": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "promo@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "【内部推荐】推荐好友入职，赢取定制纪念 U 盘",
+        time: "2003-10-15 12:00",
+        contains: ["内部推荐", "纪念 U 盘", "核心项目组", "周工"],
+      },
+      "mail-lin-to-lead": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "sent",
+        from: "lin_gong@dev-local.internal",
+        to: "project-lead@hy-local.internal",
+        subject: "Re: 关于代码仓库权限调整与日志清理",
+        time: "2003-10-19 10:12",
+        contains: ["收到，日志已按清单清理完毕，本地没有保留副本。"],
+      },
+      "mail-lin-draft-evidence": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "draft",
+        from: "lin_gong@dev-local.internal",
+        to: "（待定）",
+        subject: "证据清单（先别发）",
+        time: "2003-10-20 23:40",
+        contains: [
+          "sys 日志导出包（已备份）",
+          "加密备忘录",
+          "10 月的几次访问记录",
+          "该找谁？周工最近也被盯上了",
+          "先别发",
+        ],
+      },
+      "mail-zhou-inbox-lin": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "inbox",
+        from: "lin_gong@dev-local.internal",
+        to: "zhouyi@dev-local.internal",
+        subject: "这bug太难改了，顺便问下看球",
+        time: "2003-02-15 23:12",
+        contains: ["这个bug太难改了喵", "足总杯后，贝克汉姆和老爵爷"],
+      },
+      "mail-zhou-football-reply": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "sent",
+        from: "zhouyi@dev-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "Re: 这bug太难改了，顺便问下看球",
+        time: "2003-02-16 00:05",
+        contains: ["看球当然去，老地方见", "老爵爷更衣室", "别什么话都往外说", "周一见"],
+      },
+      "mail-lead-to-zhou": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "inbox",
+        from: "project-lead@hy-local.internal",
+        to: "zhouyi@dev-local.internal",
+        subject: "审计期间注意事项",
+        time: "2003-10-22 09:40",
+        contains: ["交接文档请尽快补齐", "不要越界", "打听老林留下的东西"],
+      },
+      "mail-admin-alert": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "inbox",
+        from: "admin@hy-local.internal",
+        to: "zhouyi@dev-local.internal",
+        subject: "【安全提醒】检测到异常登录尝试",
+        time: "2003-10-23 03:12",
+        contains: ["zhouyi@dev-local.internal", "2003-10-23 03:12", "异常登录尝试", "未知"],
+      },
+      "mail-zhou-to-lead-2": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "sent",
+        from: "zhouyi@dev-local.internal",
+        to: "project-lead@hy-local.internal",
+        subject: "Re: 审计期间注意事项",
+        time: "2003-10-22 10:05",
+        contains: ["收到，交接文档今天下班前发您。", "——周"],
+      },
+    };
+
+    expect(Object.keys(expected)).toHaveLength(12);
+    for (const [id, spec] of Object.entries(expected)) {
+      const mail = byId.get(id);
+      expect(mail, `邮件 ${id} 应存在`).toBeDefined();
+      if (!mail) continue;
+      expect(mail.mailbox).toBe(spec.mailbox);
+      expect(mail.folder).toBe(spec.folder);
+      expect(mail.from).toContain(spec.from);
+      expect(mail.to).toContain(spec.to);
+      expect(mail.subject).toBe(spec.subject);
+      expect(mail.time).toBe(spec.time);
+      // 新增邮件不添加 condition（全部默认显示）
+      expect(mail.condition).toBeUndefined();
+      expect(mail.body.length).toBeGreaterThan(10);
+      for (const snippet of spec.contains) {
+        expect(mail.body, `${id} 正文应包含：${snippet}`).toContain(snippet);
+      }
+    }
+
+    // 同一封邮件在两个邮箱中的副本正文一致（真实邮件两边各有一份）
+    expect(byId.get("mail-zhou-inbox-lin")!.body).toBe(byId.get("mail-lin-to-zhou")!.body);
+    expect(byId.get("mail-zhou-football-reply")!.body).toBe(byId.get("mail-zhou-reply-football")!.body);
+
+    // 林工邮箱 10 封（3 原有 + 7 新增），周工邮箱 7 封（2 原有 + 5 新增）
+    expect(emails.filter((e) => e.mailbox === "lin_gong@dev-local.internal")).toHaveLength(10);
+    expect(emails.filter((e) => e.mailbox === "zhouyi@dev-local.internal")).toHaveLength(7);
+
+    // 全部邮件（from/to/subject/body）不得出现任何答案明文（大小写不敏感）
+    const forbidden = /0215|sys_2003lin|matchday99|贝克街221b|stop|root:admin|0713hello|hy_admin|oldtrafford/i;
+    for (const email of emails) {
+      const text = [email.from, email.to, email.subject, email.body].join("\n");
+      expect(text, `邮件 ${email.id} 不应包含答案明文`).not.toMatch(forbidden);
+      expect(email.body, `邮件 ${email.id} 不应包含答案明文`).not.toMatch(forbidden);
     }
   });
 
@@ -446,6 +694,137 @@ describe("第一章真实内容加载", () => {
     expect(decoded).toContain(site.zhouEmailInfo!.email);
   });
 
+  it("CodeHub 项目仓库数据完整：4 个仓库均有真实 files/commits/issues，且不含任何答案", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const site = chapter.websites![0];
+    const repos = [...site.projects, ...site.zhouProjects];
+    expect(site.projects).toHaveLength(3);
+    expect(site.zhouProjects).toHaveLength(1);
+    expect(repos.map((r) => r.id)).toEqual(["sys-audit", "logviewer", "web-toolkit", "football-live"]);
+
+    const forbidden = /0215|sys_2003lin|matchday99|贝克街221b|stop|root:admin|0713hello|hy_admin|oldtrafford/i;
+
+    for (const repo of repos) {
+      const label = `仓库 ${repo.id}`;
+      expect(repo.language, label).toBeTruthy();
+      expect(repo.defaultBranch, label).toBe("master");
+      expect(typeof repo.updatedAt, label).toBe("string");
+      expect(repo.updatedAt, label).toMatch(/^2003-\d{2}-\d{2} \d{2}:\d{2}$/);
+      expect(typeof repo.stars, label).toBe("number");
+      expect(typeof repo.forks, label).toBe("number");
+      expect(typeof repo.watchers, label).toBe("number");
+
+      // files：4~6 个，path/language/content 非空且 path 不重复，README 为默认页
+      expect(Array.isArray(repo.files), label).toBe(true);
+      expect(repo.files!.length, label).toBeGreaterThanOrEqual(4);
+      expect(repo.files!.length, label).toBeLessThanOrEqual(6);
+      const paths = repo.files!.map((f) => f.path);
+      expect(new Set(paths).size, label).toBe(paths.length);
+      expect(paths, label).toContain("README.md");
+      for (const file of repo.files!) {
+        expect(file.path.trim().length, label).toBeGreaterThan(0);
+        expect(file.language.trim().length, label).toBeGreaterThan(0);
+        expect(file.content.trim().length, `${label} ${file.path}`).toBeGreaterThan(40);
+      }
+
+      // commits：至少 5 条，短 hash 7 位
+      expect(Array.isArray(repo.commits), label).toBe(true);
+      expect(repo.commits!.length, label).toBeGreaterThanOrEqual(5);
+      for (const commit of repo.commits!) {
+        expect(commit.hash, label).toMatch(/^[0-9a-f]{7}$/);
+        expect(commit.author.trim().length, label).toBeGreaterThan(0);
+        expect(commit.message.trim().length, label).toBeGreaterThan(0);
+        expect(commit.time, label).toMatch(/^2003-\d{2}-\d{2} \d{2}:\d{2}$/);
+      }
+
+      // issues：至少 2 条，status 仅 open/closed
+      expect(Array.isArray(repo.issues), label).toBe(true);
+      expect(repo.issues!.length, label).toBeGreaterThanOrEqual(2);
+      expect(new Set(repo.issues!.map((i) => i.id)).size, label).toBe(repo.issues!.length);
+      for (const issue of repo.issues!) {
+        expect(Number.isInteger(issue.id), label).toBe(true);
+        expect(issue.title.trim().length, label).toBeGreaterThan(0);
+        expect(issue.author.trim().length, label).toBeGreaterThan(0);
+        expect(["open", "closed"], label).toContain(issue.status);
+        expect(issue.body.trim().length, label).toBeGreaterThan(0);
+      }
+
+      // 仓库整体不泄露任何答案（大小写不敏感，含 stop）
+      expect(JSON.stringify(repo), `${label} 不应包含答案`).not.toMatch(forbidden);
+    }
+
+    const byId = new Map(repos.map((r) => [r.id, r]));
+
+    // sys-audit：合作者周一，6 个文件，含敏感导出过滤规则与指定提交/Issue
+    const sysAudit = byId.get("sys-audit")!;
+    expect(sysAudit.collaborators).toEqual(["周一"]);
+    expect(sysAudit.files!.map((f) => f.path)).toEqual([
+      "README.md",
+      "src/index.js",
+      "src/archiver.js",
+      "src/filter.js",
+      "config/default.json",
+      "docs/CHANGELOG.md",
+    ]);
+    const sysFiles = new Map(sysAudit.files!.map((f) => [f.path, f.content]));
+    expect(sysFiles.get("README.md")).toContain("归档前过滤内部导出相关条目");
+    const filterCode = sysFiles.get("src/filter.js")!;
+    expect(filterCode).toContain("SENSITIVE_KEYWORDS");
+    expect(filterCode).toContain("shouldDrop");
+    expect(filterCode).toContain("'export'");
+    expect(filterCode).toContain("'external'");
+    const sysCommitMessages = sysAudit.commits!.map((c) => c.message);
+    expect(sysCommitMessages).toContain("feat: batch archive old logs");
+    expect(sysCommitMessages).toContain("fix: filter sensitive export entries");
+    expect(sysCommitMessages).toContain("chore: disable export permission");
+    const sysIssue1 = sysAudit.issues!.find((i) => i.id === 1)!;
+    expect(sysIssue1).toMatchObject({ title: "2003-09 之前的日志无法检索", status: "closed" });
+    const sysIssue2 = sysAudit.issues!.find((i) => i.title === "导出权限被收回后备份任务失败")!;
+    expect(sysIssue2.status).toBe("open");
+
+    // logviewer：4 个真实代码文件
+    const logviewer = byId.get("logviewer")!;
+    expect(logviewer.collaborators).toEqual([]);
+    expect(logviewer.files!.map((f) => f.path)).toEqual([
+      "README.md",
+      "src/main.js",
+      "src/parser.js",
+      "public/index.html",
+    ]);
+
+    // web-toolkit：6 个文件（含 CSS 与示例页）
+    const toolkit = byId.get("web-toolkit")!;
+    expect(toolkit.collaborators).toEqual([]);
+    expect(toolkit.files!.map((f) => f.path)).toEqual([
+      "README.md",
+      "src/window.js",
+      "src/dialog.js",
+      "src/tooltip.js",
+      "styles/win98.css",
+      "examples/index.html",
+    ]);
+
+    // football-live：周一项目，5 个文件，2003 风格看球小站
+    const football = byId.get("football-live")!;
+    expect(football.underAttack).toBe(true);
+    expect(football.collaborators).toEqual([]);
+    expect(football.files!.map((f) => f.path)).toEqual([
+      "README.md",
+      "index.html",
+      "js/scoreboard.js",
+      "data/matches.js",
+      "css/style.css",
+    ]);
+    const footballFiles = new Map(football.files!.map((f) => [f.path, f.content]));
+    expect(footballFiles.get("js/scoreboard.js")).toContain("function buildTable");
+    expect(footballFiles.get("data/matches.js")).toContain("var MATCHES");
+    expect(footballFiles.get("data/matches.js")).toContain("var LEAGUE_TEAMS");
+    expect(footballFiles.get("css/style.css")).toContain(".match-table");
+
+    // 数据库 site_users 仍为 3 行（账号数据未被改动）
+    expect(chapter.database!.tables.find((t) => t.name === "site_users")!.rows).toHaveLength(3);
+  });
+
   it("9 条渐进提示存在且不直接写出答案明文", () => {
     const chapter = store.getChapter("chapter-01")!;
     const hints = chapter.hints!;
@@ -489,6 +868,17 @@ describe("第一章真实内容加载", () => {
         expect(text, `${hint.id} 不应包含答案 ${secret}`).not.toContain(secret);
       }
     }
+  });
+
+  it("clueEmail 与设计文档第 13 节模板一致，且不含任何答案", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    expect(chapter.clueEmail).toEqual({
+      subject: "来自旧电脑的后续线索",
+      text: "你好，\n恭喜完成第一章《尘封的程序员旧电脑》。\n\n接下来的线索，还藏在你来过的地方：\nhttp://codehub.internal\n\n登录进去，看看里面有什么新东西。\n——解谜游戏创作者",
+    });
+    expect(chapter.clueEmail!.text).toContain("http://codehub.internal");
+    const sanitized = JSON.stringify(sanitizeChapter(chapter));
+    expect(sanitized).not.toContain("\"answer\"");
   });
 
   it("脱敏后的下发内容不含任何 answer 键与答案明文/校验规则", () => {
@@ -651,6 +1041,82 @@ describe("validateChapterContent 非法内容检测", () => {
     const result = validateChapterContent(broken, "chapter-01");
     expect(result.chapter).toBeNull();
     expect(result.errors.some((e) => e.includes("ddos.puzzleId"))).toBe(true);
+  });
+
+  it("项目仓库字段非法（files/commits/issues/统计字段）时报错", () => {
+    const emptyFileContent = JSON.parse(JSON.stringify(base)) as {
+      websites: Array<{ projects: Array<{ files: Array<{ content: string }> }> }>;
+    };
+    emptyFileContent.websites[0].projects[0].files[0].content = "   ";
+    const fileResult = validateChapterContent(emptyFileContent, "chapter-01");
+    expect(fileResult.chapter).toBeNull();
+    expect(fileResult.errors.some((e) => e.includes("files[0]"))).toBe(true);
+
+    const badCommit = JSON.parse(JSON.stringify(base)) as {
+      websites: Array<{ projects: Array<{ commits: Array<{ hash: string }> }> }>;
+    };
+    badCommit.websites[0].projects[0].commits[0].hash = "";
+    const commitResult = validateChapterContent(badCommit, "chapter-01");
+    expect(commitResult.chapter).toBeNull();
+    expect(commitResult.errors.some((e) => e.includes("commits[0]"))).toBe(true);
+
+    const badIssue = JSON.parse(JSON.stringify(base)) as unknown as {
+      websites: Array<{ zhouProjects: Array<{ issues: Array<{ status: string }> }> }>;
+    };
+    badIssue.websites[0].zhouProjects[0].issues[0].status = "pending";
+    const issueResult = validateChapterContent(badIssue, "chapter-01");
+    expect(issueResult.chapter).toBeNull();
+    expect(issueResult.errors.some((e) => e.includes("issues[0]"))).toBe(true);
+
+    const badStats = JSON.parse(JSON.stringify(base)) as unknown as {
+      websites: Array<{ projects: Array<Record<string, unknown>> }>;
+    };
+    badStats.websites[0].projects[0].stars = -1;
+    badStats.websites[0].projects[0].files = "not-an-array";
+    const statsResult = validateChapterContent(badStats, "chapter-01");
+    expect(statsResult.chapter).toBeNull();
+    expect(statsResult.errors.some((e) => e.includes("stars"))).toBe(true);
+    expect(statsResult.errors.some((e) => e.includes("files 必须是数组"))).toBe(true);
+  });
+
+  it("clueEmail 非法结构/空 subject/空 text 时报错", () => {
+    const notObject = JSON.parse(JSON.stringify(base)) as unknown as { clueEmail: unknown };
+    notObject.clueEmail = "来自旧电脑的后续线索";
+    const notObjectResult = validateChapterContent(notObject, "chapter-01");
+    expect(notObjectResult.chapter).toBeNull();
+    expect(notObjectResult.errors.some((e) => e.includes("clueEmail"))).toBe(true);
+
+    const emptySubject = JSON.parse(JSON.stringify(base)) as {
+      clueEmail: { subject: string; text: string };
+    };
+    emptySubject.clueEmail.subject = "   ";
+    const subjectResult = validateChapterContent(emptySubject, "chapter-01");
+    expect(subjectResult.chapter).toBeNull();
+    expect(subjectResult.errors.some((e) => e.includes("clueEmail.subject"))).toBe(true);
+
+    const emptyText = JSON.parse(JSON.stringify(base)) as {
+      clueEmail: { subject: string; text: string };
+    };
+    emptyText.clueEmail.text = "";
+    const textResult = validateChapterContent(emptyText, "chapter-01");
+    expect(textResult.chapter).toBeNull();
+    expect(textResult.errors.some((e) => e.includes("clueEmail.text"))).toBe(true);
+
+    const wrongType = JSON.parse(JSON.stringify(base)) as unknown as {
+      clueEmail: { subject: unknown; text: unknown };
+    };
+    wrongType.clueEmail = { subject: 1, text: null };
+    const wrongTypeResult = validateChapterContent(wrongType, "chapter-01");
+    expect(wrongTypeResult.chapter).toBeNull();
+    expect(wrongTypeResult.errors.some((e) => e.includes("clueEmail.subject"))).toBe(true);
+    expect(wrongTypeResult.errors.some((e) => e.includes("clueEmail.text"))).toBe(true);
+
+    // clueEmail 为可选字段：移除后仍合法
+    const without = JSON.parse(JSON.stringify(base)) as Record<string, unknown>;
+    delete without.clueEmail;
+    const withoutResult = validateChapterContent(without, "chapter-01");
+    expect(withoutResult.errors).toEqual([]);
+    expect(withoutResult.chapter).not.toBeNull();
   });
 
   it("非法章节会被 loadContentStore 跳过并记录错误", () => {

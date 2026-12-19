@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Email } from "../api/types";
 import {
+  CLUE_EMAIL_ERROR_TEXT,
   LIN_MAILBOX,
   MAIL_LOGIN_ERROR_TEXT,
   MYSTERIOUS_SENDER,
+  REAL_EMAIL_FORMAT_ERROR,
   ZHOU_MAILBOX,
   areAllEmailsRead,
+  buildClueEmailSentLines,
+  clueEmailErrorMessage,
   getLoggedInMailboxes,
   getMailboxAddress,
   getEmailsForFolder,
@@ -227,5 +231,30 @@ describe("现实邮箱格式校验", () => {
     expect(isValidEmailFormat("a@b")).toBe(false);
     expect(isValidEmailFormat("a b@example.com")).toBe(false);
     expect(isValidEmailFormat("")).toBe(false);
+    expect(REAL_EMAIL_FORMAT_ERROR).toBe("邮箱格式不正确");
+  });
+});
+
+describe("现实邮箱发信错误码文案与成功弹窗文本", () => {
+  it("按错误码映射提示（不含邮箱内容）", () => {
+    expect(clueEmailErrorMessage("INVALID_EMAIL")).toBe("邮箱格式不正确");
+    expect(clueEmailErrorMessage("KEY_INFO_NOT_FOUND")).toBe("请先找到关键信息");
+    expect(clueEmailErrorMessage("CLUE_ALREADY_SENT")).toBe("该进度已发送过线索邮件");
+    expect(clueEmailErrorMessage("MAIL_NOT_CONFIGURED")).toBe("邮件服务尚未配置，请稍后重试或联系创作者");
+    expect(clueEmailErrorMessage("MAIL_SEND_FAILED")).toBe("邮件发送失败，请稍后重试");
+    expect(clueEmailErrorMessage("NETWORK_ERROR")).toBe(CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED);
+    expect(clueEmailErrorMessage(null)).toBe("邮件发送失败，请稍后重试");
+  });
+
+  it("成功弹窗文本按设计 7.8 逐行生成", () => {
+    expect(buildClueEmailSentLines("player@example.com", "http://codehub.internal/")).toEqual([
+      "邮件已发送至：player@example.com",
+      "请查收你的邮箱（若未收到请检查垃圾邮件箱）。",
+      "接下来的线索，还藏在你来过的地方：http://codehub.internal",
+      "第一章到此告一段落，等待邮件线索继续冒险。",
+    ]);
+    expect(buildClueEmailSentLines("a@b.com", null)[2]).toBe(
+      "接下来的线索，还藏在你来过的地方：http://codehub.internal",
+    );
   });
 });

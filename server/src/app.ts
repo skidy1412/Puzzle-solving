@@ -8,13 +8,17 @@ import { sendError } from "./http.js";
 import { createChaptersRouter } from "./routes/chapters.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createPlayersRouter } from "./routes/players.js";
+import type { ClueMailLogService } from "./services/clueMailService.js";
 import type { ContentStore } from "./services/contentService.js";
+import type { MailService } from "./services/mailService.js";
 import type { PlayerService } from "./services/playerService.js";
 
 export interface AppOptions {
   contentDir: string;
   contentStore: ContentStore;
   playerService: PlayerService;
+  clueMailLogService: ClueMailLogService;
+  mailService: MailService;
   /** 生产模式前端构建目录（含 index.html）；不存在则为 null，仅提供 API 与素材 */
   clientDistDir?: string | null;
 }
@@ -65,6 +69,10 @@ function isStateRoute(req: Request): boolean {
   return req.method === "PUT" && /^\/api\/players\/[^/]+\/state\/?$/.test(req.path);
 }
 
+function isClueEmailRoute(req: Request): boolean {
+  return req.method === "POST" && /^\/api\/players\/[^/]+\/clue-email\/?$/.test(req.path);
+}
+
 export function createApp(options: AppOptions): express.Express {
   const app = express();
   app.disable("x-powered-by");
@@ -74,7 +82,15 @@ export function createApp(options: AppOptions): express.Express {
 
   // ---- API ----
   app.use("/api/health", createHealthRouter());
-  app.use("/api/players", createPlayersRouter(options.playerService));
+  app.use(
+    "/api/players",
+    createPlayersRouter(
+      options.playerService,
+      options.contentStore,
+      options.clueMailLogService,
+      options.mailService,
+    ),
+  );
   app.use("/api/chapters", createChaptersRouter(options.contentStore));
   app.use("/api", (_req, res) => {
     sendError(res, 404, "NOT_FOUND", "接口不存在");
@@ -128,6 +144,8 @@ export function createApp(options: AppOptions): express.Express {
     if (type === "entity.parse.failed" || err instanceof SyntaxError) {
       if (isStateRoute(req)) {
         sendError(res, 400, "INVALID_STATE", "请求体不是合法的 JSON 对象");
+      } else if (isClueEmailRoute(req)) {
+        sendError(res, 400, "INVALID_EMAIL", "邮箱格式不正确");
       } else {
         sendError(res, 400, "INVALID_JSON", "请求体不是合法的 JSON");
       }

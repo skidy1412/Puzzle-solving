@@ -1,12 +1,17 @@
 import { create } from "zustand";
+import * as api from "../api/client";
+import { ApiError } from "../api/client";
 import type { EmailFolder, Flags } from "../api/types";
 import {
   areAllEmailsRead,
+  clueEmailErrorMessage,
   getZhouKeyEmails,
+  isValidEmailFormat,
   MAILBOX_LOGIN_FLAG,
   MAILBOX_LOGIN_PUZZLE,
   matchMailboxForLogin,
   planMailboxSwitch,
+  REAL_EMAIL_FORMAT_ERROR,
   resolveQuickEntryMailbox,
   resolveRestoredMailbox,
   type MailboxId,
@@ -23,6 +28,7 @@ import { useGameStore } from "./gameStore";
 
 export type { MailLoginError } from "../lib/mail";
 export type ReplyStatus = "idle" | "sending" | "wrong" | "sent" | "network";
+export type RealEmailStatus = "idle" | "sending";
 
 interface MailSessionState {
   initialized: boolean;
@@ -36,7 +42,11 @@ interface MailSessionState {
   replying: boolean;
   replyBody: string;
   replyStatus: ReplyStatus;
-  reFilling: boolean;
+  /** 现实邮箱发信状态（仅内存；邮箱内容不写入任何持久化存储/日志）。 */
+  realEmailStatus: RealEmailStatus;
+  realEmailError: string | null;
+  /** 发送成功后暂存在内存中的收件邮箱，仅用于弹窗展示；关闭弹窗/重置即清空。 */
+  realEmailSentTo: string | null;
 
   init: (flags: Flags | undefined) => void;
   reset: () => void;
@@ -52,9 +62,9 @@ interface MailSessionState {
   cancelReply: () => void;
   setReplyBody: (value: string) => void;
   sendReply: () => Promise<void>;
-  beginRefill: () => void;
-  cancelRefill: () => void;
-  completeRealEmailSubmit: () => void;
+  submitRealEmail: (rawEmail: string) => Promise<boolean>;
+  clearRealEmailError: () => void;
+  dismissRealEmailModal: () => void;
 }
 
 const emptyLoginForm = {
@@ -72,12 +82,18 @@ const emptyReadingState = {
   replyStatus: "idle" as ReplyStatus,
 };
 
+const emptyRealEmailState = {
+  realEmailStatus: "idle" as RealEmailStatus,
+  realEmailError: null as string | null,
+  realEmailSentTo: null as string | null,
+};
+
 const initialState = {
   initialized: false,
   ...emptyLoginForm,
   mailbox: null as MailboxId | null,
   ...emptyReadingState,
-  reFilling: false,
+  ...emptyRealEmailState,
 };
 
 function sessionFromFlags(flags: Flags | undefined): Partial<MailSessionState> {
@@ -86,7 +102,7 @@ function sessionFromFlags(flags: Flags | undefined): Partial<MailSessionState> {
     ...emptyLoginForm,
     mailbox: resolveRestoredMailbox(flags),
     ...emptyReadingState,
-    reFilling: false,
+    ...emptyRealEmailState,
   };
 }
 
@@ -148,6 +164,7 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
       mailbox: plan.mailbox,
       ...emptyReadingState,
       ...emptyLoginForm,
+      realEmailError: null,
     });
   },
 
@@ -161,6 +178,7 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
       mailbox,
       ...emptyReadingState,
       ...emptyLoginForm,
+      realEmailError: null,
     });
   },
 
@@ -170,6 +188,7 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
       mailbox: null,
       ...emptyReadingState,
       ...emptyLoginForm,
+      realEmailError: null,
     });
   },
 
@@ -225,12 +244,41 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
     }
   },
 
-  beginRefill: () => set({ reFilling: true }),
-
-  cancelRefill: () => set({ reFilling: false }),
-
-  completeRealEmailSubmit: () => {
-    set({ reFilling: false });
-    useGameStore.getState().setFlag("mailFormFilled", true, { immediate: true });
+  submitRealEmail: async (rawEmail) => {
+    if (get().realEmailStatus === "sending") return false;
+    const email = rawEmail.trim();
+    // 前端先做格式校验：不合法直接提示，不发请求、不计入错误次数
+    if (!isValidEmailFormat(email)) {
+      set({ realEmailError: REAL_EMAIL_FORMAT_ERROR });
+      return false;
+    }
+    const player = useGameStore.getState().player;
+    if (!player) {
+      set({ realEmailError: clueEmailErrorMessage("MAIL_SEND_FAILED") });
+      return false;
+    }
+    set({ realEmailStatus: "sending", realEmailError: null });
+    try {
+      const res = await api.sendClueEmail(player.playerId, player.token, email);
+      if (res?.sent !== true) {
+        set({ realEmailStatus: "idle", realEmailError: clueEmailErrorMessage("MAIL_SEND_FAILED") });
+        return false;
+      }
+      useGameStore.getState().setFlag("mailFormFilled", true, { immediate: true });
+      // 发送成功：仅在内存中保留邮箱用于弹窗展示，不写入任何持久化存储/日志
+      set({ realEmailStatus: "idle", realEmailError: null, realEmailSentTo: email });
+      return true;
+    } catch (error) {
+      // 隐私红线：失败时不记录/不打印任何包含邮箱的内容，仅按错误码给出提示
+      const code = error instanceof ApiError ? error.code : null;
+      set({ realEmailStatus: "idle", realEmailError: clueEmailErrorMessage(code) });
+      return false;
+    }
   },
+
+  clearRealEmailError: () => {
+    if (get().realEmailError !== null) set({ realEmailError: null });
+  },
+
+  dismissRealEmailModal: () => set({ realEmailSentTo: null }),
 }));

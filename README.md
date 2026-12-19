@@ -15,8 +15,9 @@
 │     └─ assets/          # 图片素材，经 /content-assets/chapter-01/* 暴露
 ├─ client/                # 前端（Vite + React + TS + Zustand）
 ├─ server/                # 后端（Express + TS + 内置 node:sqlite）
-│  ├─ src/                # 入口、路由、服务（校验/脱敏/内容/玩家）、数据库
+│  ├─ src/                # 入口、路由、服务（校验/脱敏/内容/玩家/邮件）、数据库
 │  ├─ tests/              # Vitest 单元测试
+│  ├─ .env.example        # 环境变量占位示例（复制为 server/.env 填写真实值，.env 不入库）
 │  └─ data/               # 运行时自动生成 game.db（不入库）
 ├─ source/                # 用户提供的原始素材（可选）
 ├─ package.json           # npm workspaces 根工程与脚本
@@ -53,6 +54,30 @@ npm run dev -w server
 
 后端内容目录解析顺序：环境变量 `CONTENT_DIR` → `./content` → `../content`（相对 `process.cwd()`），启动时会在日志中打印解析结果；找不到则报错退出。数据库文件为 `server/data/game.db`（自动创建目录与表；可用 `DB_PATH` 覆盖，仅用于测试调试）。
 
+## 邮件服务配置（QQ 邮箱 SMTP）
+
+第一章现实邮箱表单提交后，后端会通过创作者的 QQ 邮箱 SMTP 向玩家填写的邮箱发送隐藏线索邮件（邮件内容取 `content/chapters/chapter-01/chapter.json` 的 `clueEmail`）。
+
+1. 在 QQ 邮箱「设置 → 账户」中开启 SMTP 服务，获取 **SMTP 授权码**（不是 QQ 登录密码）。
+2. 复制占位示例并填写真实配置（`server/.env` 已被 `.gitignore` 忽略，不会被提交）：
+
+   ```bash
+   cp server/.env.example server/.env
+   ```
+
+3. 编辑 `server/.env`：
+
+   | 变量 | 说明 | 默认值 |
+   |---|---|---|
+   | `SMTP_HOST` | SMTP 服务器 | `smtp.qq.com` |
+   | `SMTP_PORT` | SMTP 端口 | `465` |
+   | `SMTP_SECURE` | 是否使用 TLS（`true`/`false`） | `true` |
+   | `SMTP_USER` | 发件 QQ 邮箱地址 | 无（必填） |
+   | `SMTP_PASS` | QQ 邮箱 SMTP 授权码（不是 QQ 密码） | 无（必填） |
+   | `MAIL_FROM` | 发件人地址（可选） | 同 `SMTP_USER` |
+
+后端启动时会自动加载 `server/.env`（不依赖当前工作目录；已存在的环境变量优先于 `.env` 中的同名项），日志只打印是否已配置，不输出任何账号、授权码或邮箱。未配置 `SMTP_USER`/`SMTP_PASS` 时服务仍可正常启动，发信接口返回 `503 MAIL_NOT_CONFIGURED`。
+
 ## 类型检查 / 测试 / 构建
 
 ```bash
@@ -88,6 +113,7 @@ npm start           # 等价于 npm run start -w server → node server/dist/ind
 | POST | `/api/players` | 创建匿名玩家，返回 `playerId` 与 `token` |
 | GET | `/api/players/:playerId/state` | 读取存档（Bearer Token） |
 | PUT | `/api/players/:playerId/state` | 覆盖保存存档（Bearer Token，`state` 为 JSON 对象且 ≤ 256KB） |
+| POST | `/api/players/:playerId/clue-email` | 向玩家现实邮箱发送隐藏线索邮件（Bearer Token，请求体 `{ "email" }`，成功 `{ "sent": true }`；同一玩家仅成功发送一次） |
 | GET | `/api/chapters` | 章节列表（按 `order` 升序） |
 | GET | `/api/chapters/:chapterId/content` | 脱敏后的章节内容（移除全部 `puzzles[].answer`） |
 | POST | `/api/chapters/:chapterId/validate` | 校验谜题答案，请求体 `{ "puzzleId", "input" }`，响应 `{ "success": boolean }` |
@@ -114,4 +140,5 @@ npm start           # 等价于 npm run start -w server → node server/dist/ind
 
 - 谜题答案与校验规则仅存在于 `content/` 与 `server/`；`GET /api/chapters/:chapterId/content` 深拷贝后移除全部 `puzzles[].answer`。
 - `POST .../validate` 只返回 `{ success }`，不在响应与日志中回显输入或答案。
-- 后端不收集玩家个人信息；玩家现实邮箱仅由前端在浏览器内存中处理，不经过任何后端接口。
+- 玩家现实邮箱仅用于本次发信：后端只在内存中将邮箱交给 SMTP 发送，不写入数据库、存档或日志（服务端日志不记录请求体/邮箱/凭据/邮件正文），响应也不回显邮箱；数据库仅用 `clue_mail_log(player_id, sent_at)` 记录防重复发送（不含邮箱），发送失败会释放记录以便重试。
+- SMTP 配置只从环境变量 / `server/.env` 读取，不写入代码仓库；`.env` 已在 `.gitignore` 中忽略。

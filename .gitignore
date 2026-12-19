@@ -16,6 +16,7 @@ server/data/
 # 环境与本地配置
 .env
 .env.*
+!.env.example
 *.local
 
 # 日志

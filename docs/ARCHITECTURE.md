@@ -130,6 +130,19 @@
 ### 3.8 静态素材 `GET /content-assets/:chapterId/*`
 由后端静态托管 `content/chapters/<chapterId>/assets/` 目录（`express.static`）。URL 示例：`/content-assets/chapter-01/photo-1.png`。不存在的路径返回 404（不返回 SPA index.html）。
 
+### 3.9 `POST /api/players/:playerId/clue-email`（发送现实邮箱隐藏线索，新增）
+后端通过配置的 QQ 邮箱 SMTP 向玩家填写的真实邮箱发送第一章延续线索邮件。
+- 鉴权：`Authorization: Bearer <token>`（同 state 接口）；`401 UNAUTHORIZED` / `404 PLAYER_NOT_FOUND`。
+- 请求体：`{ "email": "玩家邮箱" }`（仅此字段；必须为字符串且符合基本邮箱格式 `^[^\s@]+@[^\s@]+\.[^\s@]+$`，长度 ≤ 254；否则 `400 INVALID_EMAIL`）。
+- 前置条件：玩家已存档 state 中 `chapters["chapter-01"].flags.keyInfoFound === true`，否则 `403 KEY_INFO_NOT_FOUND`。
+- 防重复：同一 playerId 只能成功发送一次（`clue_mail_log(player_id TEXT PRIMARY KEY, sent_at TEXT NOT NULL)`，不存邮箱）；已发送过 → `409 CLUE_ALREADY_SENT`。
+- 邮件内容：来自 `chapter.json` 的 `clueEmail` 字段 `{ "subject": "...", "text": "..." }`（正文含 `http://codehub.internal`；具体文本见设计文档第 13 节模板）。
+- SMTP 配置（环境变量；不得写入代码仓库；支持可选加载 `server/.env`，`.env` 加入 .gitignore，提供 `server/.env.example` 占位）：
+  - `SMTP_HOST`（默认 `smtp.qq.com`）、`SMTP_PORT`（默认 `465`）、`SMTP_SECURE`（默认 `true`）、`SMTP_USER`（QQ 邮箱地址）、`SMTP_PASS`（QQ 邮箱 SMTP 授权码，不是 QQ 密码）、`MAIL_FROM`（可选，默认同 SMTP_USER）。
+  - 未配置 `SMTP_USER`/`SMTP_PASS` → `503 MAIL_NOT_CONFIGURED`（不尝试发送、不记录任何敏感信息）。
+- 响应：成功 `200 { "sent": true }`；发送失败 `502 MAIL_SEND_FAILED`（不返回 SMTP 原始错误细节）；错误格式仍为 `{ error: { code, message } }`。
+- **隐私**：邮箱仅用于本次发信；不得写入数据库（仅 `clue_mail_log` 的 player_id/sent_at）、不写日志/控制台、不返回在响应中；发送完成后即丢弃。
+
 ---
 
 ## 4. 章节内容 schema（`chapter.json`）
@@ -279,13 +292,49 @@
         { "username": "admin", "role": "admin", "puzzleId": "pz-site-admin-login", "displayName": "管理员" },
         { "username": "zhouyi", "role": "zhou", "puzzleId": "pz-site-zhou-login", "displayName": "周一" }
       ],
-      "projects": [                                 // 管理员登录后可见：老林 3 个主要项目
-        { "id": "sys-audit", "name": "sys-audit 日志审计组件", "description": "日志归档模块，2003-10 被要求下线", "collaborators": ["周一"] },
-        { "id": "logviewer", "name": "logviewer 日志查看器", "description": "内部日志检索工具", "collaborators": [] },
-        { "id": "web-toolkit", "name": "web-toolkit 内部网页组件库", "description": "老式风格的后台 UI 组件", "collaborators": [] }
+      "projects": [                                 // 管理员登录后可见：老林 3 个主要项目（真实仓库形态）
+        {
+          "id": "sys-audit",
+          "name": "sys-audit 日志审计组件",
+          "description": "内部日志归档与审计组件，2003-10 被要求下线",
+          "collaborators": ["周一"],
+          "language": "JavaScript",
+          "defaultBranch": "master",
+          "updatedAt": "2003-10-19 22:10",
+          "stars": 4, "forks": 1, "watchers": 2,
+          "files": [                                // path + language + content（真实 2003 风格源码；不含任何答案）
+            { "path": "README.md", "language": "Markdown", "content": "……" },
+            { "path": "src/index.js", "language": "JavaScript", "content": "……" },
+            { "path": "src/archiver.js", "language": "JavaScript", "content": "……" },
+            { "path": "src/filter.js", "language": "JavaScript", "content": "……" },
+            { "path": "config/default.json", "language": "JSON", "content": "……" },
+            { "path": "docs/CHANGELOG.md", "language": "Markdown", "content": "……" }
+          ],
+          "commits": [                              // 短 hash、作者、时间、提交信息
+            { "hash": "9f3c2a1", "author": "林工", "message": "feat: batch archive old logs", "time": "2003-08-12 14:02" }
+          ],
+          "issues": [                               // Issues（可选）：编号/标题/作者/状态/正文
+            { "id": 1, "title": "2003-09 之前的日志无法检索", "author": "周一", "status": "closed", "body": "……" }
+          ]
+        },
+        { "id": "logviewer", "name": "logviewer 日志查看器", "description": "内部日志检索工具", "collaborators": [], "language": "JavaScript", "defaultBranch": "master", "updatedAt": "2003-09-28 16:40", "files": [], "commits": [], "issues": [] },
+        { "id": "web-toolkit", "name": "web-toolkit 内部网页组件库", "description": "老式风格的后台 UI 组件", "collaborators": [], "language": "JavaScript", "defaultBranch": "master", "updatedAt": "2003-07-03 11:20", "files": [], "commits": [], "issues": [] }
       ],
-      "zhouProjects": [                             // 周一账号登录后可见：个人项目，含一个被 DDoS 攻击的网站项目
-        { "id": "football-live", "name": "football-live 球迷比分小站", "underAttack": true }
+      "zhouProjects": [                             // 周一账号登录后可见：个人项目，含一个被 DDoS 攻击的网站项目（同样含真实仓库字段)
+        {
+          "id": "football-live",
+          "name": "football-live 球迷比分小站",
+          "description": "周一的个人球迷比分小站",
+          "underAttack": true,
+          "collaborators": [],
+          "language": "JavaScript",
+          "defaultBranch": "master",
+          "updatedAt": "2003-10-20 23:55",
+          "stars": 2, "forks": 0, "watchers": 1,
+          "files": [ /* README.md / index.html / js/scoreboard.js / data/matches.js / css/style.css 等 */ ],
+          "commits": [ /* … */ ],
+          "issues": [ /* … */ ]
+        }
       ],
       "ddos": {                                     // 全屏 DDoS 攻击配置（摩斯密码）
         "morse": "... - --- .--.",                  // 摩斯码字符串（解出 STOP）
@@ -309,6 +358,11 @@
       "steps": ["第一步思路", "第二步线索", "第三步方向"]
     }
   ],
+
+  "clueEmail": {    // M1：现实邮箱隐藏线索邮件内容（后端发信使用；随内容下发也不含答案）
+    "subject": "来自旧电脑的后续线索",
+    "text": "……（正文见第一章解谜设计.md 第 13 节模板）"
+  },
 
   "triggers": []    // 预留（M3）
 }
@@ -449,13 +503,14 @@
   - 多邮箱自由切换：每个邮箱首次登录后记录已登录状态；邮箱界面顶部提供「切换邮箱」：目标邮箱已登录过则直接切换（无需再输地址密码）；未登录过则进入登录页要求输入该邮箱地址+密码；两个邮箱都登录后可自由来回切换；「退出当前邮箱」仅回登录页不注销已登录记录；刷新后按 flags 恢复已登录邮箱。
   - 邮件回复：收件人/主题固定只读，正文作为 `input` 调用 `validate`（`puzzleId: "pz-mail-send"`）；成功后写 `flags.mailReplySent = true` 与 `flags.siteDomainUnlocked = true`，收件箱显示含网站域名的回信（回信为 `emails` 中带 `condition: "flag:mailReplySent"` 的条目或等价的客户端条件渲染）。
   - 周工邮箱登录：`puzzleId: "pz-zhou-mail-login"`，成功写 `flags.zhouMailOpened = true`；读到关键邮件写 `flags.keyInfoFound = true`。
-  - 现实邮箱表单：仅当 `flags.keyInfoFound === true` 后可显示；仅前端正则校验，**禁止**发起任何网络请求、写入 state/localStorage/console/后端日志；只把 `flags.mailFormFilled = true` 写入存档；刷新后显示已完成态并允许重新填写（仅内存）。
+  - 现实邮箱表单（已更新：后端自动发信）：仅当 `flags.keyInfoFound === true` 后可显示；前端正则校验后调用 `POST /api/players/:playerId/clue-email`（body 仅 `{ email }`，带 Bearer token）；发送中禁用按钮防重复；成功 → 写 `flags.mailFormFilled = true` 并显示已发送弹窗/已完成态；失败按错误码提示并保留输入可重试（不写 flag）。邮箱仅用于本次请求，**禁止**写入 state/localStorage/sessionStorage/console，后端不得入库或写日志（仅 `clue_mail_log` 记录 player_id/sent_at）。
 - **浏览器**（`client/src/apps/Browser.tsx` 或同级模块）：纯前端模拟浏览器，**不发起任何真实网络请求**；仅识别 `websites[0].domain`（需 `flags.siteDomainUnlocked === true`），其余地址显示「无法访问此网站」。网站登录：按 `websites[0].accounts` 的 `username` 匹配 → 以 `input = "${username}:${password}"` 调用该账号的 `puzzleId`（`pz-site-admin-login` / `pz-site-zhou-login`）→ 成功写对应 flags 并展示项目列表（管理员：老林 3 个项目）或周一项目列表（周一）。
+  - **仓库视图（已更新：更真实）**：管理员登录后点击 `projects` 项目、或周一登录后（攻击已停止时）查看 `zhouProjects` 项目 → 展示真实仓库页面：仓库头部（名称/简介/语言/分支/更新时间/协作者/统计）、文件树 + 代码查看器（带行号等宽显示 `files[].content`，README 可默认展示）、Commits 列表、Issues 列表（`files`/`commits`/`issues` 均来自 content，空数组时显示空态，不报错）。
   - 周一账号打开其 `underAttack: true` 的网站项目（`football-live`）→ 立即触发**全屏 DDoS 攻击**（`flags.ddosTriggered = true` 持久化；只要 `ddosTriggered && !ddosStopped`，应用刷新/恢复时也直接全屏显示攻击界面）。攻击界面：`position: fixed; inset: 0` 覆盖全视口且层级高于窗口/任务栏/弹窗，无关闭/取消按钮；尝试 `requestFullscreen()`（失败静默降级）；Esc/点击遮罩/切窗均无效；显示飙升请求数、倒计时（`websites[0].ddos.timeLimitSec`，默认 60s，归零或输错后重置）、循环闪烁信号灯与摩斯码字符串 `websites[0].ddos.morse`；输入框提交时以 `input = 输入内容` 调 `validate`（`puzzleId: websites[0].ddos.puzzleId` 即 `pz-ddos-stop`，答案 `STOP`）。成功 → 显示“攻击已停止”约 1.5s → 解除全屏、写 `flags.ddosStopped = true` 并保存 → 回到 `football-live` 项目页（“攻击已停止”+【抓包】按钮）；失败/超时 → 警报加剧、重置倒计时、可无限重试。点击【抓包】→ 进度动画 → `flags.packetCaptured = true`，**当前登录系统账户的桌面**动态出现 `websites[0].capture.fileName`（内容取 `websites[0].capture.content`）；打开 `capture.txt` 后玩家自行从握手包/负载中读出邮箱信息（不设单独校验输入，无 `pz-capture-handshake` 谜题）。
 - **文件属性与彩蛋展示**：文件列表与图片查看器**默认不展示 `meta.modifiedAt`**；提供「属性」入口（文件右键菜单或工具栏【属性】）弹窗展示名称/类型/大小/修改时间/描述，时间戳彩蛋只能通过属性查看。
 - **广告文案隐晦化**：中奖弹窗只显示兑奖码 `797-2003-546`，不得出现“按键手机/九宫格/数字键对应字母”等提示；`广告单页.txt` 正文 5 行首字藏头「小心项目组」不高亮；桌面 ASCII 彩蛋文件名为 `banner.txt`（不是“彩蛋”）。
 - **加密文件（`lock`）**：文件带 `lock` 时，打开前先弹出密码框（显示 `prompt` 与 `hint`），`input = "<密码>"` 调用 `lock.puzzleId`；成功才渲染文件内容并写 `flags.encryptedMemoUnlocked = true`；失败提示密码错误，不泄露内容与答案。
-- **内容数据**：`content/chapters/chapter-01/chapter.json` 的 `puzzles` 至少包含 `pz-owner-password`、`pz-encrypted-memo`、`pz-mysql-login`、`pz-mail-login`、`pz-mail-send`、`pz-site-admin-login`、`pz-site-zhou-login`、`pz-zhou-mail-login`、`pz-ddos-stop`（答案见设计文档）；`emails`、`websites`（含 `ddos` 配置）、`database`、`hints` 按第 4 节 schema 提供（已确认取值：网站/密码见设计文档 5、8.4、8A 节）；`puzzles` 与 `database`/`websites`/`emails` 中的账号密码必须保持一致。
+- **内容数据**：`content/chapters/chapter-01/chapter.json` 的 `puzzles` 至少包含 `pz-owner-password`、`pz-encrypted-memo`、`pz-mysql-login`、`pz-mail-login`、`pz-mail-send`、`pz-site-admin-login`、`pz-site-zhou-login`、`pz-zhou-mail-login`、`pz-ddos-stop`（答案见设计文档）；`emails`、`websites`（含 `ddos` 配置）、`database`、`hints`、`clueEmail` 按第 4 节 schema 提供（已确认取值：网站/密码见设计文档 5、8.4、8A 节）；`puzzles` 与 `database`/`websites`/`emails` 中的账号密码必须保持一致。
 - **脱敏范围**：仅移除 `puzzles[].answer`；`database`、`emails`、`websites`、`hints` 数据属于玩法内容，原样下发（其中不得包含任何答案/校验规则；`websites[0].accounts` 只放用户名与 puzzleId，不放密码；`hints[].steps` 不直接写答案明文）。
 
 ### 6.5 提示与记事本（M1 新增）

@@ -112,12 +112,44 @@ export interface WebsiteAccount {
   displayName?: string;
 }
 
+export interface ProjectFile {
+  path: string;
+  language: string;
+  content: string;
+}
+
+export interface ProjectCommit {
+  hash: string;
+  author: string;
+  message: string;
+  time: string;
+}
+
+export type ProjectIssueStatus = "open" | "closed";
+
+export interface ProjectIssue {
+  id: number;
+  title: string;
+  author: string;
+  status: ProjectIssueStatus;
+  body: string;
+}
+
 export interface WebsiteProject {
   id: string;
   name: string;
   description?: string;
   collaborators?: string[];
   underAttack?: boolean;
+  language?: string;
+  defaultBranch?: string;
+  updatedAt?: string;
+  stars?: number;
+  forks?: number;
+  watchers?: number;
+  files?: ProjectFile[];
+  commits?: ProjectCommit[];
+  issues?: ProjectIssue[];
 }
 
 export interface WebsiteCapture {
@@ -156,6 +188,12 @@ export interface Hint {
   steps: string[];
 }
 
+/** 现实邮箱隐藏线索邮件内容（随脱敏内容原样下发，不含答案） */
+export interface ClueEmail {
+  subject: string;
+  text: string;
+}
+
 export interface Chapter {
   schemaVersion: number;
   id: string;
@@ -170,6 +208,7 @@ export interface Chapter {
   emails?: EmailMessage[];
   websites?: Website[];
   hints?: Hint[];
+  clueEmail?: ClueEmail;
   triggers?: unknown[];
 }
 

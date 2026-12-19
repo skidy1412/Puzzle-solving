@@ -35,6 +35,12 @@ export function openDatabase(dbPath: string = resolveDbPath()): DatabaseSync {
       updated_at TEXT NOT NULL,
       FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS clue_mail_log (
+      player_id TEXT PRIMARY KEY,
+      sent_at TEXT NOT NULL,
+      FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+    );
   `);
   return db;
 }

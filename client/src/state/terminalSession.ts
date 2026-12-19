@@ -152,7 +152,7 @@ export const useTerminalSession = create<TerminalSessionState>()((set, get) => (
       };
       const baseLines = [...session.lines, maskedLine];
 
-      if (!username || !password) {
+      if (!username.trim() || !password.trim()) {
         set({
           lines: [...baseLines, { kind: "err", text: mysqlAccessDenied(username) }],
           mode: "shell",
