@@ -1,0 +1,222 @@
+import { describe, expect, it } from "vitest";
+import type { Email } from "../api/types";
+import {
+  LIN_MAILBOX,
+  MAIL_LOGIN_ERROR_TEXT,
+  MYSTERIOUS_SENDER,
+  ZHOU_MAILBOX,
+  areAllEmailsRead,
+  getLoggedInMailboxes,
+  getMailboxAddress,
+  getEmailsForFolder,
+  getOtherMailbox,
+  getZhouKeyEmails,
+  isEmailVisible,
+  isMailboxLoggedIn,
+  isMysteriousOriginal,
+  isValidEmailFormat,
+  listMailboxAddresses,
+  mailLoginErrorMessage,
+  matchMailboxForLogin,
+  planMailboxSwitch,
+  recipientLabel,
+  resolveMailboxFromEmails,
+  resolveRestoredMailbox,
+  senderLabel,
+} from "./mail";
+
+function mail(partial: Partial<Email> & Pick<Email, "id" | "mailbox" | "folder" | "from" | "to" | "subject" | "body" | "time">): Email {
+  return { condition: null, ...partial };
+}
+
+const emails: Email[] = [
+  mail({
+    id: "lin-sent",
+    mailbox: LIN_MAILBOX,
+    folder: "sent",
+    from: `林工 <${LIN_MAILBOX}>`,
+    to: `周工 <${ZHOU_MAILBOX}>`,
+    fromLabel: "林工",
+    toLabel: "周工",
+    subject: "看球",
+    body: "正文",
+    time: "2003-02-15 23:12",
+  }),
+  mail({
+    id: "lin-mystery",
+    mailbox: LIN_MAILBOX,
+    folder: "inbox",
+    from: MYSTERIOUS_SENDER,
+    to: LIN_MAILBOX,
+    subject: "请帮我传递一条信息",
+    body: "问题",
+    time: "2003-10-21 02:14",
+  }),
+  mail({
+    id: "lin-reply",
+    mailbox: LIN_MAILBOX,
+    folder: "inbox",
+    from: MYSTERIOUS_SENDER,
+    to: LIN_MAILBOX,
+    subject: "Re: 请帮我传递一条信息",
+    body: "去这个地址看看",
+    time: "2003-10-21 03:00",
+    condition: "flag:mailReplySent",
+  }),
+  mail({
+    id: "zhou-sent",
+    mailbox: ZHOU_MAILBOX,
+    folder: "sent",
+    from: ZHOU_MAILBOX,
+    to: "project-lead@hy-local.internal",
+    subject: "Re: 老林留下的东西",
+    body: "可疑邮件",
+    time: "2003-10-26 14:32",
+  }),
+  mail({
+    id: "zhou-draft",
+    mailbox: ZHOU_MAILBOX,
+    folder: "draft",
+    from: ZHOU_MAILBOX,
+    to: "k@agency.internal",
+    toLabel: "老K",
+    subject: "老林的事，我会查到底",
+    body: "真实心声",
+    time: "2003-10-27 01:10",
+  }),
+];
+
+describe("邮箱地址动态匹配", () => {
+  it("从 content.emails 提取 mailbox 地址（去重、归一化）", () => {
+    const addresses = listMailboxAddresses(emails);
+    expect(addresses.sort()).toEqual([LIN_MAILBOX, ZHOU_MAILBOX].sort());
+    expect(listMailboxAddresses([])).toEqual([]);
+  });
+
+  it("仅匹配 content.emails 中出现的 mailbox 地址（忽略首尾空白与大小写）", () => {
+    expect(resolveMailboxFromEmails("  LIN_GONG@dev-local.internal ", emails)).toBe("lin");
+    expect(resolveMailboxFromEmails("zhouyi@dev-local.internal", emails)).toBe("zhou");
+    expect(resolveMailboxFromEmails(" someone@else.local ", emails)).toBeNull();
+    expect(resolveMailboxFromEmails(LIN_MAILBOX, [])).toBeNull();
+    expect(resolveMailboxFromEmails("", emails)).toBeNull();
+    expect(resolveMailboxFromEmails("   ", emails)).toBeNull();
+  });
+
+  it("地址正确但密码为空/纯空白时统一按错误处理", () => {
+    expect(matchMailboxForLogin(LIN_MAILBOX, "", emails)).toBeNull();
+    expect(matchMailboxForLogin(LIN_MAILBOX, "   ", emails)).toBeNull();
+    expect(matchMailboxForLogin(LIN_MAILBOX, "anything", emails)).toBe("lin");
+    expect(matchMailboxForLogin("wrong@dev-local.internal", "anything", emails)).toBeNull();
+  });
+
+  it("统一错误文案不区分账号不存在与密码错误", () => {
+    expect(MAIL_LOGIN_ERROR_TEXT.wrong).toBe("邮箱地址或密码错误");
+    expect(mailLoginErrorMessage("wrong")).toBe("邮箱地址或密码错误");
+    expect(mailLoginErrorMessage("network")).toBe("无法连接服务器，请稍后重试");
+    expect(mailLoginErrorMessage(null)).toBe("");
+  });
+
+  it("当前邮箱地址优先取自 content.emails 原始数据", () => {
+    expect(getMailboxAddress("lin", emails)).toBe(LIN_MAILBOX);
+    expect(getMailboxAddress("zhou", emails)).toBe(ZHOU_MAILBOX);
+    expect(getMailboxAddress("lin", [])).toBe(LIN_MAILBOX);
+  });
+});
+
+describe("已登录邮箱判定、恢复与切换规则", () => {
+  it("按 flags 判定已登录邮箱", () => {
+    expect(isMailboxLoggedIn("lin", {})).toBe(false);
+    expect(isMailboxLoggedIn("lin", { mailBoxOpened: true })).toBe(true);
+    expect(isMailboxLoggedIn("zhou", { zhouMailOpened: true })).toBe(true);
+    expect(getLoggedInMailboxes({})).toEqual([]);
+    expect(getLoggedInMailboxes({ mailBoxOpened: true })).toEqual(["lin"]);
+    expect(getLoggedInMailboxes({ mailBoxOpened: true, zhouMailOpened: true })).toEqual(["lin", "zhou"]);
+  });
+
+  it("刷新后恢复：默认林工邮箱，其次周工邮箱，均未登录则登录页", () => {
+    expect(resolveRestoredMailbox({})).toBeNull();
+    expect(resolveRestoredMailbox({ mailBoxOpened: true })).toBe("lin");
+    expect(resolveRestoredMailbox({ zhouMailOpened: true })).toBe("zhou");
+    expect(resolveRestoredMailbox({ mailBoxOpened: true, zhouMailOpened: true })).toBe("lin");
+  });
+
+  it("切换邮箱：目标已登录直接切换，未登录则回登录页", () => {
+    expect(getOtherMailbox("lin")).toBe("zhou");
+    expect(getOtherMailbox("zhou")).toBe("lin");
+
+    const fromLinOnly = planMailboxSwitch("lin", { mailBoxOpened: true });
+    expect(fromLinOnly).toEqual({ target: "zhou", mailbox: null, requiresLogin: true });
+
+    const fromZhouOnly = planMailboxSwitch("zhou", { zhouMailOpened: true });
+    expect(fromZhouOnly).toEqual({ target: "lin", mailbox: null, requiresLogin: true });
+
+    const bothFromLin = planMailboxSwitch("lin", { mailBoxOpened: true, zhouMailOpened: true });
+    expect(bothFromLin).toEqual({ target: "zhou", mailbox: "zhou", requiresLogin: false });
+
+    const bothFromZhou = planMailboxSwitch("zhou", { mailBoxOpened: true, zhouMailOpened: true });
+    expect(bothFromZhou).toEqual({ target: "lin", mailbox: "lin", requiresLogin: false });
+  });
+});
+
+describe("邮件条件可见性", () => {
+  it("无 condition 的邮件始终可见", () => {
+    expect(isEmailVisible(emails[0]!, {})).toBe(true);
+  });
+
+  it("flag:xxx 仅在对应 flag 为 true 时可见", () => {
+    const conditional = emails[2]!;
+    expect(isEmailVisible(conditional, {})).toBe(false);
+    expect(isEmailVisible(conditional, { mailReplySent: false })).toBe(false);
+    expect(isEmailVisible(conditional, { mailReplySent: true })).toBe(true);
+  });
+
+  it("按邮箱与文件夹过滤并按时间倒序", () => {
+    const inboxBefore = getEmailsForFolder(emails, "lin", "inbox", {});
+    expect(inboxBefore.map((e) => e.id)).toEqual(["lin-mystery"]);
+    const inboxAfter = getEmailsForFolder(emails, "lin", "inbox", { mailReplySent: true });
+    expect(inboxAfter.map((e) => e.id)).toEqual(["lin-reply", "lin-mystery"]);
+    expect(getEmailsForFolder(emails, "lin", "sent", {}).map((e) => e.id)).toEqual(["lin-sent"]);
+    expect(getEmailsForFolder(emails, "zhou", "draft", {}).map((e) => e.id)).toEqual(["zhou-draft"]);
+  });
+});
+
+describe("周工关键邮件", () => {
+  it("只包含周工邮箱的已发送与草稿邮件", () => {
+    const keys = getZhouKeyEmails(emails, {});
+    expect(keys.map((e) => e.id).sort()).toEqual(["zhou-draft", "zhou-sent"]);
+  });
+
+  it("两封都读过才算关键信息完成", () => {
+    expect(areAllEmailsRead(["a", "b"], ["a"])).toBe(false);
+    expect(areAllEmailsRead(["a", "b"], ["a", "b", "c"])).toBe(true);
+    expect(areAllEmailsRead([], ["a"])).toBe(false);
+  });
+});
+
+describe("神秘发件人识别", () => {
+  it("原始来信可回复，条件回信不显示回复按钮", () => {
+    expect(isMysteriousOriginal(emails[1]!)).toBe(true);
+    expect(isMysteriousOriginal(emails[2]!)).toBe(false);
+    expect(isMysteriousOriginal(emails[0]!)).toBe(false);
+  });
+});
+
+describe("显示名", () => {
+  it("优先使用 label，否则回退原始字段", () => {
+    expect(senderLabel(emails[0]!)).toBe("林工");
+    expect(senderLabel(emails[1]!)).toBe(MYSTERIOUS_SENDER);
+    expect(recipientLabel(emails[4]!)).toBe("老K");
+    expect(recipientLabel(emails[3]!)).toBe("project-lead@hy-local.internal");
+  });
+});
+
+describe("现实邮箱格式校验", () => {
+  it("合法与非法格式", () => {
+    expect(isValidEmailFormat("player@example.com")).toBe(true);
+    expect(isValidEmailFormat("  a.b+tag@sub.example.cn  ")).toBe(true);
+    expect(isValidEmailFormat("not-an-email")).toBe(false);
+    expect(isValidEmailFormat("a@b")).toBe(false);
+    expect(isValidEmailFormat("a b@example.com")).toBe(false);
+    expect(isValidEmailFormat("")).toBe(false);
+  });
+});

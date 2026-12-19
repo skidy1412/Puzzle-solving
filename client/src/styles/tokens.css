@@ -1,0 +1,29 @@
+/* 复古主题变量（Win95/98 风格）集中定义 */
+:root {
+  --xp-face: #c0c0c0;
+  --xp-face-light: #dfdfdf;
+  --xp-light: #ffffff;
+  --xp-shadow: #808080;
+  --xp-dark: #404040;
+  --xp-darkest: #000000;
+  --xp-field: #ffffff;
+  --xp-navy: #000080;
+  --xp-navy-light: #1084d0;
+  --xp-accent: #000080;
+  --xp-accent-text: #ffffff;
+  --xp-danger: #b00020;
+  --xp-danger-bg: #ffe8e8;
+  --xp-ok: #1b5e20;
+  --xp-disabled-text: #808080;
+  --xp-font: "Tahoma", "MS Sans Serif", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
+    "Noto Sans SC", sans-serif;
+  /* Osaka-Mono / MS Gothic 等半角等宽字体：拉丁字符宽 0.5em、CJK 全角 1em，终端 ASCII 表格可精确对齐 */
+  --xp-mono: "Osaka-Mono", "MS Gothic", "NSimSun", "SimSun", "Songti SC", "Courier New", "Menlo",
+    "Consolas", monospace;
+  --xp-term-bg: #050b16;
+  --xp-term-fg: #d7e6f5;
+  --xp-term-green: #5dff7a;
+  --xp-term-err: #ff7b7b;
+  --xp-taskbar-h: 38px;
+  --xp-titlebar-h: 24px;
+}

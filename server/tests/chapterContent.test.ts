@@ -1,0 +1,633 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  loadContentStore,
+  resolveContentDir,
+  validateChapterContent,
+} from "../src/services/contentService.js";
+import { sanitizeChapter } from "../src/services/sanitizeService.js";
+import { validateAnswer } from "../src/services/validateService.js";
+import type { Chapter } from "../src/types.js";
+
+const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
+const CONTENT_DIR = path.resolve(TEST_DIR, "../../content");
+const silentLogger = { warn: () => undefined, error: () => undefined };
+
+describe("第一章真实内容加载", () => {
+  const store = loadContentStore(CONTENT_DIR, silentLogger);
+
+  it("无校验错误且恰好加载 chapter-01", () => {
+    expect(store.errors).toEqual([]);
+    expect(store.chapters).toHaveLength(1);
+    const chapter = store.getChapter("chapter-01");
+    expect(chapter).toBeDefined();
+    expect(chapter?.schemaVersion).toBe(1);
+    expect(chapter?.title).toBe("尘封的程序员旧电脑");
+    expect(chapter?.order).toBe(1);
+    expect(chapter?.description.length).toBeGreaterThan(0);
+  });
+
+  it("章节列表按 order 升序返回摘要", () => {
+    const list = store.getChapterList();
+    expect(list).toEqual([
+      {
+        id: "chapter-01",
+        title: "尘封的程序员旧电脑",
+        description: store.getChapter("chapter-01")?.description,
+        order: 1,
+      },
+    ]);
+  });
+
+  it("boot.lines 包含 Machine ID: dev-lin-0713 与看门狗提示", () => {
+    const boot = store.getChapter("chapter-01")!.boot;
+    const texts = boot.lines.map((line) => line.text);
+    expect(texts).toContain("Machine ID: dev-lin-0713");
+    expect(texts.some((t) => t.includes("BIOS v4.51"))).toBe(true);
+    expect(texts.some((t) => t.includes("do not erase project notes"))).toBe(true);
+    for (const line of boot.lines) {
+      expect(typeof line.delayMs).toBe("number");
+    }
+  });
+
+  it("账户配置：guest 免密、owner 需密码，桌面图标均引用本账户根文件", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const guest = chapter.accounts.find((a) => a.id === "guest")!;
+    const owner = chapter.accounts.find((a) => a.id === "owner")!;
+    expect(guest).toMatchObject({
+      displayName: "访客",
+      avatar: "guest",
+      isGuest: true,
+      loginPuzzleId: null,
+      desktop: { wallpaper: "classic-blue" },
+    });
+    expect(owner).toMatchObject({
+      displayName: "林工",
+      avatar: "owner",
+      isGuest: false,
+      loginPuzzleId: "pz-owner-password",
+      desktop: { wallpaper: "classic-teal" },
+    });
+    expect(guest.desktop.icons).toEqual(["备忘录.txt", "合影.png", "加密备忘录.txt"]);
+    expect(owner.desktop.icons).toEqual([
+      "邮箱配置笔记.txt",
+      "工作日记.txt",
+      "项目笔记",
+      "草稿_未发送邮件.txt",
+      "旧截图.png",
+      "mysql_hint.png",
+      "banner.txt",
+      "广告单页.txt",
+    ]);
+
+    for (const account of chapter.accounts) {
+      for (const iconId of account.desktop.icons) {
+        const file = chapter.files.find((f) => f.id === iconId);
+        expect(file, `图标 ${iconId} 应存在`).toBeDefined();
+        expect(file?.accountId).toBe(account.id);
+        expect(file?.parentId).toBeNull();
+      }
+    }
+  });
+
+  it("访客文件：备忘录、合影、加密备忘录完整", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const files = new Map(chapter.files.map((f) => [f.id, f]));
+
+    const memo = files.get("备忘录.txt")!;
+    expect(memo.accountId).toBe("guest");
+    expect(memo.type).toBe("text");
+    expect(memo.content).toContain("生日和自己写的第一行代码");
+    expect(memo.content).toContain("终端");
+    expect(memo.content).toContain("MySQL");
+    expect(memo.content).toContain("权限最高");
+    expect(memo.content).not.toContain("root:admin");
+
+    const photo = files.get("合影.png")!;
+    expect(photo.accountId).toBe("guest");
+    expect(photo.type).toBe("image");
+    expect(photo.src).toBe("/content-assets/chapter-01/group_photo.png");
+    expect(photo.meta?.description).toBe("2001年大学机房，第一次写出hello-world，很难忘的一天");
+
+    const locked = files.get("加密备忘录.txt")!;
+    expect(locked.accountId).toBe("guest");
+    expect(locked.type).toBe("text");
+    expect(locked.lock).toEqual({
+      puzzleId: "pz-encrypted-memo",
+      prompt: "请输入密码",
+      hint: "又和周工看比赛了啊",
+    });
+    expect(locked.content).toContain("加密备忘录");
+    expect(locked.content).toContain("数据不是只在公司内部流动，有几条线路的出口在境外");
+    expect(locked.content).toContain("这不是意外。");
+    expect(locked.content).not.toContain("0215");
+  });
+
+  it("owner 文件：笔记/日记/todo/草稿/图片/banner/广告单页完整", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const files = new Map(chapter.files.map((f) => [f.id, f]));
+
+    const mailNote = files.get("邮箱配置笔记.txt")!;
+    expect(mailNote.accountId).toBe("owner");
+    expect(mailNote.content).toContain("lin_gong@dev-local.internal");
+    expect(mailNote.content).toContain("被删掉的那个模块代号 + 年份 + lin");
+    expect(mailNote.content).not.toContain("sys_2003lin");
+    expect(mailNote.content).not.toMatch(/密码[：:]\s*\S*2003/);
+
+    const diary = files.get("工作日记.txt")!;
+    expect(diary.content).toContain("2003-10-20");
+    expect(diary.content).toContain("需求含糊不清");
+
+    const folder = files.get("项目笔记")!;
+    expect(folder.type).toBe("folder");
+    expect(folder.accountId).toBe("owner");
+    expect(folder.parentId).toBeNull();
+
+    const todo = files.get("todo.txt")!;
+    expect(todo.parentId).toBe("项目笔记");
+    expect(todo.accountId).toBe("owner");
+    expect(todo.content).toContain("那个被删掉的 sys 模块…先留着，别提交");
+    expect(todo.content.split("\n").at(-1)).toBe("- commit msg: wklv lv qrw dq dfflghqw");
+    expect(todo.content).not.toContain("调试日志");
+
+    const draft = files.get("草稿_未发送邮件.txt")!;
+    expect(draft.accountId).toBe("owner");
+    expect(draft.content).toContain("主题：有些事情我觉得不对劲");
+    expect(draft.meta?.modifiedAt).toBeDefined();
+
+    const shot = files.get("旧截图.png")!;
+    expect(shot.type).toBe("image");
+    expect(shot.src).toBe("/content-assets/chapter-01/debug_screenshot.png");
+    expect(shot.meta?.description).toBe("早期项目调试界面，部分字段被涂抹遮挡");
+    expect(shot.meta?.modifiedAt).toBe("2003-02-15 23:12");
+
+    const hintImg = files.get("mysql_hint.png")!;
+    expect(hintImg.type).toBe("image");
+    expect(hintImg.src).toBe("/content-assets/chapter-01/mysql_hint.png");
+    expect(hintImg.meta?.description).toBe("旧照片，背面好像有字");
+    expect(JSON.stringify(hintImg)).not.toContain("admin");
+
+    expect(files.has("彩蛋_ascii.txt")).toBe(false);
+    const ascii = files.get("banner.txt")!;
+    expect(ascii.accountId).toBe("owner");
+    expect(ascii.parentId).toBeNull();
+    expect(ascii.type).toBe("text");
+    expect(ascii.name).toBe("banner.txt");
+    expect(ascii.meta?.modifiedAt).toBe("2003-10-20 23:20");
+    expect(ascii.content).toContain("###  #   #  ###");
+    expect(ascii.content).toContain("0b11111111 = ?");
+    expect(ascii.content).not.toContain("十进制");
+    expect(ascii.content).not.toContain("彩蛋");
+
+    const ad = files.get("广告单页.txt")!;
+    const bodyLines = ad.content
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0)
+      .slice(1); // 去掉标题行「宏远科技 2003 年内部推荐计划」
+    expect(bodyLines).toEqual([
+      "小编悄悄话：本次活动仅限本机用户参与，名额有限，先到先得。",
+      "心动不如行动，欢迎加入宏远科技核心项目组，一起做点大事！",
+      "项目助理 / 运维工程师热招中，待遇从优，需熟悉日志系统。",
+      "目标只有一个：参与公司核心内部项目，严格保密，谢绝外传。",
+      "组织推荐成功有奖，详情请联系周工报名。",
+    ]);
+    expect(bodyLines).toHaveLength(5);
+    expect(bodyLines.map((line) => line[0]).join("")).toBe("小心项目组");
+    expect(ad.content).toContain("宏远科技");
+    expect(ad.content).toContain("周工");
+    expect(ad.content).not.toContain("藏头");
+    expect(ad.content).not.toContain("高亮");
+  });
+
+  it("8 个谜题与设计文档一致，答案校验全部通过", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    expect(chapter.puzzles.map((p) => p.id)).toEqual([
+      "pz-owner-password",
+      "pz-encrypted-memo",
+      "pz-mysql-login",
+      "pz-mail-login",
+      "pz-mail-send",
+      "pz-site-admin-login",
+      "pz-site-zhou-login",
+      "pz-zhou-mail-login",
+    ]);
+    for (const puzzle of chapter.puzzles) {
+      expect(puzzle.title?.length ?? 0).toBeGreaterThan(0);
+    }
+    expect(chapter.puzzles[0].answer).toEqual({
+      type: "oneOf",
+      values: ["0713hello-world", "0713hello world"],
+      ignoreCase: true,
+    });
+    expect(chapter.puzzles[1].answer).toEqual({ type: "exact", value: "0215" });
+    expect(chapter.puzzles[2].answer).toEqual({ type: "ci-exact", value: "root:admin" });
+    expect(chapter.puzzles[3].answer).toEqual({ type: "ci-exact", value: "sys_2003lin" });
+    expect(chapter.puzzles[4].answer).toEqual({ type: "ci-exact", value: "贝克街221B" });
+    expect(chapter.puzzles[5].answer).toEqual({ type: "ci-exact", value: "admin:hy_admin" });
+    expect(chapter.puzzles[6].answer).toEqual({ type: "ci-exact", value: "zhouyi:oldtrafford" });
+    expect(chapter.puzzles[7].answer).toEqual({ type: "ci-exact", value: "matchday99" });
+
+    const byId = new Map(chapter.puzzles.map((p) => [p.id, p.answer]));
+    const cases: Array<[string, string, boolean]> = [
+      ["pz-owner-password", "0713hello-world", true],
+      ["pz-owner-password", "0713hello world", true],
+      ["pz-owner-password", " 0713HELLO-WORLD ", true],
+      ["pz-owner-password", "0713hello_world", false],
+      ["pz-encrypted-memo", "0215", true],
+      ["pz-encrypted-memo", " 0215 ", true],
+      ["pz-encrypted-memo", "215", false],
+      ["pz-mysql-login", "root:admin", true],
+      ["pz-mysql-login", "ROOT:ADMIN", true],
+      ["pz-mysql-login", "root", false],
+      ["pz-mail-login", "sys_2003lin", true],
+      ["pz-mail-login", "SYS_2003LIN", true],
+      ["pz-mail-login", "sys2003lin", false],
+      ["pz-mail-send", "贝克街221B", true],
+      ["pz-mail-send", "贝克街221b", true],
+      ["pz-mail-send", "贝克街221", false],
+      ["pz-site-admin-login", "admin:hy_admin", true],
+      ["pz-site-admin-login", "ADMIN:HY_ADMIN", true],
+      ["pz-site-admin-login", "admin:admin", false],
+      ["pz-site-zhou-login", "zhouyi:oldtrafford", true],
+      ["pz-site-zhou-login", "ZhouYi:OldTrafford", true],
+      ["pz-site-zhou-login", "zhouyi:zhouyi", false],
+      ["pz-zhou-mail-login", "matchday99", true],
+      ["pz-zhou-mail-login", "MATCHDAY99", true],
+      ["pz-zhou-mail-login", "matchday", false],
+    ];
+    for (const [puzzleId, input, expected] of cases) {
+      expect(validateAnswer(byId.get(puzzleId)!, input), `${puzzleId} <- ${input}`).toBe(expected);
+    }
+  });
+
+  it("数据库 project_db 含 site_users（3 行）与 system_notes（3 行）", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const db = chapter.database!;
+    expect(db.name).toBe("project_db");
+    expect(db.databases).toEqual(["information_schema", "mysql", "project_db"]);
+    const users = db.tables.find((t) => t.name === "site_users")!;
+    expect(users.columns.map((c) => c.name)).toEqual(["id", "role", "username", "password", "note"]);
+    expect(users.rows).toEqual([
+      { id: 1, role: "admin", username: "admin", password: "hy_admin", note: "网站管理员账号" },
+      { id: 2, role: "zhouyi", username: "zhouyi", password: "oldtrafford", note: "周一（周工）的账号" },
+      { id: 3, role: "user", username: "guest01", password: "guest01", note: "普通用户账号" },
+    ]);
+    const notes = db.tables.find((t) => t.name === "system_notes")!;
+    expect(notes.rows).toHaveLength(3);
+    expect(notes.rows[0]).toEqual({
+      id: 1,
+      key: "removed_module",
+      value: "sys — 日志归档模块，2003-10 从仓库移除",
+    });
+    expect(notes.rows[1].key).toBe("alert");
+    expect(notes.rows[2].value).toBe("日志清理工作由项目组长直接负责");
+  });
+
+  it("邮件数据：林工 3 封（含条件回信）、周工 2 封（可疑已发送 + 草稿箱）", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const emails = chapter.emails!;
+    expect(emails).toHaveLength(5);
+
+    const linSent = emails.find((e) => e.id === "mail-lin-to-zhou")!;
+    expect(linSent.mailbox).toBe("lin_gong@dev-local.internal");
+    expect(linSent.folder).toBe("sent");
+    expect(linSent.to).toContain("zhouyi@dev-local.internal");
+    expect(linSent.toLabel).toBe("周工");
+    expect(linSent.subject).toBe("这bug太难改了，顺便问下看球");
+    expect(linSent.time).toBe("2003-02-15 23:12");
+    expect(linSent.body).toContain("这个bug太难改了喵");
+    expect(linSent.body).toContain("足总杯后，贝克汉姆和老爵爷发生了些什么，脸上流血出来了");
+    expect(linSent.body).not.toContain("0215");
+
+    const incoming = emails.find((e) => e.id === "mail-mysterious-incoming")!;
+    expect(incoming.mailbox).toBe("lin_gong@dev-local.internal");
+    expect(incoming.folder).toBe("inbox");
+    expect(incoming.from).toContain("mysterious_sender@unknown.local");
+    expect(incoming.to).toContain("lin_gong");
+    expect(incoming.subject).toBe("请帮我传递一条信息");
+    expect(incoming.time).toBe("2003-10-21 02:14");
+    expect(incoming.condition).toBeNull();
+    expect(incoming.body).toContain("老林最喜欢的侦探，住在哪条街的几号？");
+
+    const reply = emails.find((e) => e.id === "mail-mysterious-reply")!;
+    expect(reply.mailbox).toBe("lin_gong@dev-local.internal");
+    expect(reply.folder).toBe("inbox");
+    expect(reply.from).toContain("mysterious_sender");
+    expect(reply.subject).toBe("Re: 请帮我传递一条信息");
+    expect(reply.condition).toBe("flag:mailReplySent");
+    expect(reply.body).toContain("http://codehub.internal");
+
+    const zhouSent = emails.find((e) => e.id === "mail-zhou-to-lead")!;
+    expect(zhouSent.mailbox).toBe("zhouyi@dev-local.internal");
+    expect(zhouSent.folder).toBe("sent");
+    expect(zhouSent.to).toContain("project-lead@hy-local.internal");
+    expect(zhouSent.subject).toBe("Re: 老林留下的东西");
+    expect(zhouSent.body).toContain("不会再有人提起他了");
+
+    const zhouDraft = emails.find((e) => e.id === "mail-zhou-draft")!;
+    expect(zhouDraft.mailbox).toBe("zhouyi@dev-local.internal");
+    expect(zhouDraft.folder).toBe("draft");
+    expect(zhouDraft.to).toBe("老K <k@agency.internal>");
+    expect(zhouDraft.subject).toBe("老林的事，我会查到底");
+    expect(zhouDraft.body).toContain("身份暂时不能暴露，我会继续假装配合他们。");
+
+    // 林工邮箱不得出现 0215 明文；周工邮箱不得出现密码明文
+    for (const email of emails.filter((e) => e.mailbox === "lin_gong@dev-local.internal")) {
+      expect(email.body).not.toMatch(/0215/);
+    }
+    for (const email of emails.filter((e) => e.mailbox === "zhouyi@dev-local.internal")) {
+      expect(email.body).not.toContain("matchday99");
+    }
+  });
+
+  it("网站数据：CodeHub 账号、项目、周一项目、capture.txt 握手解谜一致", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const site = chapter.websites![0];
+    expect(site.domain).toBe("http://codehub.internal");
+    expect(site.title).toBe("CodeHub 内网代码托管");
+    expect(site.accounts).toEqual([
+      { username: "admin", role: "admin", puzzleId: "pz-site-admin-login", displayName: "管理员" },
+      { username: "zhouyi", role: "zhou", puzzleId: "pz-site-zhou-login", displayName: "周一" },
+    ]);
+    // 网站 accounts 不放密码
+    expect(JSON.stringify(site.accounts)).not.toMatch(/hy_admin|oldtrafford/);
+    expect(site.projects.map((p) => p.id)).toEqual(["sys-audit", "logviewer", "web-toolkit"]);
+    expect(site.projects[0].collaborators).toEqual(["周一"]);
+    expect(site.projects[1].collaborators).toEqual([]);
+    expect(site.projects[2].collaborators).toEqual([]);
+    expect(site.zhouProjects).toEqual([
+      expect.objectContaining({ id: "football-live", underAttack: true }),
+    ]);
+
+    const capture = site.capture!;
+    expect(capture.fileName).toBe("capture.txt");
+    const text = capture.content;
+
+    // 噪声：大量来自随机 IP 的 SYN 包，均无后续
+    const synLines = text.split("\n").filter((line) => line.includes("Flags [S],"));
+    expect(synLines.length).toBeGreaterThanOrEqual(50);
+    for (const line of synLines) {
+      expect(line).toMatch(/^10:21:\d{2}\.\d{3} IP \d+\.\d+\.\d+\.\d+\.\d+ > 10\.0\.0\.8\.80: Flags \[S\], seq \d+, win \d+, length 0$/);
+    }
+    // 唯一完整三次握手 + [P.] 负载
+    expect(text).toContain("10:21:07.114 IP 192.168.1.23.51230 > 10.0.0.8.80: Flags [S], seq 1420, win 64240, length 0");
+    expect(text).toContain("10:21:07.115 IP 10.0.0.8.80 > 192.168.1.23.51230: Flags [S.], seq 2003, ack 1421, win 65535, length 0");
+    expect(text).toContain("10:21:07.116 IP 192.168.1.23.51230 > 10.0.0.8.80: Flags [.], ack 2004, win 64240, length 0");
+    expect(text.match(/Flags \[S\.\]/g)).toHaveLength(1);
+    expect(text.match(/Flags \[P\.\]/g)).toHaveLength(1);
+
+    // 抓包文件只含十六进制负载：不得出现可直接阅读的 ASCII 明文列 / 邮箱 / 密码
+    expect(text).not.toContain("matchday99");
+    expect(text).not.toContain("zhouyi@dev-local.internal");
+    expect(text).not.toContain("mail:");
+    expect(text).not.toContain("pass:");
+    expect(text).not.toContain("zhouyi");
+    expect(text).not.toContain("local.internal");
+    // 日志头/注释中也不得出现邮箱或密码明文
+    const commentLines = text.split("\n").filter((line) => line.trim().startsWith("#"));
+    expect(commentLines.length).toBeGreaterThan(0);
+    for (const comment of commentLines) {
+      expect(comment).not.toMatch(/matchday|zhouyi|pass:|mail:/i);
+    }
+
+    // 解析十六进制负载（每行仅允许十六进制，不允许右侧 ASCII 明文列）
+    const hexGroups: string[] = [];
+    const hexRows: string[] = [];
+    for (const line of text.split("\n")) {
+      if (!/^\s+0x[0-9a-f]{4}:/i.test(line)) continue;
+      hexRows.push(line);
+      const match = /^\s+0x[0-9a-f]{4}:\s+([0-9a-f ]+)$/.exec(line);
+      expect(match, `hexdump 行只能包含十六进制负载：${line}`).not.toBeNull();
+      if (!match) continue;
+      for (const token of match[1].trim().split(/\s+/)) {
+        for (let i = 0; i < token.length; i += 2) hexGroups.push(token.slice(i, i + 2));
+      }
+    }
+    expect(hexRows.length).toBe(3);
+    const decoded = Buffer.from(hexGroups.join(""), "hex").toString("utf8");
+    expect(decoded).toBe("mail:zhouyi@dev-local.internal\r\npass:matchday99");
+    expect(decoded).toContain("mail:zhouyi@dev-local.internal");
+    expect(decoded).toContain("pass:matchday99");
+    // 负载长度与 [P.] 包声明一致
+    expect(Buffer.from(hexGroups.join(""), "hex").length).toBe(47);
+    expect(text).toContain("Flags [P.], seq 2004:2051, ack 1, win 65535, length 47");
+
+    // zhouEmailInfo 仅含 email 元信息，不含密码字段
+    expect(site.zhouEmailInfo).toEqual({ email: "zhouyi@dev-local.internal" });
+    expect(Object.keys(site.zhouEmailInfo!)).toEqual(["email"]);
+    expect(JSON.stringify(site.zhouEmailInfo)).not.toContain("matchday99");
+    expect("password" in site.zhouEmailInfo!).toBe(false);
+    expect(decoded).toContain(site.zhouEmailInfo!.email);
+  });
+
+  it("8 条渐进提示存在且不直接写出答案明文", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const hints = chapter.hints!;
+    expect(hints.map((h) => h.id)).toEqual([
+      "hint-owner-password",
+      "hint-encrypted-memo",
+      "hint-mysql-login",
+      "hint-mail-login",
+      "hint-mail-send",
+      "hint-site-login",
+      "hint-capture",
+      "hint-zhou-mail",
+    ]);
+    const forbidden = [
+      "0713hello-world",
+      "0713hello world",
+      "0215",
+      "root:admin",
+      "sys_2003lin",
+      "贝克街221B",
+      "admin:hy_admin",
+      "zhouyi:oldtrafford",
+      "matchday99",
+    ];
+    for (const hint of hints) {
+      expect(hint.title.length).toBeGreaterThan(0);
+      expect(hint.steps).toHaveLength(3);
+      const text = hint.steps.join("\n");
+      for (const secret of forbidden) {
+        expect(text, `${hint.id} 不应包含答案 ${secret}`).not.toContain(secret);
+      }
+    }
+  });
+
+  it("脱敏后的下发内容不含任何 answer 键与答案明文/校验规则", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const publicContent = sanitizeChapter(chapter);
+    const json = JSON.stringify(publicContent);
+
+    expect(json).not.toContain("\"answer\"");
+    expect(json).not.toContain("ignoreCase");
+    for (const puzzle of publicContent.puzzles) {
+      expect(Object.keys(puzzle).sort()).toEqual(["id", "title"]);
+    }
+
+    // 不应出现在下发内容任何位置的答案
+    const forbidden = [
+      "0713hello-world",
+      "0713hello world",
+      "0215",
+      "root:admin",
+      "sys_2003lin",
+      "贝克街221B",
+      "admin:hy_admin",
+      "zhouyi:oldtrafford",
+      "matchday99",
+    ];
+    for (const secret of forbidden) {
+      expect(json, `下发内容不应包含 ${secret}`).not.toContain(secret);
+    }
+
+    // 周工邮箱密码只能通过解码 capture 十六进制负载获得：
+    // capture.content 不含可读明文列，zhouEmailInfo 只含 email 元信息
+    const publicSite = publicContent.websites![0];
+    expect(JSON.stringify(publicSite.capture)).not.toContain("matchday99");
+    expect(JSON.stringify(publicSite.capture)).not.toContain("zhouyi@dev-local.internal");
+    expect(JSON.stringify(publicSite.zhouEmailInfo)).not.toContain("matchday99");
+    expect(JSON.stringify(publicSite.zhouEmailInfo)).not.toContain("password");
+    expect(publicSite.zhouEmailInfo).toEqual({ email: "zhouyi@dev-local.internal" });
+
+    // 脱敏不影响原始章节
+    expect(JSON.stringify(chapter)).toContain("admin:hy_admin");
+    expect(JSON.stringify(chapter)).toContain("matchday99");
+  });
+});
+
+describe("validateChapterContent 非法内容检测", () => {
+  const store = loadContentStore(CONTENT_DIR, silentLogger);
+  const base = store.getChapter("chapter-01")!;
+
+  it("真实章节通过校验", () => {
+    const result = validateChapterContent(JSON.parse(JSON.stringify(base)), "chapter-01");
+    expect(result.errors).toEqual([]);
+    expect(result.chapter).not.toBeNull();
+  });
+
+  it("id 与目录名不一致时报错", () => {
+    const result = validateChapterContent(JSON.parse(JSON.stringify(base)), "chapter-99");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("id"))).toBe(true);
+  });
+
+  it("访客账户 loginPuzzleId 非 null 时报错", () => {
+    const broken = JSON.parse(JSON.stringify(base)) as Chapter;
+    broken.accounts[0].loginPuzzleId = "pz-owner-password";
+    const result = validateChapterContent(broken, "chapter-01");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("loginPuzzleId"))).toBe(true);
+  });
+
+  it("桌面图标引用不存在的文件时报错", () => {
+    const broken = JSON.parse(JSON.stringify(base)) as Chapter;
+    broken.accounts[0].desktop.icons.push("不存在.txt");
+    const result = validateChapterContent(broken, "chapter-01");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("不存在的文件"))).toBe(true);
+  });
+
+  it("非法 answer 类型时报错", () => {
+    const broken = JSON.parse(JSON.stringify(base)) as unknown as { puzzles: Array<Record<string, unknown>> };
+    broken.puzzles[0].answer = { type: "magic", value: "x" };
+    const result = validateChapterContent(broken, "chapter-01");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("answer"))).toBe(true);
+  });
+
+  it("image 文件缺少 src 时报错", () => {
+    const broken = JSON.parse(JSON.stringify(base)) as Chapter;
+    const image = broken.files.find((f) => f.type === "image")!;
+    image.src = "";
+    const result = validateChapterContent(broken, "chapter-01");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("src"))).toBe(true);
+  });
+
+  it("parentId 指向不存在文件时报错", () => {
+    const broken = JSON.parse(JSON.stringify(base)) as Chapter;
+    broken.files.find((f) => f.id === "todo.txt")!.parentId = "no-such-folder";
+    const result = validateChapterContent(broken, "chapter-01");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("parentId"))).toBe(true);
+  });
+
+  it("zhouEmailInfo 不得包含 password 字段", () => {
+    const broken = JSON.parse(JSON.stringify(base)) as unknown as {
+      websites: Array<{ zhouEmailInfo: Record<string, unknown> }>;
+    };
+    broken.websites[0].zhouEmailInfo = {
+      email: "zhouyi@dev-local.internal",
+      password: "matchday99",
+    };
+    const result = validateChapterContent(broken, "chapter-01");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("zhouEmailInfo") && e.includes("password"))).toBe(true);
+  });
+
+  it("非法章节会被 loadContentStore 跳过并记录错误", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "chapter-invalid-"));
+    try {
+      fs.mkdirSync(path.join(tmp, "chapters", "chapter-bad"), { recursive: true });
+      fs.writeFileSync(path.join(tmp, "chapters", "chapter-bad", "chapter.json"), "{ not json", "utf8");
+      fs.mkdirSync(path.join(tmp, "chapters", "chapter-ok"), { recursive: true });
+      fs.writeFileSync(path.join(tmp, "chapters", "chapter-ok", "chapter.json"), JSON.stringify(base), "utf8");
+      const tmpStore = loadContentStore(tmp, silentLogger);
+      // chapter-ok 的 id 是 chapter-01，与目录名不一致，也非法；两个目录都被跳过
+      expect(tmpStore.chapters).toHaveLength(0);
+      expect(tmpStore.errors).toHaveLength(2);
+
+      // 修正目录名后应加载成功
+      fs.renameSync(path.join(tmp, "chapters", "chapter-ok"), path.join(tmp, "chapters", "chapter-01"));
+      const tmpStore2 = loadContentStore(tmp, silentLogger);
+      expect(tmpStore2.chapters.map((c) => c.id)).toEqual(["chapter-01"]);
+      expect(tmpStore2.errors).toHaveLength(1);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("resolveContentDir 解析顺序", () => {
+  it("优先使用 CONTENT_DIR，其次 ./content，再次 ../content", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "content-resolve-"));
+    try {
+      fs.mkdirSync(path.join(root, "content", "chapters"), { recursive: true });
+      fs.mkdirSync(path.join(root, "env-content", "chapters"), { recursive: true });
+      const nested = path.join(root, "server");
+      fs.mkdirSync(nested, { recursive: true });
+
+      // 1) CONTENT_DIR 存在时优先
+      const withEnv = resolveContentDir(nested, path.join(root, "env-content"));
+      expect(withEnv).toEqual({ dir: path.join(root, "env-content"), source: "CONTENT_DIR" });
+
+      // 2) 无 CONTENT_DIR，cwd 下有 ./content
+      const withLocal = resolveContentDir(root, undefined);
+      expect(withLocal).toEqual({ dir: path.join(root, "content"), source: "./content" });
+
+      // 3) cwd 下没有，回退 ../content
+      const withParent = resolveContentDir(nested, undefined);
+      expect(withParent).toEqual({ dir: path.join(root, "content"), source: "../content" });
+
+      // 4) 都不存在返回 null
+      const empty = fs.mkdtempSync(path.join(os.tmpdir(), "content-empty-"));
+      try {
+        expect(resolveContentDir(empty, undefined)).toBeNull();
+        // CONTENT_DIR 指向不存在目录时继续回退
+        expect(resolveContentDir(root, path.join(root, "missing"))).toEqual({
+          dir: path.join(root, "content"),
+          source: "./content",
+        });
+      } finally {
+        fs.rmSync(empty, { recursive: true, force: true });
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

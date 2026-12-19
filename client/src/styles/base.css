@@ -1,0 +1,415 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--xp-font);
+  font-size: 13px;
+  color: #000;
+  background: #000;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+form {
+  margin: 0;
+}
+
+/* ---------- 立体边框 ---------- */
+
+.xp-raised {
+  background: var(--xp-face);
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-sunken {
+  background: var(--xp-field);
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+/* ---------- 按钮 ---------- */
+
+.xp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--xp-face);
+  color: #000;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: none;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-btn:hover:not(:disabled) {
+  background: #cacaca;
+}
+
+.xp-btn:active:not(:disabled),
+.xp-btn.is-pressed {
+  box-shadow:
+    inset 1px 1px 0 var(--xp-darkest),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-shadow),
+    inset -2px -2px 0 var(--xp-face-light);
+  padding-top: 4px;
+  padding-bottom: 2px;
+}
+
+.xp-btn:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -5px;
+}
+
+.xp-btn:disabled {
+  color: var(--xp-disabled-text);
+  text-shadow: 1px 1px 0 #fff;
+}
+
+.xp-btn-small {
+  min-height: 22px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.xp-btn-small:active:not(:disabled),
+.xp-btn-small.is-pressed {
+  padding-top: 3px;
+  padding-bottom: 1px;
+}
+
+.xp-btn-primary {
+  font-weight: bold;
+}
+
+.xp-btn-danger {
+  color: #8b0000;
+  font-weight: bold;
+}
+
+.xp-linkbtn {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--xp-navy);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.xp-linkbtn:hover {
+  color: #0033cc;
+}
+
+/* ---------- 输入控件 ---------- */
+
+.xp-input,
+.xp-textarea {
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 0;
+  background: var(--xp-field);
+  color: #000;
+  font-size: 13px;
+  line-height: 1.35;
+  outline: none;
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+.xp-input:focus,
+.xp-textarea:focus {
+  background: #ffffff;
+}
+
+.xp-input[readonly] {
+  background: #efefef;
+  color: #333;
+}
+
+.xp-input:disabled,
+.xp-textarea:disabled {
+  background: #e4e4e4;
+  color: #666;
+}
+
+.xp-textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.xp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.xp-field-label {
+  font-size: 12px;
+  color: #222;
+}
+
+/* ---------- 模态对话框 ---------- */
+
+.xp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.xp-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  padding: 3px;
+  background: var(--xp-face);
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light),
+    5px 5px 0 rgba(0, 0, 0, 0.35);
+}
+
+.xp-dialog-titlebar {
+  cursor: default;
+}
+
+.xp-dialog-body {
+  padding: 14px 16px;
+  overflow: auto;
+  background: var(--xp-face);
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+.xp-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ---------- 标题栏（窗口与对话框共用） ---------- */
+
+.xp-titlebar {
+  flex: 0 0 var(--xp-titlebar-h);
+  height: var(--xp-titlebar-h);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 3px 2px 4px;
+  background: linear-gradient(90deg, #000080, #1084d0);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: bold;
+  user-select: none;
+}
+
+.xp-titlebar-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.xp-titlebar-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-titlebar-buttons {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+}
+
+.xp-titlebar-btn {
+  width: 16px;
+  height: 14px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: var(--xp-face);
+  color: #000;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-titlebar-btn:active {
+  box-shadow:
+    inset 1px 1px 0 var(--xp-darkest),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-shadow),
+    inset -2px -2px 0 var(--xp-face-light);
+  padding-top: 1px;
+  padding-left: 1px;
+}
+
+.xp-titlebar-close {
+  margin-left: 2px;
+}
+
+/* ---------- 通用工具 ---------- */
+
+.xp-app-empty {
+  padding: 28px 18px;
+  text-align: center;
+  color: #555;
+  line-height: 1.6;
+}
+
+.xp-wallpaper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b2a63;
+}
+
+.xp-wallpaper svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.xp-wallpaper-url {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* ---------- 动画 ---------- */
+
+@keyframes xp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-6px);
+  }
+  30% {
+    transform: translateX(5px);
+  }
+  45% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+.xp-shake {
+  animation: xp-shake 0.36s linear;
+}
+
+@keyframes xp-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- 复古滚动条 ---------- */
+
+* {
+  scrollbar-color: #c0c0c0 #e8e8e8;
+}
+
+::-webkit-scrollbar {
+  width: 15px;
+  height: 15px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e8e8e8;
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c0c0c0;
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    inset 2px 2px 0 #dfdfdf;
+}
+
+::-webkit-scrollbar-corner {
+  background: #e8e8e8;
+}
+
+input[type="range"] {
+  accent-color: #000080;
+}
+
+input[type="checkbox"] {
+  accent-color: #000080;
+}

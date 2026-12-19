@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-01",
+  "title": "尘封的程序员旧电脑",
+  "description": "一台离职程序员留下的旧电脑，硬盘没有被清空。以访客身份翻找残留的文档与照片，拼出密码进入林工的主账户，揭开一封来路不明的邮件与尘封的秘密。",
+  "order": 1,
+  "boot": {
+    "lines": [
+      {
+        "text": "BIOS v4.51 · 2003-10-24",
+        "delayMs": 400
+      },
+      {
+        "text": "Memory Test: 65536K OK",
+        "delayMs": 300
+      },
+      {
+        "text": "Machine ID: dev-lin-0713",
+        "delayMs": 350
+      },
+      {
+        "text": "Notice: Developer workstation, do not erase project notes.",
+        "delayMs": 500
+      },
+      {
+        "text": "Last login user: lin",
+        "delayMs": 300
+      },
+      {
+        "text": "Booting Windows Workstation...",
+        "delayMs": 600
+      }
+    ]
+  },
+  "accounts": [
+    {
+      "id": "guest",
+      "displayName": "访客",
+      "avatar": "guest",
+      "isGuest": true,
+      "loginPuzzleId": null,
+      "desktop": {
+        "wallpaper": "classic-blue",
+        "icons": [
+          "备忘录.txt",
+          "合影.png",
+          "加密备忘录.txt"
+        ]
+      }
+    },
+    {
+      "id": "owner",
+      "displayName": "林工",
+      "avatar": "owner",
+      "isGuest": false,
+      "loginPuzzleId": "pz-owner-password",
+      "desktop": {
+        "wallpaper": "classic-teal",
+        "icons": [
+          "邮箱配置笔记.txt",
+          "工作日记.txt",
+          "项目笔记",
+          "草稿_未发送邮件.txt",
+          "旧截图.png",
+          "mysql_hint.png",
+          "banner.txt",
+          "广告单页.txt"
+        ]
+      }
+    }
+  ],
+  "files": [
+    {
+      "id": "备忘录.txt",
+      "accountId": "guest",
+      "parentId": null,
+      "type": "text",
+      "name": "备忘录.txt",
+      "content": "备忘录\n林工自己总说，密码喜欢混着生日和自己写的第一行代码。\n他还提醒过：访客权限看不到完整项目文件夹。\nPS：那张老照片背后写了一点东西，可以仔细看看。\n\n对了，他还留了一份数据在本机的 MySQL 里。\n打开「终端」，用命令行连上去看看：\n- 账号用权限最高的那个\n- 密码他好像藏在图片里了，自己找找",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-18 21:40"
+      },
+      "hidden": false
+    },
+    {
+      "id": "合影.png",
+      "accountId": "guest",
+      "parentId": null,
+      "type": "image",
+      "name": "合影.png",
+      "content": null,
+      "src": "/content-assets/chapter-01/group_photo.png",
+      "meta": {
+        "modifiedAt": "2001-06-30 16:05",
+        "description": "2001年大学机房，第一次写出hello-world，很难忘的一天"
+      },
+      "hidden": false
+    },
+    {
+      "id": "加密备忘录.txt",
+      "accountId": "guest",
+      "parentId": null,
+      "type": "text",
+      "name": "加密备忘录.txt",
+      "content": "加密备忘录\n\n这个项目表面上是内部工具，实际上在记录所有人的操作日志。\n被要求删除的模块里，藏着一批不该存在的访问记录——\n数据不是只在公司内部流动，有几条线路的出口在境外。\n组长只说是“上面的安排”，审计进度一到我们组就会被“调整”。\n我留了一份备份，但还没想好该交给谁。\n如果有一天我出了什么事，请把这份备忘录交给能信任的人。\n这不是意外。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-19 02:31"
+      },
+      "hidden": false,
+      "lock": {
+        "puzzleId": "pz-encrypted-memo",
+        "prompt": "请输入密码",
+        "hint": "又和周工看比赛了啊"
+      }
+    },
+    {
+      "id": "邮箱配置笔记.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "邮箱配置笔记.txt",
+      "content": "# 本机内部虚拟邮箱配置\n内部办公邮件系统（仅这台机器内网使用）\n账户：lin_gong@dev-local.internal\n\n密码：老规矩，不直接写——\n      被删掉的那个模块代号 + 年份 + lin\n（模块代号看 todo，年份看日记）\n\n> 备注：\n这个邮箱只能接收来自项目内部人员的消息。\n最近收到一封来路不明的邮件，我没有转发出去。\n应用程序「虚拟邮件客户端」可以打开查看收件箱。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-20 22:15"
+      },
+      "hidden": false
+    },
+    {
+      "id": "工作日记.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "工作日记.txt",
+      "content": "2003-10-20\n最近接手的这个内部项目有点奇怪。\n需求含糊不清，很多文档被要求删除。\n我把一些草稿留在本地硬盘，不敢直接提交服务器。\n如果哪天我不在，希望有人能发现这些记录。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-20 23:02"
+      },
+      "hidden": false
+    },
+    {
+      "id": "项目笔记",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "folder",
+      "name": "项目笔记",
+      "content": null,
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-20 23:10"
+      },
+      "hidden": false
+    },
+    {
+      "id": "todo.txt",
+      "accountId": "owner",
+      "parentId": "项目笔记",
+      "type": "text",
+      "name": "todo.txt",
+      "content": "- 修 login 页在 IE6 下的错位\n- 日志模块少写了一个字段，回头补\n- 周五前把构建脚本跑通\n- 那个被删掉的 sys 模块…先留着，别提交\n- commit msg: wklv lv qrw dq dfflghqw",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-20 23:05"
+      },
+      "hidden": false
+    },
+    {
+      "id": "草稿_未发送邮件.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "草稿_未发送邮件.txt",
+      "content": "收件人：???\n主题：有些事情我觉得不对劲\n\n这份项目代码里面藏了不少异常逻辑。\n有些日志记录被刻意过滤掉了。\n我保留了部分证据，但是不能直接外传。\n也许后续需要其他同事来接着调查这件事……",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-19 01:47"
+      },
+      "hidden": false
+    },
+    {
+      "id": "旧截图.png",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "image",
+      "name": "旧截图.png",
+      "content": null,
+      "src": "/content-assets/chapter-01/debug_screenshot.png",
+      "meta": {
+        "modifiedAt": "2003-02-15 23:12",
+        "description": "早期项目调试界面，部分字段被涂抹遮挡"
+      },
+      "hidden": false
+    },
+    {
+      "id": "mysql_hint.png",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "image",
+      "name": "mysql_hint.png",
+      "content": null,
+      "src": "/content-assets/chapter-01/mysql_hint.png",
+      "meta": {
+        "modifiedAt": "2003-10-12 19:20",
+        "description": "旧照片，背面好像有字"
+      },
+      "hidden": false
+    },
+    {
+      "id": "banner.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "banner.txt",
+      "content": "    ###  #   #  ###\n   #     #   #  #\n    ##    #  #   ###\n      #   # #       #\n   ###     #     ###\n\n   0b11111111 = ?",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-20 23:20"
+      },
+      "hidden": false
+    },
+    {
+      "id": "广告单页.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "广告单页.txt",
+      "content": "宏远科技 2003 年内部推荐计划\n\n小编悄悄话：本次活动仅限本机用户参与，名额有限，先到先得。\n心动不如行动，欢迎加入宏远科技核心项目组，一起做点大事！\n项目助理 / 运维工程师热招中，待遇从优，需熟悉日志系统。\n目标只有一个：参与公司核心内部项目，严格保密，谢绝外传。\n组织推荐成功有奖，详情请联系周工报名。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-18 09:30"
+      },
+      "hidden": false
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz-owner-password",
+      "title": "林工主账户登录密码",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "0713hello-world",
+          "0713hello world"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz-encrypted-memo",
+      "title": "加密备忘录密码",
+      "answer": {
+        "type": "exact",
+        "value": "0215"
+      }
+    },
+    {
+      "id": "pz-mysql-login",
+      "title": "本机 MySQL 登录",
+      "answer": {
+        "type": "ci-exact",
+        "value": "root:admin"
+      }
+    },
+    {
+      "id": "pz-mail-login",
+      "title": "林工内网虚拟邮箱登录密码",
+      "answer": {
+        "type": "ci-exact",
+        "value": "sys_2003lin"
+      }
+    },
+    {
+      "id": "pz-mail-send",
+      "title": "邮件回复指定信息",
+      "answer": {
+        "type": "ci-exact",
+        "value": "贝克街221B"
+      }
+    },
+    {
+      "id": "pz-site-admin-login",
+      "title": "代码网站管理员登录",
+      "answer": {
+        "type": "ci-exact",
+        "value": "admin:hy_admin"
+      }
+    },
+    {
+      "id": "pz-site-zhou-login",
+      "title": "代码网站周一账号登录",
+      "answer": {
+        "type": "ci-exact",
+        "value": "zhouyi:oldtrafford"
+      }
+    },
+    {
+      "id": "pz-zhou-mail-login",
+      "title": "周工内网邮箱登录密码",
+      "answer": {
+        "type": "ci-exact",
+        "value": "matchday99"
+      }
+    }
+  ],
+  "database": {
+    "name": "project_db",
+    "databases": [
+      "information_schema",
+      "mysql",
+      "project_db"
+    ],
+    "tables": [
+      {
+        "name": "site_users",
+        "columns": [
+          {
+            "name": "id",
+            "type": "int"
+          },
+          {
+            "name": "role",
+            "type": "varchar(16)"
+          },
+          {
+            "name": "username",
+            "type": "varchar(64)"
+          },
+          {
+            "name": "password",
+            "type": "varchar(64)"
+          },
+          {
+            "name": "note",
+            "type": "varchar(255)"
+          }
+        ],
+        "rows": [
+          {
+            "id": 1,
+            "role": "admin",
+            "username": "admin",
+            "password": "hy_admin",
+            "note": "网站管理员账号"
+          },
+          {
+            "id": 2,
+            "role": "zhouyi",
+            "username": "zhouyi",
+            "password": "oldtrafford",
+            "note": "周一（周工）的账号"
+          },
+          {
+            "id": 3,
+            "role": "user",
+            "username": "guest01",
+            "password": "guest01",
+            "note": "普通用户账号"
+          }
+        ]
+      },
+      {
+        "name": "system_notes",
+        "columns": [
+          {
+            "name": "id",
+            "type": "int"
+          },
+          {
+            "name": "key",
+            "type": "varchar(64)"
+          },
+          {
+            "name": "value",
+            "type": "varchar(255)"
+          }
+        ],
+        "rows": [
+          {
+            "id": 1,
+            "key": "removed_module",
+            "value": "sys — 日志归档模块，2003-10 从仓库移除"
+          },
+          {
+            "id": 2,
+            "key": "alert",
+            "value": "检测到异常导出：有人尝试导出 2003-10 前的操作日志"
+          },
+          {
+            "id": 3,
+            "key": "owner_note",
+            "value": "日志清理工作由项目组长直接负责"
+          }
+        ]
+      }
+    ]
+  },
+  "emails": [
+    {
+      "id": "mail-lin-to-zhou",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "sent",
+      "from": "林工 <lin_gong@dev-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "林工",
+      "toLabel": "周工",
+      "subject": "这bug太难改了，顺便问下看球",
+      "body": "周工：\n\n这个bug太难改了喵，你说为什么最近项目审核越来越严了呢周工，\n看来上面有些风声啊，项目组长一直让保密，\n听说有人发出去被带走了，要小心点啊。\n不说了，反正不关我们的事。\n\n足总杯后，贝克汉姆和老爵爷发生了些什么，脸上流血出来了，\n我的主队真是惨淡啊。今晚还一起看球吗？\n\n——林工",
+      "time": "2003-02-15 23:12",
+      "condition": null
+    },
+    {
+      "id": "mail-mysterious-incoming",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "神秘发件人 <mysterious_sender@unknown.local>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "神秘发件人",
+      "toLabel": "林工",
+      "subject": "请帮我传递一条信息",
+      "body": "收件人：lin_gong@dev-local.internal\n\n林工你好：\n我知道你手上保留了项目的部分证据。\n现在我无法直接向外传递信息。\n\n看到这条消息的人（也就是正在操作这台电脑的你），\n请点击【回复】，回答一个只有林工身边的人才知道的问题：\n\n「老林最喜欢的侦探，住在哪条街的几号？」\n\n回答正确的话，我会告诉你接下来该去哪里。",
+      "time": "2003-10-21 02:14",
+      "condition": null
+    },
+    {
+      "id": "mail-mysterious-reply",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "神秘发件人 <mysterious_sender@unknown.local>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "神秘发件人",
+      "toLabel": "林工",
+      "subject": "Re: 请帮我传递一条信息",
+      "body": "很好，看来你确实能接触到林工留下的东西。\n去这个地址看看，登录用的账号应该在机器里的某个地方：\nhttp://codehub.internal",
+      "time": "2003-10-21 02:16",
+      "condition": "flag:mailReplySent"
+    },
+    {
+      "id": "mail-zhou-to-lead",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "sent",
+      "from": "周工 <zhouyi@dev-local.internal>",
+      "to": "项目组长 <project-lead@hy-local.internal>",
+      "fromLabel": "周工",
+      "toLabel": "项目组长",
+      "subject": "Re: 老林留下的东西",
+      "body": "已按计划处理，硬盘里的备份我会想办法核对。\n老林那边……不会再有人提起他了。\n最近别联系我，等风声过了再说。",
+      "time": "2003-10-26 14:32",
+      "condition": null
+    },
+    {
+      "id": "mail-zhou-draft",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "draft",
+      "from": "周工 <zhouyi@dev-local.internal>",
+      "to": "老K <k@agency.internal>",
+      "fromLabel": "周工",
+      "toLabel": "老K",
+      "subject": "老林的事，我会查到底",
+      "body": "老林出事了，我没能保住他。\n公司里盯着我的人比预想的多，项目里藏的东西比日志复杂。\n身份暂时不能暴露，我会继续假装配合他们。\n证据需要一份外部备份，我会想办法把入口留给可靠的人。\n—— 周",
+      "time": "2003-10-27 03:12",
+      "condition": null
+    }
+  ],
+  "websites": [
+    {
+      "domain": "http://codehub.internal",
+      "title": "CodeHub 内网代码托管",
+      "accounts": [
+        {
+          "username": "admin",
+          "role": "admin",
+          "puzzleId": "pz-site-admin-login",
+          "displayName": "管理员"
+        },
+        {
+          "username": "zhouyi",
+          "role": "zhou",
+          "puzzleId": "pz-site-zhou-login",
+          "displayName": "周一"
+        }
+      ],
+      "projects": [
+        {
+          "id": "sys-audit",
+          "name": "sys-audit 日志审计组件",
+          "description": "日志归档模块，2003-10 被要求下线",
+          "collaborators": [
+            "周一"
+          ]
+        },
+        {
+          "id": "logviewer",
+          "name": "logviewer 日志查看器",
+          "description": "内部日志检索工具",
+          "collaborators": []
+        },
+        {
+          "id": "web-toolkit",
+          "name": "web-toolkit 内部网页组件库",
+          "description": "老式风格的后台 UI 组件",
+          "collaborators": []
+        }
+      ],
+      "zhouProjects": [
+        {
+          "id": "football-live",
+          "name": "football-live 球迷比分小站",
+          "description": "周一的个人网站项目，最近访问异常",
+          "underAttack": true
+        }
+      ],
+      "capture": {
+        "fileName": "capture.txt",
+        "content": "# capture.txt — tcpdump partial capture — target: football-live (10.0.0.8:80)\n# partial log during SYN flood (66 packets shown)\n10:21:03.161 IP 203.0.113.234.46419 > 10.0.0.8.80: Flags [S], seq 3199625140, win 4096, length 0\n10:21:03.287 IP 192.0.2.185.2531 > 10.0.0.8.80: Flags [S], seq 3206755734, win 4096, length 0\n10:21:03.402 IP 198.51.100.146.12250 > 10.0.0.8.80: Flags [S], seq 3303079625, win 1024, length 0\n10:21:03.444 IP 203.0.113.146.11267 > 10.0.0.8.80: Flags [S], seq 1247217167, win 2048, length 0\n10:21:03.534 IP 203.0.113.119.46193 > 10.0.0.8.80: Flags [S], seq 3792787190, win 1024, length 0\n10:21:03.616 IP 203.0.113.6.16844 > 10.0.0.8.80: Flags [S], seq 3615505154, win 4096, length 0\n10:21:03.736 IP 192.0.2.57.9529 > 10.0.0.8.80: Flags [S], seq 1631193978, win 2048, length 0\n10:21:03.793 IP 198.51.100.243.4872 > 10.0.0.8.80: Flags [S], seq 3853618585, win 1024, length 0\n10:21:03.921 IP 192.0.2.210.48384 > 10.0.0.8.80: Flags [S], seq 3752570474, win 4096, length 0\n10:21:03.988 IP 192.0.2.120.22459 > 10.0.0.8.80: Flags [S], seq 2726945413, win 2048, length 0\n10:21:04.078 IP 198.51.100.21.38983 > 10.0.0.8.80: Flags [S], seq 1876079165, win 1024, length 0\n10:21:04.190 IP 198.51.100.67.6908 > 10.0.0.8.80: Flags [S], seq 2659123266, win 4096, length 0\n10:21:04.239 IP 192.0.2.207.35049 > 10.0.0.8.80: Flags [S], seq 8119517, win 2048, length 0\n10:21:04.277 IP 192.0.2.62.5862 > 10.0.0.8.80: Flags [S], seq 2894001325, win 1024, length 0\n10:21:04.393 IP 192.0.2.6.28922 > 10.0.0.8.80: Flags [S], seq 1050370829, win 4096, length 0\n10:21:04.512 IP 192.0.2.75.6126 > 10.0.0.8.80: Flags [S], seq 1066527371, win 1024, length 0\n10:21:04.641 IP 192.0.2.160.52484 > 10.0.0.8.80: Flags [S], seq 1739022914, win 4096, length 0\n10:21:04.746 IP 192.0.2.152.8901 > 10.0.0.8.80: Flags [S], seq 493884649, win 4096, length 0\n10:21:04.793 IP 198.51.100.64.4247 > 10.0.0.8.80: Flags [S], seq 242128786, win 1024, length 0\n10:21:04.851 IP 192.0.2.132.47681 > 10.0.0.8.80: Flags [S], seq 544084624, win 1024, length 0\n10:21:04.937 IP 192.0.2.185.61222 > 10.0.0.8.80: Flags [S], seq 3422551672, win 4096, length 0\n10:21:04.986 IP 192.0.2.50.27216 > 10.0.0.8.80: Flags [S], seq 105592261, win 2048, length 0\n10:21:05.115 IP 203.0.113.58.33051 > 10.0.0.8.80: Flags [S], seq 2320590580, win 4096, length 0\n10:21:05.188 IP 192.0.2.113.2893 > 10.0.0.8.80: Flags [S], seq 1435837798, win 2048, length 0\n10:21:05.258 IP 198.51.100.91.5763 > 10.0.0.8.80: Flags [S], seq 1101667043, win 4096, length 0\n10:21:05.343 IP 203.0.113.106.13447 > 10.0.0.8.80: Flags [S], seq 753558523, win 2048, length 0\n10:21:05.450 IP 203.0.113.80.22088 > 10.0.0.8.80: Flags [S], seq 3703723206, win 4096, length 0\n10:21:05.544 IP 198.51.100.19.18683 > 10.0.0.8.80: Flags [S], seq 486529755, win 4096, length 0\n10:21:05.581 IP 198.51.100.46.28585 > 10.0.0.8.80: Flags [S], seq 750068945, win 4096, length 0\n10:21:05.653 IP 192.0.2.137.62482 > 10.0.0.8.80: Flags [S], seq 1759782521, win 2048, length 0\n10:21:05.776 IP 198.51.100.27.45257 > 10.0.0.8.80: Flags [S], seq 1711285649, win 1024, length 0\n10:21:05.876 IP 192.0.2.174.46044 > 10.0.0.8.80: Flags [S], seq 2225111866, win 1024, length 0\n10:21:05.972 IP 192.0.2.92.11963 > 10.0.0.8.80: Flags [S], seq 2521224781, win 4096, length 0\n10:21:06.074 IP 203.0.113.14.44875 > 10.0.0.8.80: Flags [S], seq 1828431545, win 4096, length 0\n10:21:06.111 IP 192.0.2.118.13263 > 10.0.0.8.80: Flags [S], seq 2601370820, win 2048, length 0\n10:21:06.181 IP 203.0.113.24.47353 > 10.0.0.8.80: Flags [S], seq 2548349101, win 4096, length 0\n10:21:06.257 IP 198.51.100.137.38656 > 10.0.0.8.80: Flags [S], seq 3285925349, win 2048, length 0\n10:21:06.300 IP 198.51.100.115.3403 > 10.0.0.8.80: Flags [S], seq 594669270, win 4096, length 0\n10:21:06.409 IP 198.51.100.105.12713 > 10.0.0.8.80: Flags [S], seq 2876732356, win 2048, length 0\n10:21:06.510 IP 192.0.2.166.63099 > 10.0.0.8.80: Flags [S], seq 3539415821, win 1024, length 0\n10:21:06.599 IP 198.51.100.142.61062 > 10.0.0.8.80: Flags [S], seq 1389398794, win 1024, length 0\n10:21:06.712 IP 198.51.100.46.5726 > 10.0.0.8.80: Flags [S], seq 1768637889, win 4096, length 0\n10:21:06.833 IP 192.0.2.66.43095 > 10.0.0.8.80: Flags [S], seq 3941166725, win 1024, length 0\n10:21:06.871 IP 198.51.100.252.17892 > 10.0.0.8.80: Flags [S], seq 688988761, win 4096, length 0\n10:21:07.114 IP 192.168.1.23.51230 > 10.0.0.8.80: Flags [S], seq 1420, win 64240, length 0\n10:21:07.115 IP 10.0.0.8.80 > 192.168.1.23.51230: Flags [S.], seq 2003, ack 1421, win 65535, length 0\n10:21:07.116 IP 192.168.1.23.51230 > 10.0.0.8.80: Flags [.], ack 2004, win 64240, length 0\n10:21:07.117 IP 10.0.0.8.80 > 192.168.1.23.51230: Flags [P.], seq 2004:2051, ack 1, win 65535, length 47\n        0x0000: 6d61 696c 3a7a 686f 7579 6940 6465 762d\n        0x0010: 6c6f 6361 6c2e 696e 7465 726e 616c 0d0a\n        0x0020: 7061 7373 3a6d 6174 6368 6461 7939 39\n10:21:07.281 IP 203.0.113.46.34287 > 10.0.0.8.80: Flags [S], seq 3230569896, win 2048, length 0\n10:21:07.392 IP 198.51.100.6.24309 > 10.0.0.8.80: Flags [S], seq 1011990633, win 1024, length 0\n10:21:07.488 IP 192.0.2.199.50017 > 10.0.0.8.80: Flags [S], seq 1757978839, win 4096, length 0\n10:21:07.606 IP 203.0.113.191.22474 > 10.0.0.8.80: Flags [S], seq 3759564367, win 1024, length 0\n10:21:07.708 IP 198.51.100.180.36088 > 10.0.0.8.80: Flags [S], seq 34596640, win 1024, length 0\n10:21:07.753 IP 192.0.2.216.18827 > 10.0.0.8.80: Flags [S], seq 3483089170, win 4096, length 0\n10:21:07.796 IP 203.0.113.246.24025 > 10.0.0.8.80: Flags [S], seq 926479079, win 1024, length 0\n10:21:07.897 IP 198.51.100.141.42629 > 10.0.0.8.80: Flags [S], seq 1048598101, win 1024, length 0\n10:21:07.975 IP 198.51.100.71.1704 > 10.0.0.8.80: Flags [S], seq 854480689, win 1024, length 0\n10:21:08.074 IP 203.0.113.150.57407 > 10.0.0.8.80: Flags [S], seq 500421359, win 2048, length 0\n10:21:08.174 IP 198.51.100.36.45632 > 10.0.0.8.80: Flags [S], seq 151955024, win 1024, length 0\n10:21:08.294 IP 198.51.100.68.2617 > 10.0.0.8.80: Flags [S], seq 998369461, win 2048, length 0\n10:21:08.373 IP 198.51.100.175.30290 > 10.0.0.8.80: Flags [S], seq 3080148241, win 2048, length 0\n10:21:08.484 IP 203.0.113.31.42336 > 10.0.0.8.80: Flags [S], seq 2854538142, win 4096, length 0\n10:21:08.582 IP 192.0.2.32.29220 > 10.0.0.8.80: Flags [S], seq 2454876680, win 2048, length 0\n10:21:08.684 IP 203.0.113.102.35521 > 10.0.0.8.80: Flags [S], seq 2431241442, win 2048, length 0\n10:21:08.771 IP 203.0.113.135.35135 > 10.0.0.8.80: Flags [S], seq 2334885394, win 1024, length 0\n10:21:08.882 IP 203.0.113.43.18751 > 10.0.0.8.80: Flags [S], seq 1056830795, win 4096, length 0"
+      },
+      "zhouEmailInfo": {
+        "email": "zhouyi@dev-local.internal"
+      }
+    }
+  ],
+  "hints": [
+    {
+      "id": "hint-owner-password",
+      "title": "林工的主账户密码",
+      "steps": [
+        "开机画面与访客桌面的照片各藏着一半。",
+        "机器编号里的数字是生日；照片描述里是“第一行代码”。",
+        "把 0713 与 hello-world 按规则拼起来（连字符或空格都接受）。"
+      ]
+    },
+    {
+      "id": "hint-encrypted-memo",
+      "title": "加密备忘录",
+      "steps": [
+        "密码就在周工那封聊看球的邮件里。",
+        "想想那场比赛的日期。",
+        "2003 年 2 月 15 日 → 月日四位数字。"
+      ]
+    },
+    {
+      "id": "hint-mysql-login",
+      "title": "本机 MySQL",
+      "steps": [
+        "账号用权限最高的那个。",
+        "密码提示在 owner 桌面的一张图片里。",
+        "用户名 root；密码看 mysql_hint.png。"
+      ]
+    },
+    {
+      "id": "hint-mail-login",
+      "title": "林工的邮箱",
+      "steps": [
+        "笔记给了密码规则，三个片段藏在别处。",
+        "模块代号看 todo，年份看日记，lin 看账号；也可以试试中奖弹窗的 T9 兑换码。",
+        "sys + 2003 + lin。"
+      ]
+    },
+    {
+      "id": "hint-mail-send",
+      "title": "神秘发件人的问题",
+      "steps": [
+        "问的是“侦探住在哪条街几号”。",
+        "最著名的侦探是夏洛克·福尔摩斯。",
+        "贝克街 + 门牌号（英文大小写不敏感）。"
+      ]
+    },
+    {
+      "id": "hint-site-login",
+      "title": "CodeHub 登录",
+      "steps": [
+        "账号都在 MySQL 的 site_users 表里。",
+        "`SELECT * FROM site_users;` 看角色为 admin 或 zhouyi 的行。",
+        "用户名与密码都在那一行里。"
+      ]
+    },
+    {
+      "id": "hint-capture",
+      "title": "capture.txt",
+      "steps": [
+        "噪声里只有一组完成了三次握手。",
+        "找 `Flags [S]` → `[S.]` → `[.]` 的同一连接，再看它后面的 `[P.]` 包。",
+        "把十六进制负载转成 ASCII。"
+      ]
+    },
+    {
+      "id": "hint-zhou-mail",
+      "title": "周工的邮箱",
+      "steps": [
+        "密码藏在 capture.txt 的负载里。",
+        "读 `[P.]` 包的 ASCII 内容。",
+        "注意 `pass:` 后面的字符串。"
+      ]
+    }
+  ],
+  "triggers": []
+}

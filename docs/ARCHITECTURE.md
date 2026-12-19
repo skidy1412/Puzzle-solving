@@ -1,0 +1,465 @@
+# 架构与接口契约（ARCHITECTURE）
+
+- 版本: v1.0（M1 契约，冻结）
+- 负责人: 总工程师
+- 配套文档: `docs/CONSTRAINTS.md`（约束）、`docs/REQUIREMENTS.md`（需求）
+
+> 本文件是前端与后端并行开发的唯一契约依据。任何字段/路径变更须由总工程师更新本文件并通知前后端，执行角色不得擅自修改。
+
+---
+
+## 1. 目录结构
+
+```
+解谜游戏/
+├─ docs/                        # 需求、约束、架构文档（总工程师维护）
+├─ content/                     # 谜题内容（含答案，仅后端读取；前端不得直接引用）
+│  └─ chapters/
+│     └─ chapter-01/
+│        ├─ chapter.json        # 章节内容（schema 见第 4 节）
+│        └─ assets/             # 图片/音频等素材，经后端 /content-assets/ 暴露
+├─ client/                      # 前端（Vite + React + TS + Zustand）
+│  ├─ src/
+│  │  ├─ main.tsx / App.tsx     # 入口与顶层状态机
+│  │  ├─ api/                   # 后端 API 封装（client.ts、types.ts）
+│  │  ├─ state/                 # 游戏状态（Zustand store、存档同步）
+│  │  ├─ system/                # BootScreen、LoginScreen、用户切换
+│  │  ├─ desktop/               # Desktop、Taskbar、StartMenu、WindowManager、Icon
+│  │  ├─ apps/                  # FileExplorer、TextViewer、ImageViewer、（后续邮件等）
+│  │  ├─ components/            # 通用复古 UI（RetroWindow、RetroButton、Icon 等）
+│  │  ├─ config/               # 前端配置（含 programmerMenu.ts 程序员菜单扩展点、audio.ts 音频配置）
+│  │  ├─ styles/                # 全局 CSS、CSS 变量、复古主题
+│  │  └─ assets/                # 前端内置素材（头像、壁纸、图标）
+│  ├─ public/
+│  │  └─ audio/
+│  │     └─ bgm.mp3            # 背景音乐槽位（当前可不存在，用户后续提供；Vite 原样复制到根路径 /audio/bgm.mp3）
+│  ├─ index.html
+│  └─ vite.config.ts            # /api 与 /content-assets 代理到 :3001
+├─ server/                      # 后端（Express + TS + node:sqlite）
+│  ├─ src/
+│  │  ├─ index.ts               # 入口：中间件、路由挂载、静态托管 client/dist
+│  │  ├─ routes/                # health、players、chapters
+│  │  ├─ services/              # contentService（加载+脱敏）、validateService（校验器）、playerService
+│  │  ├─ db/                    # SQLite 初始化与访问
+│  │  └─ types.ts               # 内容/校验器/状态类型
+│  ├─ data/                     # 运行时生成 game.db（.gitignore）
+│  └─ tsconfig.json
+├─ package.json                 # npm workspaces + 根脚本
+├─ .gitignore
+└─ README.md
+```
+
+**归属**：`client/` 只允许前端工程师改；`server/` 与 `content/` 只允许后端工程师改；`docs/`、根 `package.json`、`.gitignore`、`README.md` 由总工程师拆分任务时指定归属，未指定则报告总工程师。建议：根 `package.json` + `.gitignore` 由后端工程师随 M1-B1 初始化（前端依赖写入 `client/package.json`，后端写入 `server/package.json`）。
+
+---
+
+## 2. 运行与脚本
+
+- 根脚本（`package.json`）：`dev`（并行启动 server + client）、`build`（先 client 后 server）、`typecheck`、`test`、`start`（运行编译后的 server）。
+- 端口：后端 `3001`；前端 dev `5173`，Vite 代理 `/api` 和 `/content-assets` → `http://localhost:3001`。
+- 后端内容目录解析顺序：环境变量 `CONTENT_DIR` → `./content` → `../content`（相对 `process.cwd()`），启动时打印解析结果；找不到则启动报错。
+- 生产模式：后端若发现 `../client/dist`（相对 `server/` 目录）存在，则静态托管该目录，非 `/api`、非 `/content-assets` 的 GET 请求回退到 `index.html`（SPA fallback）。
+- 数据库：`server/data/game.db`，启动时自动创建目录与表。
+
+---
+
+## 3. API 契约（前缀 `/api`）
+
+通用规则：
+- 请求/响应均为 `application/json`（除静态资源）。
+- 错误响应：HTTP 4xx/5xx + `{ "error": { "code": "ERROR_CODE", "message": "人类可读说明（中文）" } }`。
+- 鉴权：Bearer Token，请求头 `Authorization: Bearer <token>`。
+- 金额/时间：时间为 ISO 8601 字符串（UTC）。
+
+### 3.1 `GET /api/health`
+响应 `200`: `{ "status": "ok" }`
+
+### 3.2 `POST /api/players`
+创建匿名玩家。
+- 请求体：无（或 `{}`）
+- 响应 `201`:
+```json
+{ "playerId": "uuid-v4 字符串", "token": "随机不可猜测字符串（≥32 位十六进制）" }
+```
+- 服务端保存 `playerId` 与 `token`（建议存 token 的哈希或原文，均可；M1 不要求加密）。
+
+### 3.3 `GET /api/players/:playerId/state`
+读取玩家进度存档。需 `Authorization: Bearer <token>`。
+- 响应 `200`:
+```json
+{ "state": { /* 见第 5 节 state schema，未存档过时为 null */ }, "updatedAt": "2026-12-19T12:00:00.000Z" }
+```
+- 错误：`401 UNAUTHORIZED`（缺少/错误 token）、`404 PLAYER_NOT_FOUND`。
+
+### 3.4 `PUT /api/players/:playerId/state`
+保存玩家进度存档。需 `Authorization: Bearer <token>`。
+- 请求体：
+```json
+{ "state": { /* JSON 对象，≤ 256KB */ } }
+```
+- 规则：`state` 必须是 JSON 对象（非数组/null）；序列化后字节数 ≤ 256KB，否则 `400 INVALID_STATE`。整体覆盖写入。
+- 响应 `200`: `{ "updatedAt": "ISO 时间" }`
+- 错误：`400 INVALID_STATE` / `401 UNAUTHORIZED` / `404 PLAYER_NOT_FOUND`。
+
+### 3.5 `GET /api/chapters`
+章节列表（公开信息）。
+- 响应 `200`:
+```json
+{ "chapters": [ { "id": "chapter-01", "title": "第一章：……", "description": "……", "order": 1 } ] }
+```
+按 `order` 升序。发现 `content/chapters/*/chapter.json` 加载；内容非法时启动/请求记录错误并跳过该章节（返回 500 前先保证合法章节可用；建议启动时校验并打印警告）。
+
+### 3.6 `GET /api/chapters/:chapterId/content`
+下发**脱敏后的**章节内容（见第 4 节 schema）。**必须移除所有 `puzzles[].answer` 字段**，不得包含任何其他答案/校验规则信息。
+- 响应 `200`: 章节内容对象（脱敏后）。
+- 错误：`404 CHAPTER_NOT_FOUND`。
+
+### 3.7 `POST /api/chapters/:chapterId/validate`
+校验谜题答案。
+- 请求体：`{ "puzzleId": "pz-owner-password", "input": "玩家输入" }`
+- 响应 `200`: `{ "success": true | false }`
+- 错误：`400 INVALID_REQUEST`（puzzleId 缺失/非字符串、input 缺失/非字符串；input 允许空字符串但按错误处理）、`404 CHAPTER_NOT_FOUND`、`404 PUZZLE_NOT_FOUND`。
+- 校验规则（在服务端执行）：
+  - 对 input 与答案值先做 `trim()`（去除首尾空白）。
+  - `exact`：`{ "type": "exact", "value": "..." }` — 区分大小写精确比较。
+  - `ci-exact`：`{ "type": "ci-exact", "value": "..." }` — 转小写后比较。
+  - `oneOf`：`{ "type": "oneOf", "values": ["a","b"], "ignoreCase": true }` — 命中任一值即成功；`ignoreCase` 默认 `true`。
+  - `regex`：`{ "type": "regex", "pattern": "...", "flags": "i" }` — `new RegExp(pattern, flags).test(input)`。
+- 服务端不得在响应或日志中回显答案。
+
+### 3.8 静态素材 `GET /content-assets/:chapterId/*`
+由后端静态托管 `content/chapters/<chapterId>/assets/` 目录（`express.static`）。URL 示例：`/content-assets/chapter-01/photo-1.png`。不存在的路径返回 404（不返回 SPA index.html）。
+
+---
+
+## 4. 章节内容 schema（`chapter.json`）
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "id": "chapter-01",              // 必须与目录名一致
+  "title": "第一章：尘封的电脑",
+  "description": "章节简介",
+  "order": 1,
+
+  "boot": {
+    "lines": [
+      { "text": "BIOS v4.51 ...", "delayMs": 400 },
+      { "text": "Memory Test: 65536K OK", "delayMs": 300 }
+    ]
+    // 前端按顺序显示，delayMs 为显示该行前的等待（缺省 300）；
+    // 玩家点击/按键可跳过剩余动画直接进入登录界面
+  },
+
+  "accounts": [
+    {
+      "id": "guest",
+      "displayName": "访客",
+      "avatar": "guest",            // 前端内置头像 key（见 4.3）
+      "isGuest": true,              // 免密账户
+      "loginPuzzleId": null,        // 访客必须为 null
+      "desktop": {
+        "wallpaper": "classic-blue",// 前端内置壁纸 key（见 4.3）或 "/content-assets/..." 完整 URL
+        "icons": ["note-1.txt"]     // 桌面图标顺序，元素为文件 id（必须属于该账户且 parentId 为 null）
+      }
+    },
+    {
+      "id": "owner",
+      "displayName": "Owner",
+      "avatar": "owner",
+      "isGuest": false,
+      "loginPuzzleId": "pz-owner-password",  // 非访客必须有，指向 puzzles[].id
+      "desktop": { "wallpaper": "classic-teal", "icons": ["readme.txt", "photos", "wallpaper-src.png"] }
+    }
+  ],
+
+  "files": [
+    {
+      "id": "note-1.txt",           // 章节内唯一字符串
+      "accountId": "guest",         // 所属系统账户
+      "parentId": null,             // null = 桌面（根）；否则为同账户文件夹的 id
+      "type": "text",               // "folder" | "text" | "image"
+      "name": "便签.txt",            // 显示名（含扩展名）
+      "content": "文字内容……",       // type=text 必填
+      "src": null,                  // type=image 必填，URL 形如 "/content-assets/chapter-01/x.png"
+      "meta": {                     // 全部可选，用于属性显示
+        "modifiedAt": "2002-03-14 09:21",
+        "size": 128,
+        "description": "属性备注"
+      },
+      "hidden": false,              // 预留，M1 不使用
+      "lock": {                     // 可选：受密码保护的文本文件（M1：加密备忘录）
+        "puzzleId": "pz-encrypted-memo",   // 打开时先弹密码框，POST /validate 通过后才显示 content
+        "prompt": "请输入密码",
+        "hint": "又和周工看比赛了啊"
+      }
+    },
+    {
+      "id": "photos",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "folder",
+      "name": "照片",
+      "meta": {}
+    },
+    {
+      "id": "photo-1.png",
+      "accountId": "owner",
+      "parentId": "photos",
+      "type": "image",
+      "name": "旧照片.png",
+      "src": "/content-assets/chapter-01/photo-1.png",
+      "meta": { "description": "背面写着字" }
+    }
+  ],
+
+  "puzzles": [
+    {
+      "id": "pz-owner-password",
+      "title": "主账户登录密码",     // 可选，用于调试展示
+      "answer": { "type": "ci-exact", "value": "答案" }  // 仅服务端：脱敏时整个 answer 字段被移除
+    }
+  ],
+
+  "database": {     // M1：终端 MySQL 模拟的只读数据（随脱敏内容原样下发，不含答案校验规则）
+    "name": "project_db",
+    "databases": ["information_schema", "mysql", "project_db"],
+    "tables": [
+      {
+        "name": "site_users",
+        "columns": [
+          { "name": "id", "type": "int" },
+          { "name": "role", "type": "varchar(16)" },
+          { "name": "username", "type": "varchar(64)" },
+          { "name": "password", "type": "varchar(64)" },
+          { "name": "note", "type": "varchar(255)" }
+        ],
+        "rows": [
+          { "id": 1, "role": "admin", "username": "admin", "password": "hy_admin", "note": "网站管理员账号" },
+          { "id": 2, "role": "zhouyi", "username": "zhouyi", "password": "oldtrafford", "note": "周一（周工）的账号" },
+          { "id": 3, "role": "user", "username": "guest01", "password": "guest01", "note": "普通用户账号" }
+        ]
+      },
+      {
+        "name": "system_notes",
+        "columns": [
+          { "name": "id", "type": "int" },
+          { "name": "key", "type": "varchar(64)" },
+          { "name": "value", "type": "varchar(255)" }
+        ],
+        "rows": [
+          { "id": 1, "key": "removed_module", "value": "sys — 日志归档模块，2003-10 从仓库移除" },
+          { "id": 2, "key": "alert", "value": "检测到异常导出：有人尝试导出 2003-10 前的操作日志" },
+          { "id": 3, "key": "owner_note", "value": "日志清理工作由项目组长直接负责" }
+        ]
+      }
+    ]
+  },
+
+  "emails": [       // M1 启用：虚拟邮件客户端数据（按 mailbox 分区；不下发任何校验答案）
+    {
+      "id": "mail-lin-to-zhou",
+      "mailbox": "lin_gong@dev-local.internal",   // 所属邮箱账户
+      "folder": "sent",                            // "inbox" | "sent" | "draft"（草稿箱）
+      "from": "林工 <lin_gong@dev-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "林工", "toLabel": "周工",       // 界面显示名（可选）
+      "subject": "这bug太难改了，顺便问下看球",
+      "body": "……（正文见第一章解谜设计.md 7.3）",
+      "time": "2003-02-15 23:12",
+      "condition": null                            // 可选：显示条件（如 "flag:mailReplySent"），M1 可先全部显示
+    }
+  ],
+
+  "websites": [     // M1 启用：模拟浏览器可访问的代码网站数据
+    {
+      "domain": "http://codehub.internal",
+      "title": "CodeHub 内网代码托管",
+      "accounts": [                                 // 前端按用户名匹配后调用对应 puzzle 校验
+        { "username": "admin", "role": "admin", "puzzleId": "pz-site-admin-login", "displayName": "管理员" },
+        { "username": "zhouyi", "role": "zhou", "puzzleId": "pz-site-zhou-login", "displayName": "周一" }
+      ],
+      "projects": [                                 // 管理员登录后可见：老林 3 个主要项目
+        { "id": "sys-audit", "name": "sys-audit 日志审计组件", "description": "日志归档模块，2003-10 被要求下线", "collaborators": ["周一"] },
+        { "id": "logviewer", "name": "logviewer 日志查看器", "description": "内部日志检索工具", "collaborators": [] },
+        { "id": "web-toolkit", "name": "web-toolkit 内部网页组件库", "description": "老式风格的后台 UI 组件", "collaborators": [] }
+      ],
+      "zhouProjects": [                             // 周一账号登录后可见：个人项目，含一个被 DDoS 攻击的网站项目
+        { "id": "football-live", "name": "football-live 球迷比分小站", "underAttack": true }
+      ],
+      "capture": {                                  // 抓包结果文件（flag:packetCaptured 时出现在当前系统账户桌面）
+        "fileName": "capture.txt",
+        "content": "<模拟 tcpdump 抓包日志：大量 SYN 噪声 + 唯一完整三次握手 + [P.] 负载含 mail:zhouyi@dev-local.internal / pass:matchday99，完整文本见待定内容草案.md 第3节>"
+      },
+      "zhouEmailInfo": {                            // 仅元信息；密码不得出现在任何下发内容中，只能靠解码 capture.txt 的十六进制负载获得
+        "email": "zhouyi@dev-local.internal"
+      }
+    }
+  ],
+
+  "hints": [        // M1：渐进式提示（随脱敏内容下发；steps 不直接写答案明文）
+    {
+      "id": "hint-owner-password",
+      "title": "林工的主账户密码",
+      "steps": ["第一步思路", "第二步线索", "第三步方向"]
+    }
+  ],
+
+  "triggers": []    // 预留（M3）
+}
+```
+
+### 4.1 脱敏规则（`GET .../content` 返回内容）
+- 深拷贝章节对象，删除每个 `puzzles[i].answer` 字段（保留 `id`、`title`）。
+- 响应中不得出现 "answer" 键、校验规则字段；不得额外下发内部文件路径。
+- 其他字段原样返回。
+
+### 4.2 内容校验建议（后端加载时）
+- `id` 与目录名一致；`accounts` 至少 1 个；非访客账户的 `loginPuzzleId` 必须存在；`desktop.icons` 与文件 `parentId`/`accountId` 引用有效；`type=image` 的 `src` 非空；`puzzles[].id` 唯一且 `answer.type` 合法。非法内容打印明确错误日志并拒绝提供该章节。
+
+### 4.3 前端内置 key（M1 最少提供，具体视觉由前端设计但 key 必须支持）
+- 头像 `avatar`：`guest`、`owner`、`admin`（前端至少支持这三个 key，配像素风头像；未知 key 回退 `guest` 样式）。
+- 壁纸 `wallpaper`：`classic-blue`、`classic-teal`、`classic-gray`（至少三个 CSS/SVG 壁纸；`/` 或 `http` 开头则按 URL 渲染）。
+
+### 4.4 M1 示例内容
+后端工程师在 `content/chapters/chapter-01/` 提供一份可玩的示例内容，包含：开机线索 → 访客桌面（含至少 1 个文本文件线索、1 个图片文件线索）→ 主账户密码（可由线索直接推出）→ 登录后主账户桌面（含至少 1 个文件夹、1 个文本、1 张图片）。示例素材需原创（可用 SVG/程序生成 PNG）。
+
+---
+
+## 5. 玩家进度 state schema
+
+后端对 `state` 只做 JSON 对象与大小校验，不解析业务字段；业务结构由前端维护，但须遵守以下版本化结构（便于后续扩展）：
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "currentChapterId": "chapter-01",
+  "settings": {
+    "volume": 0.8,                  // 0~1，背景音乐音量（默认 0.5）
+    "muted": false                  // 是否静音（默认 false）
+  },
+  "chapters": {
+    "chapter-01": {
+      "unlockedAccounts": ["guest"],  // 已解锁的系统账户 id（访客账户初始即解锁）
+      "solvedPuzzles": [],            // 已通过校验的 puzzleId 列表
+      "currentAccountId": null,       // 当前登录的系统账户 id，未登录为 null
+      "readEmails": [],               // 预留
+      "flags": {},                    // 各玩法 flag 与 hintLevels 提示进度
+      "notes": ""                     // M1 启用：玩家记事本内容
+    }
+  }
+}
+```
+
+### 5.1 前端进度规则
+- 首次进入（无 `playerId`/`token` 或本地无记录）：`POST /api/players` 获取并存入 `localStorage`（key 建议 `puzzle-computer:player`）；随后 `GET .../state`；若 `state` 为 `null` 则初始化 state（当前章节取章节列表第一个，`unlockedAccounts` = 该章所有 `isGuest` 账户，`currentAccountId = null`）并保存。
+- 登录校验：输入 `loginPuzzleId` 对应的密码 → `POST .../validate` → `success=true` 时把账户加入 `unlockedAccounts`（`solvedPuzzles` 加入对应 puzzleId），并触发一次 `PUT .../state`。不再重复校验已解锁账户的密码（直接进入）。
+- 登录失败：登录界面显示明确但不泄露答案的错误反馈（如“密码错误”+ 抖动动画），不写入解锁状态。
+- 自动存档：状态变更后防抖（约 500ms）或关键节点立即 `PUT .../state`；保存失败给出非阻塞提示（如“进度保存失败”），不崩溃。
+- 重置进度：设置/开始菜单中“重置进度”，二次确认后把 state 重置为初始态并 `PUT .../state` 覆盖。
+- 刷新恢复：刷新后按 state 恢复：若 `currentAccountId` 存在则直接进入对应桌面？**M1 约定**：刷新后先显示开机画面/登录界面？——**契约规定**：若 `state.chapters[currentChapterId].currentAccountId` 非空且该账户仍在 `unlockedAccounts` 中，则跳过开机与登录直接恢复到该账户桌面；否则走开机 → 登录界面。注销/切换用户后 `currentAccountId` 置 `null` 并保存，回到登录界面。
+
+---
+
+## 6. M1 前端页面/交互约定
+
+- 顶层状态机：`boot`（开机画面）→ `login`（账户选择 + 密码输入，含免密访客直接进入）→ `desktop`（桌面）；注销/切换用户回 `login`。
+- 桌面：壁纸；桌面图标（来自账户 `desktop.icons`，双击打开；文件夹打开文件管理器，文本打开文本查看器，图片打开图片查看器）；底部任务栏（开始菜单按钮显示应用列表/重置进度/注销/切换用户；运行窗口按钮；时钟）。
+- 窗口管理器：拖动（标题栏）、最小化、最大化/还原、关闭、点击聚焦置顶；多窗口可同时存在。
+- 文件管理器：展示当前账户文件（`parentId === null` 为根“桌面”）；可进入文件夹、返回上级、打开文件；显示名称/大小/修改时间列可选；不显示其他账户文件与其他章节文件。
+- 文本查看器：等宽/复古字体、可滚动；显示文件名。
+- 图片查看器：等比适配显示、可缩放/旋转（基础即可）；显示文件名与 `meta.description`（若有）。
+- 登录界面：账户列表（头像 + 显示名）；已解锁账户点击直接进入；未解锁账户点击后输入密码（密码框 `type=password`）；访客账户（`isGuest`）无密码直接进入。
+- 复古视觉：窗口/按钮/输入框像素立体边框、任务栏、系统字体、像素头像与图标；具体 CSS 由前端设计，需风格统一。
+- 错误处理：API 不可用时给出可见错误提示（如登录界面提示“无法连接服务器”），并提供重试；不白屏。
+- 响应式：≥1024px 宽桌面浏览器完整可用；更大屏桌面区居中或拉伸适配；不做移动端。
+
+### 6.1 源码线索槽位（PZ-12，M1 必须预留）
+
+- **用途**：给“需要查看源代码才能发现”的谜题线索/答案预留固定位置；M1 占位内容为 `hello world`，后续谜题与最终内容由用户确定（用户明确要求先留空）。
+- **权威槽位 1（页面源代码可见，构建后必须保留）**：`client/index.html` 最前面，`<!DOCTYPE html>` 之后、`<html>` 之前，使用 HTML 注释，格式固定：
+  ```html
+  <!DOCTYPE html>
+  <!-- ============================================================
+       [SOURCE_CLUE_SLOT:chapter-01] 源码线索占位（不显示在界面上，供查看源代码发现）
+       hello world
+       ============================================================ -->
+  <html lang="zh-CN">
+  ```
+  - 该注释必须保留在 Vite 开发服务与 `npm run build` 产物 `client/dist/index.html` 中（前端不得配置移除 HTML 注释的插件；构建后需人工验证 `dist/index.html` 开头仍包含该注释）。
+- **槽位 2（源码文件最前面）**：`client/src/main.tsx` 第 1 行放置内容一致的注释占位（`// [SOURCE_CLUE_SLOT:chapter-01] 源码线索占位：hello world`），便于查看源码；构建压缩可能移除该注释，可接受，页面源代码以槽位 1 为准。
+- **禁止**：不得在界面上渲染该内容（不得放入 DOM 文本、`display:none` 元素、title、meta、console.log 输出等）；不得用 JS 读取注释再展示/提交；不得把该槽位内容与真实校验逻辑硬编码绑定——校验仍由后端 `puzzles[].answer` 完成（后续用户确定谜题时，由后端在 `content/` 中把对应答案配置为 `hello world` 或替代值）。
+- 两处槽位的标记与内容以后由用户/总工程师按同一格式替换。
+
+### 6.2 程序员菜单（DEV-05，M1 预留空位）
+
+- **用途**：给程序员玩家的菜单入口预留位置，具体菜单项与功能由用户后续确定。
+- **UI 占位**：开始菜单中预留一个“程序员工具”分组/子菜单；M1 在其中展示一个占位项（如“（待定）”，禁用态或点击后显示“待实现”提示均可，不得报错），不要求实现任何实际功能。
+- **扩展点**：新增 `client/src/config/programmerMenu.ts`，导出类型化的菜单项数组，例如：
+  ```ts
+  export interface ProgrammerMenuItem {
+    id: string;
+    label: string;
+    enabled: boolean;
+    action?: () => void; // 或字符串 action id，由菜单组件分发
+  }
+  export const programmerMenuItems: ProgrammerMenuItem[] = [
+    { id: "placeholder", label: "（待定）", enabled: false },
+  ];
+  ```
+  开始菜单从该配置渲染“程序员工具”分组；后续新增程序员菜单项只需在此配置或改为读取下发数据。
+- 仓库根/`client/` 可预留空目录或空配置，但 M1 不得实现未经用户确认的程序员功能（如跳关/查看答案/调试面板）。
+
+### 6.3 背景音乐（SET-01，M1 实现播放与开关，素材后补）
+
+- **音频槽位**：`client/public/audio/bgm.mp3`（Vite 原样复制，运行时 URL 为 `/audio/bgm.mp3`；开发与 `npm run build` 后均有效）。M1 仓库中可没有该文件（用户后续提供）；不得用报错/弹窗/阻断界面来响应文件缺失。
+- **配置**：`client/src/config/audio.ts`，例如 `export const bgmConfig = { src: "/audio/bgm.mp3", loop: true, defaultVolume: 0.5 };`。后续换曲/扩展多曲时只改这里的配置与素材文件。
+- **文件缺失时避免 404 的机制**：`client/vite.config.ts` 在 dev/build 时检测 `client/public/audio/bgm.mp3` 是否存在，并通过 `define` 注入布尔常量（如 `__BGM_AVAILABLE__`）；为 `false` 时前端不创建/不请求音频元素（控制台无 404），但仍完整渲染音量图标与面板并保存设置。用户后续放入 `bgm.mp3` 并重启 dev / 重新 build 后自动开始生效，无需改代码。
+- **播放行为**：
+  - 单例 `HTMLAudioElement`，`loop = true`；覆盖解谜全流程（开机画面、登录界面、桌面），切换界面/账户/章节不重启音频（除非曲目配置变化）。
+  - 遵守浏览器自动播放限制：首次用户交互（`pointerdown` 或 `keydown`，任选其一即可，只绑一次）后尝试 `play()`；`play()` 被拒绝或音频加载失败（404/解码错误）时静默处理并标记不可用，不重试骚扰、不 console.error、不影响任何功能。
+  - 音量来自 `state.settings.volume`（0~1，默认 0.5）；`state.settings.muted`（默认 false）为 true 时实时静音（`audio.muted = true` 或音量置 0，恢复时还原）；修改设置时同步更新音频并防抖保存状态。
+  - 页面不可见/切后台时可暂停并在可见时恢复（可选，音量与静音状态不得错乱）。
+- **UI 控制**：任务栏系统托盘增加扬声器图标按钮（图标区分静音/非静音状态）；点击弹出小型音量面板：静音开关 + 音量滑块（0~100%）。面板打开/关闭不触发新窗口，不阻塞桌面；设置写入 `state.settings` 并随存档保存，刷新后恢复。
+- **音频文件缺失时的验收**：图标与面板仍可用，设置仍可保存与恢复；控制台无 404 相关报错（实现上应先探测或忽略加载失败，避免产生未捕获错误）。可在本地临时放入任意音频文件验证循环播放。
+
+### 6.4 M1 模拟应用：终端（MySQL）、虚拟邮件客户端、浏览器（代码网站）
+
+> 逐项内容与文案以 `docs/第一章解谜设计.md` 第 4.4、7、8、8A 节为准；此处只定契约要点。
+
+- **入口**：开始菜单程序列表固定包含「终端」「虚拟邮件客户端」「浏览器」；开始菜单还提供「重新启动」（仅重播开机画面，不重置进度）。
+- **终端**（`client/src/apps/Terminal.tsx` 或同级模块）：
+  - 纯前端模拟命令行，**禁止**调用真实 shell/子进程/eval/网络数据库连接。
+  - shell（`C:\>`）M1 支持 `help`、`cls`/`clear`、`mysql -u <user> -p`；其他输入输出“不是内部或外部命令”提示。
+  - `mysql` 登录：收集用户名与密码后，以 `input = "${username}:${password}"` 调用 `POST /api/chapters/chapter-01/validate`（`puzzleId: "pz-mysql-login"`）；成功进入 `mysql>` 并写 `flags.mysqlLoggedIn = true`；失败输出统一的 Access denied 提示，不泄露账号/密码片段。
+  - `mysql>` 只读查询：支持 `SHOW DATABASES;`、`USE <db>;`、`SHOW TABLES;`、`DESCRIBE <表>;`、`SELECT * FROM <表>;`、`SELECT col1, col2 FROM <表>;`、`exit`/`quit`、`help`；写操作拒绝并提示 read-only；数据来自下发内容的 `database` 字段（不得硬编码账号密码）。具体输出格式按 `第一章解谜设计.md` 8.4 节。
+- **虚拟邮件客户端**（`client/src/apps/MailClient.tsx` 或同级模块）：
+  - 前端模拟窗口，邮件按 `chapter.json` 的 `emails` 字段渲染（不再硬编码邮件内容），按 `mailbox` 区分林工邮箱与周工邮箱。
+  - 登录（已更新）：登录页为**空白的邮箱地址输入框 + 密码输入框**，不预填、不列账号/下拉提示；玩家须自行从线索找到两个邮箱地址（`lin_gong@dev-local.internal` 来自邮箱配置笔记；`zhouyi@dev-local.internal` 来自 `capture.txt` 负载）。前端按输入地址匹配 `content.emails` 中的 mailbox：匹配 lin → `validate` `pz-mail-login`（`input = "<密码>"`），成功写 `flags.mailBoxOpened = true`；匹配 zhou → `validate` `pz-zhou-mail-login`，成功写 `flags.zhouMailOpened = true`；地址不匹配或密码错误统一提示「邮箱地址或密码错误」。
+  - 多邮箱自由切换：每个邮箱首次登录后记录已登录状态；邮箱界面顶部提供「切换邮箱」：目标邮箱已登录过则直接切换（无需再输地址密码）；未登录过则进入登录页要求输入该邮箱地址+密码；两个邮箱都登录后可自由来回切换；「退出当前邮箱」仅回登录页不注销已登录记录；刷新后按 flags 恢复已登录邮箱。
+  - 邮件回复：收件人/主题固定只读，正文作为 `input` 调用 `validate`（`puzzleId: "pz-mail-send"`）；成功后写 `flags.mailReplySent = true` 与 `flags.siteDomainUnlocked = true`，收件箱显示含网站域名的回信（回信为 `emails` 中带 `condition: "flag:mailReplySent"` 的条目或等价的客户端条件渲染）。
+  - 周工邮箱登录：`puzzleId: "pz-zhou-mail-login"`，成功写 `flags.zhouMailOpened = true`；读到关键邮件写 `flags.keyInfoFound = true`。
+  - 现实邮箱表单：仅当 `flags.keyInfoFound === true` 后可显示；仅前端正则校验，**禁止**发起任何网络请求、写入 state/localStorage/console/后端日志；只把 `flags.mailFormFilled = true` 写入存档；刷新后显示已完成态并允许重新填写（仅内存）。
+- **浏览器**（`client/src/apps/Browser.tsx` 或同级模块）：纯前端模拟浏览器，**不发起任何真实网络请求**；仅识别 `websites[0].domain`（需 `flags.siteDomainUnlocked === true`），其余地址显示「无法访问此网站」。网站登录：按 `websites[0].accounts` 的 `username` 匹配 → 以 `input = "${username}:${password}"` 调用该账号的 `puzzleId`（`pz-site-admin-login` / `pz-site-zhou-login`）→ 成功写对应 flags 并展示项目列表（管理员：老林 3 个项目）或周一项目列表（周一）。
+  - 周一账号打开其 `underAttack: true` 的网站项目（`football-live`）→ 显示黑客风 DDoS 告警页 → 点击【抓包】→ `flags.packetCaptured = true`，**当前登录系统账户的桌面**动态出现 `websites[0].capture.fileName`（内容取 `websites[0].capture.content`）；打开 `capture.txt` 后玩家自行从握手包/负载中读出邮箱信息（不设单独校验输入，无 `pz-capture-handshake` 谜题）。
+- **文件属性与彩蛋展示**：文件列表与图片查看器**默认不展示 `meta.modifiedAt`**；提供「属性」入口（文件右键菜单或工具栏【属性】）弹窗展示名称/类型/大小/修改时间/描述，时间戳彩蛋只能通过属性查看。
+- **广告文案隐晦化**：中奖弹窗只显示兑奖码 `797-2003-546`，不得出现“按键手机/九宫格/数字键对应字母”等提示；`广告单页.txt` 正文 5 行首字藏头「小心项目组」不高亮；桌面 ASCII 彩蛋文件名为 `banner.txt`（不是“彩蛋”）。
+- **加密文件（`lock`）**：文件带 `lock` 时，打开前先弹出密码框（显示 `prompt` 与 `hint`），`input = "<密码>"` 调用 `lock.puzzleId`；成功才渲染文件内容并写 `flags.encryptedMemoUnlocked = true`；失败提示密码错误，不泄露内容与答案。
+- **内容数据**：`content/chapters/chapter-01/chapter.json` 的 `puzzles` 至少包含 `pz-owner-password`、`pz-encrypted-memo`、`pz-mysql-login`、`pz-mail-login`、`pz-mail-send`、`pz-site-admin-login`、`pz-site-zhou-login`、`pz-zhou-mail-login`（答案见设计文档）；`emails`、`websites`、`database` 按第 4 节 schema 提供（已确认取值：网站/密码见设计文档 5、8.4、8A 节）；`puzzles` 与 `database`/`websites`/`emails` 中的账号密码必须保持一致。
+- **脱敏范围**：仅移除 `puzzles[].answer`；`database`、`emails`、`websites`、`hints` 数据属于玩法内容，原样下发（其中不得包含任何答案/校验规则；`websites[0].accounts` 只放用户名与 puzzleId，不放密码；`hints[].steps` 不直接写答案明文）。
+
+### 6.5 提示与记事本（M1 新增）
+
+- **提示应用**（`client/src/apps/HintPanel.tsx` 或同级模块）：开始菜单「提示」→ 复古窗口列出 `chapter.json` 的 `hints`（标题 + 已显示步骤 +【显示下一条】按钮）；逐级显示，已显示级数存入 `state.chapters["chapter-01"].flags.hintLevels`（`{ "<hintId>": number }`）并随存档保存；刷新后保持；重置进度时清空。
+- **记事本应用**（`client/src/apps/Notepad.tsx` 或同级模块）：开始菜单「记事本」→ 复古记事本窗口（textarea）；内容防抖 ~500ms 保存到 `state.chapters["chapter-01"].notes`，刷新后恢复；重置进度时清空；不参与任何校验。
+- **开始菜单程序列表**：终端、虚拟邮件客户端、浏览器、提示、记事本、程序员工具（占位）、重新启动。
+
+---
+
+## 7. 测试与验收命令（M1）
+
+- 根目录：`npm install` 一次安装全部 workspace 依赖。
+- 开发：`npm run dev`（后端 :3001 + 前端 :5173）。
+- 类型检查：`npm run typecheck`。
+- 单元测试：`npm test`（前端至少覆盖状态初始化/合并逻辑；后端至少覆盖校验器 4 种类型与脱敏函数）。
+- 构建：`npm run build`；`npm start` 后访问 `http://localhost:3001` 应可打开整个游戏（生产托管）。

@@ -1,0 +1,269 @@
+/* ---------- 开机画面 / 加载 / 错误 ---------- */
+
+.xp-boot {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000000;
+  color: #d8d8d8;
+  font-family: var(--xp-mono);
+  font-size: 15px;
+  line-height: 1.7;
+  cursor: pointer;
+  user-select: none;
+}
+
+.xp-boot-inner {
+  flex: 1;
+  min-height: 0;
+  padding: 8vh 8vw 0;
+  overflow: hidden;
+}
+
+.xp-boot-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-shadow: 0 0 6px rgba(160, 220, 255, 0.25);
+}
+
+.xp-boot-cursor {
+  display: inline-block;
+  width: 9px;
+  height: 16px;
+  vertical-align: -2px;
+  background: #d8d8d8;
+  animation: xp-blink 1s steps(2) infinite;
+}
+
+.xp-boot-skip {
+  flex: 0 0 auto;
+  padding: 16px 8vw;
+  color: #6f7d8c;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.xp-loading-screen {
+  cursor: default;
+}
+
+.xp-loading-screen .xp-boot-inner {
+  padding-top: 40vh;
+}
+
+.xp-error-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.xp-error-dialog {
+  position: relative;
+  width: 430px;
+}
+
+.xp-error-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.xp-error-detail {
+  margin: 0 0 6px;
+  line-height: 1.6;
+  color: #333;
+  word-break: break-word;
+}
+
+/* ---------- 登录界面 ---------- */
+
+.xp-login-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+}
+
+.xp-login-screen .xp-wallpaper {
+  position: absolute;
+  inset: 0;
+}
+
+.xp-login-window {
+  position: relative;
+  width: 640px;
+  max-width: 100%;
+  padding: 3px;
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    inset 2px 2px 0 #dfdfdf,
+    6px 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+.xp-login-titlebar {
+  flex: 0 0 var(--xp-titlebar-h);
+}
+
+.xp-login-body {
+  padding: 14px 16px 12px;
+  background: var(--xp-face);
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #000000,
+    inset -2px -2px 0 #dfdfdf;
+}
+
+.xp-login-machine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  background: #0a1f44;
+  color: #dbe8ff;
+}
+
+.xp-login-machine-name {
+  display: block;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.xp-login-machine-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #9fb6da;
+}
+
+.xp-login-machine-id {
+  padding: 4px 8px;
+  background: #050f24;
+  color: #ffe58a;
+  font-family: var(--xp-mono);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.xp-login-prompt {
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.xp-login-accounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.xp-login-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 0;
+  text-align: left;
+  background: var(--xp-face);
+}
+
+.xp-login-account:hover {
+  background: #cecece;
+}
+
+.xp-login-account.is-selected {
+  background: #d6d6d6;
+  outline: 2px dotted #000;
+  outline-offset: -5px;
+}
+
+.xp-login-account:focus-visible {
+  outline: 2px dotted #000;
+  outline-offset: -5px;
+}
+
+.xp-login-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  padding: 3px;
+  background: #ffffff;
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #000000,
+    inset -2px -2px 0 #dfdfdf;
+}
+
+.xp-login-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.xp-login-account-name {
+  font-size: 15px;
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-login-account-status {
+  font-size: 12px;
+  color: #333;
+}
+
+.xp-login-password {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #ececec;
+}
+
+.xp-login-password-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.xp-login-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xp-login-password-input {
+  max-width: 300px;
+}
+
+.xp-login-error {
+  min-height: 18px;
+  color: var(--xp-danger);
+  font-size: 12px;
+}
+
+.xp-login-password-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.xp-login-footer {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #9a9a9a;
+  font-size: 12px;
+  color: #444;
+}

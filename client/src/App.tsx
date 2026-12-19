@@ -1,0 +1,76 @@
+import { useEffect, type ReactElement } from "react";
+import { setupBgm } from "./audio/bgm";
+import { bgmConfig } from "./config/audio";
+import { Wallpaper } from "./components/Wallpaper";
+import { Desktop } from "./desktop/Desktop";
+import { useGameStore } from "./state/gameStore";
+import { BootScreen } from "./system/BootScreen";
+import { LoginScreen } from "./system/LoginScreen";
+
+function LoadingScreen(): ReactElement {
+  return (
+    <div className="xp-boot xp-loading-screen" role="status" aria-live="polite">
+      <div className="xp-boot-inner">
+        <div className="xp-boot-lines">
+          <div className="xp-boot-line">正在启动 DEV-LIN 工作站...</div>
+          <span className="xp-boot-cursor" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorScreen({ message, onRetry }: { message: string | null; onRetry: () => void }): ReactElement {
+  return (
+    <div className="xp-error-screen">
+      <Wallpaper wallpaper="classic-blue" />
+      <div className="xp-dialog xp-error-dialog" role="alertdialog" aria-label="无法连接服务器">
+        <div className="xp-titlebar xp-dialog-titlebar">
+          <span className="xp-titlebar-title">系统提示</span>
+        </div>
+        <div className="xp-dialog-body">
+          <p className="xp-error-title">无法连接服务器</p>
+          <p className="xp-error-detail">{message || "请确认后端服务已启动，然后重试。"}</p>
+          <div className="xp-modal-actions">
+            <button type="button" className="xp-btn xp-btn-primary" onClick={onRetry}>
+              重试
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 顶层状态机：loading → error / boot → login → desktop。 */
+export function App(): ReactElement {
+  const phase = useGameStore((s) => s.phase);
+  const errorMessage = useGameStore((s) => s.errorMessage);
+  const bootstrap = useGameStore((s) => s.bootstrap);
+
+  useEffect(() => {
+    void bootstrap();
+    setupBgm(() => {
+      const settings = useGameStore.getState().state?.settings;
+      return {
+        volume: settings?.volume ?? bgmConfig.defaultVolume,
+        muted: settings?.muted ?? false,
+      };
+    });
+  }, [bootstrap]);
+
+  if (phase === "loading") return <LoadingScreen />;
+  if (phase === "error") {
+    return (
+      <ErrorScreen
+        message={errorMessage}
+        onRetry={() => {
+          void bootstrap();
+        }}
+      />
+    );
+  }
+  if (phase === "boot") return <BootScreen />;
+  if (phase === "login") return <LoginScreen />;
+  return <Desktop />;
+}

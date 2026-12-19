@@ -1,0 +1,23 @@
+{
+  "name": "dusty-programmer-pc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "《尘封的程序员旧电脑》——浏览器端虚拟电脑解谜游戏（npm workspaces 根工程）",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,client \"npm:dev -w server\" \"npm:dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "test": "npm run test -w server && npm run test -w client",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

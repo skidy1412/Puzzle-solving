@@ -1,0 +1,481 @@
+import { create } from "zustand";
+import * as api from "../api/client";
+import { ApiError } from "../api/client";
+import type {
+  Account,
+  ChapterContent,
+  ChapterState,
+  ChapterSummary,
+  PlayerSettings,
+  PlayerState,
+  StateResponse,
+} from "../api/types";
+import { syncBgmSettings } from "../audio/bgm";
+import {
+  canRestoreAccount,
+  clampVolume,
+  createInitialState,
+  emptyChapterState,
+  normalizeChapterState,
+  normalizeState,
+} from "./initState";
+
+export type Phase = "loading" | "error" | "boot" | "login" | "desktop";
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
+export type BootReturnTo = "login" | "desktop";
+
+export interface StoredPlayer {
+  playerId: string;
+  token: string;
+}
+
+export interface ValidateResult {
+  ok: boolean;
+  error?: "request";
+}
+
+interface GameStore {
+  phase: Phase;
+  bootReturnTo: BootReturnTo;
+  chapters: ChapterSummary[];
+  content: ChapterContent | null;
+  state: PlayerState | null;
+  chapterId: string;
+  player: StoredPlayer | null;
+  errorMessage: string | null;
+  saveStatus: SaveStatus;
+
+  bootstrap: () => Promise<void>;
+  finishBoot: () => void;
+  restartBoot: () => void;
+  enterAccount: (account: Account) => void;
+  unlockAndEnter: (account: Account) => void;
+  logout: () => void;
+  resetProgress: () => void;
+  validate: (puzzleId: string, input: string) => Promise<ValidateResult>;
+  setFlag: (key: string, value: unknown, opts?: { immediate?: boolean }) => void;
+  setFlags: (partial: Record<string, unknown>, opts?: { immediate?: boolean }) => void;
+  addReadEmail: (emailId: string, opts?: { immediate?: boolean }) => void;
+  setNotes: (notes: string) => void;
+  updateSettings: (patch: Partial<PlayerSettings>) => void;
+  saveNow: () => Promise<void>;
+  retrySave: () => void;
+}
+
+const PLAYER_STORAGE_KEY = "puzzle-computer:player";
+const SAVE_DEBOUNCE_MS = 500;
+const SAVE_RETRY_MS = 3000;
+const MAX_AUTO_RETRIES = 5;
+
+function readStoredPlayer(): StoredPlayer | null {
+  try {
+    const raw = window.localStorage.getItem(PLAYER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      typeof (parsed as Record<string, unknown>).playerId === "string" &&
+      typeof (parsed as Record<string, unknown>).token === "string"
+    ) {
+      const record = parsed as Record<string, unknown>;
+      return { playerId: record.playerId as string, token: record.token as string };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPlayer(player: StoredPlayer): void {
+  try {
+    window.localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(player));
+  } catch {
+    // localStorage 不可用时忽略（仅影响刷新后的玩家标识复用）
+  }
+}
+
+function clearStoredPlayer(): void {
+  try {
+    window.localStorage.removeItem(PLAYER_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function updateChapterState(
+  state: PlayerState,
+  chapterId: string,
+  updater: (chapter: ChapterState) => ChapterState,
+): PlayerState {
+  const current = state.chapters[chapterId] ?? emptyChapterState();
+  return {
+    ...state,
+    chapters: {
+      ...state.chapters,
+      [chapterId]: updater(current),
+    },
+  };
+}
+
+// ---------- 存档同步（防抖 + 串行 + 失败重试） ----------
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let saving = false;
+let dirty = false;
+let retryCount = 0;
+
+function scheduleSave(delay = SAVE_DEBOUNCE_MS): void {
+  dirty = true;
+  if (saveTimer !== null) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    if (!saving) void flushSave();
+  }, delay);
+}
+
+async function flushSave(): Promise<void> {
+  if (saving) return;
+  const { player, state } = useGameStore.getState();
+  if (!player || !state || !dirty) return;
+
+  saving = true;
+  dirty = false;
+  const snapshot = state;
+  useGameStore.setState({ saveStatus: "saving" });
+
+  try {
+    await api.putPlayerState(player.playerId, player.token, snapshot);
+    retryCount = 0;
+    if (!dirty) useGameStore.setState({ saveStatus: "saved" });
+  } catch {
+    useGameStore.setState({ saveStatus: "error" });
+    if (!dirty) {
+      dirty = true;
+      if (retryCount < MAX_AUTO_RETRIES) {
+        retryCount += 1;
+        if (retryTimer !== null) clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          void flushSave();
+        }, SAVE_RETRY_MS);
+      }
+    }
+  } finally {
+    saving = false;
+    if (dirty && saveTimer === null && retryTimer === null) {
+      void flushSave();
+    }
+  }
+}
+
+async function saveNowInternal(): Promise<void> {
+  dirty = true;
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+  retryCount = 0;
+  await flushSave();
+}
+
+export const useGameStore = create<GameStore>()((set, get) => ({
+  phase: "loading",
+  bootReturnTo: "login",
+  chapters: [],
+  content: null,
+  state: null,
+  chapterId: "",
+  player: null,
+  errorMessage: null,
+  saveStatus: "idle",
+
+  bootstrap: async () => {
+    set({ phase: "loading", errorMessage: null });
+    try {
+      const chaptersRes = await api.getChapters();
+      const chapters = [...(chaptersRes.chapters ?? [])].sort((a, b) => a.order - b.order);
+      const firstChapter = chapters[0];
+      if (!firstChapter) throw new Error("服务器未提供可用章节");
+
+      let player = readStoredPlayer();
+      let stateRes: StateResponse | null = null;
+
+      if (player) {
+        try {
+          stateRes = await api.getPlayerState(player.playerId, player.token);
+        } catch (error) {
+          if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+            // 本地记录的玩家在后端不存在（例如后端数据被清空）：重新创建匿名玩家
+            clearStoredPlayer();
+            player = null;
+            stateRes = null;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      if (!player) {
+        const created = await api.createPlayer();
+        player = { playerId: created.playerId, token: created.token };
+        writeStoredPlayer(player);
+      }
+
+      if (!stateRes) {
+        stateRes = await api.getPlayerState(player.playerId, player.token);
+      }
+
+      const content = await api.getChapterContent(firstChapter.id);
+      const chapterId = content.id;
+      const isNewState = stateRes.state === null || stateRes.state === undefined;
+      let state: PlayerState;
+
+      if (isNewState) {
+        state = createInitialState(chapters, content);
+        state = {
+          ...state,
+          currentChapterId: chapterId,
+          chapters: { ...state.chapters, [chapterId]: state.chapters[chapterId] ?? state.chapters[state.currentChapterId] ?? emptyChapterState() },
+        };
+      } else {
+        const normalized = normalizeState(stateRes.state, chapters, content);
+        const chapterState =
+          normalized.chapters[chapterId] ??
+          normalizeChapterState(normalized.chapters[normalized.currentChapterId], content);
+        state = {
+          ...normalized,
+          currentChapterId: chapterId,
+          chapters: { ...normalized.chapters, [chapterId]: chapterState },
+        };
+      }
+
+      const validAccountIds = (content.accounts ?? []).map((account) => account.id);
+      const restored = canRestoreAccount(state, chapterId, validAccountIds);
+      const phase: Phase = restored ? "desktop" : "boot";
+
+      set({
+        chapters,
+        content,
+        state,
+        chapterId,
+        player,
+        phase,
+        bootReturnTo: "login",
+        errorMessage: null,
+        saveStatus: "idle",
+      });
+      syncBgmSettings(state.settings);
+
+      if (isNewState) {
+        // 首次进入：把初始 state 保存到后端
+        void saveNowInternal();
+      }
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : "加载失败，请稍后重试";
+      set({ phase: "error", errorMessage: message });
+    }
+  },
+
+  finishBoot: () => {
+    const { state, chapterId, bootReturnTo, phase } = get();
+    if (!state || phase !== "boot") return;
+    const next = updateChapterState(state, chapterId, (chapter) => ({
+      ...chapter,
+      flags: { ...chapter.flags, biosSeen: true },
+    }));
+    set({ state: next, phase: bootReturnTo, bootReturnTo: "login" });
+    void saveNowInternal();
+  },
+
+  restartBoot: () => {
+    const { phase } = get();
+    set({ phase: "boot", bootReturnTo: phase === "desktop" ? "desktop" : "login" });
+  },
+
+  enterAccount: (account) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const next = updateChapterState(state, chapterId, (chapter) => {
+      const flags = { ...chapter.flags };
+      if (account.id === "owner" || account.loginPuzzleId === "pz-owner-password") {
+        flags.ownerUnlocked = true;
+      }
+      return {
+        ...chapter,
+        unlockedAccounts: chapter.unlockedAccounts.includes(account.id)
+          ? chapter.unlockedAccounts
+          : [...chapter.unlockedAccounts, account.id],
+        currentAccountId: account.id,
+        flags,
+      };
+    });
+    set({ state: next, phase: "desktop", bootReturnTo: "login" });
+    void saveNowInternal();
+  },
+
+  unlockAndEnter: (account) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const next = updateChapterState(state, chapterId, (chapter) => {
+      const unlockedAccounts = chapter.unlockedAccounts.includes(account.id)
+        ? chapter.unlockedAccounts
+        : [...chapter.unlockedAccounts, account.id];
+      const solvedPuzzles =
+        account.loginPuzzleId && !chapter.solvedPuzzles.includes(account.loginPuzzleId)
+          ? [...chapter.solvedPuzzles, account.loginPuzzleId]
+          : chapter.solvedPuzzles;
+      const flags = { ...chapter.flags };
+      if (account.id === "owner" || account.loginPuzzleId === "pz-owner-password") {
+        flags.ownerUnlocked = true;
+      }
+      return {
+        ...chapter,
+        unlockedAccounts,
+        solvedPuzzles,
+        currentAccountId: account.id,
+        flags,
+      };
+    });
+    set({ state: next, phase: "desktop", bootReturnTo: "login" });
+    void saveNowInternal();
+  },
+
+  logout: () => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const next = updateChapterState(state, chapterId, (chapter) => ({
+      ...chapter,
+      currentAccountId: null,
+    }));
+    set({ state: next, phase: "login", bootReturnTo: "login" });
+    void saveNowInternal();
+  },
+
+  resetProgress: () => {
+    const { chapters, content } = get();
+    if (!chapters.length || !content) return;
+    if (saveTimer !== null) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    retryCount = 0;
+    let fresh = createInitialState(chapters, content);
+    fresh = {
+      ...fresh,
+      currentChapterId: content.id,
+      chapters: {
+        ...fresh.chapters,
+        [content.id]: fresh.chapters[content.id] ?? emptyChapterState(),
+      },
+    };
+    set({ state: fresh, chapterId: content.id, phase: "boot", bootReturnTo: "login", saveStatus: "idle" });
+    syncBgmSettings(fresh.settings);
+    void saveNowInternal();
+  },
+
+  validate: async (puzzleId, input) => {
+    const { chapterId, content } = get();
+    const id = content?.id ?? chapterId;
+    try {
+      const res = await api.validatePuzzle(id, puzzleId, input);
+      return { ok: res.success === true };
+    } catch {
+      return { ok: false, error: "request" };
+    }
+  },
+
+  setFlag: (key, value, opts) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const next = updateChapterState(state, chapterId, (chapter) => ({
+      ...chapter,
+      flags: { ...chapter.flags, [key]: value },
+    }));
+    set({ state: next });
+    if (opts?.immediate) void saveNowInternal();
+    else scheduleSave();
+  },
+
+  setFlags: (partial, opts) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const next = updateChapterState(state, chapterId, (chapter) => ({
+      ...chapter,
+      flags: { ...chapter.flags, ...partial },
+    }));
+    set({ state: next });
+    if (opts?.immediate) void saveNowInternal();
+    else scheduleSave();
+  },
+
+  addReadEmail: (emailId, opts) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const chapter = state.chapters[chapterId];
+    if (!chapter || chapter.readEmails.includes(emailId)) return;
+    const next = updateChapterState(state, chapterId, (current) => ({
+      ...current,
+      readEmails: [...current.readEmails, emailId],
+    }));
+    set({ state: next });
+    if (opts?.immediate) void saveNowInternal();
+    else scheduleSave();
+  },
+
+  setNotes: (notes) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const next = updateChapterState(state, chapterId, (chapter) => ({ ...chapter, notes }));
+    set({ state: next });
+    scheduleSave(SAVE_DEBOUNCE_MS);
+  },
+
+  updateSettings: (patch) => {
+    const { state } = get();
+    if (!state) return;
+    const nextSettings: PlayerSettings = {
+      volume: patch.volume !== undefined ? clampVolume(patch.volume, state.settings.volume) : state.settings.volume,
+      muted: patch.muted !== undefined ? patch.muted : state.settings.muted,
+    };
+    set({ state: { ...state, settings: nextSettings } });
+    syncBgmSettings(nextSettings);
+    scheduleSave(SAVE_DEBOUNCE_MS);
+  },
+
+  saveNow: () => saveNowInternal(),
+
+  retrySave: () => {
+    retryCount = 0;
+    dirty = true;
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    if (saveTimer !== null) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    void flushSave();
+  },
+}));
+
+/** 读取当前章节的 flags（无 state 时返回空对象）。 */
+export function currentFlags(): Record<string, unknown> {
+  const { state, chapterId } = useGameStore.getState();
+  return state?.chapters[chapterId]?.flags ?? {};
+}

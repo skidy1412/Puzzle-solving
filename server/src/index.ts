@@ -1,0 +1,99 @@
+/**
+ * 后端入口：解析内容目录、加载章节、初始化 SQLite、挂载应用并监听 3001。
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createApp } from "./app.js";
+import { openDatabase, resolveDbPath } from "./db/database.js";
+import { loadContentStore, resolveContentDir } from "./services/contentService.js";
+import { createPlayerService } from "./services/playerService.js";
+
+/** 生产模式前端构建目录：相对 server 包根目录的 ../client/dist；可用 CLIENT_DIST_DIR 覆盖 */
+function resolveClientDistDir(): string | null {
+  const envDir = process.env.CLIENT_DIST_DIR;
+  let dir: string;
+  if (typeof envDir === "string" && envDir.trim().length > 0) {
+    dir = path.resolve(envDir.trim());
+  } else {
+    const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+    dir = path.resolve(moduleDir, "../../client/dist");
+  }
+  return fs.existsSync(path.join(dir, "index.html")) ? dir : null;
+}
+
+function parsePort(raw: string | undefined): number | null {
+  if (typeof raw !== "string" || raw.trim() === "") return null;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1 || value > 65535) return null;
+  return value;
+}
+
+function main(): void {
+  // 1. 内容目录
+  const resolved = resolveContentDir();
+  if (!resolved) {
+    console.error(
+      `[content] 找不到内容目录（已依次尝试 CONTENT_DIR、./content、../content；当前工作目录：${process.cwd()}）。启动失败。`,
+    );
+    process.exit(1);
+  }
+  console.log(`[content] 内容目录: ${resolved.dir}（解析来源: ${resolved.source}）`);
+
+  const contentStore = loadContentStore(resolved.dir);
+  console.log(
+    `[content] 已加载章节 ${contentStore.chapters.length} 个：${
+      contentStore.listChapterIds().join(", ") || "（无）"
+    }`,
+  );
+  if (contentStore.errors.length > 0) {
+    console.warn(`[content] 内容校验存在 ${contentStore.errors.length} 条问题（非法章节已被跳过）`);
+  }
+
+  // 2. 数据库
+  const dbPath = resolveDbPath();
+  const db = openDatabase(dbPath);
+  console.log(`[db] SQLite 数据库: ${dbPath}`);
+
+  // 3. 应用
+  const playerService = createPlayerService(db);
+  const clientDistDir = resolveClientDistDir();
+  const app = createApp({
+    contentDir: resolved.dir,
+    contentStore,
+    playerService,
+    clientDistDir,
+  });
+  if (clientDistDir) {
+    console.log(`[static] 生产模式：托管前端构建目录 ${clientDistDir}`);
+  } else {
+    console.log("[static] 未发现 client/dist：仅提供 API 与 /content-assets（开发模式由 Vite :5173 提供前端）");
+  }
+
+  const port = parsePort(process.env.PORT) ?? 3001;
+  const server = app.listen(port, () => {
+    console.log(`[server] 已启动: http://localhost:${port}`);
+  });
+  server.on("error", (error: Error) => {
+    console.error(`[server] 启动失败: ${error.message}`);
+    process.exitCode = 1;
+  });
+
+  const shutdown = (signal: string): void => {
+    console.log(`[server] 收到 ${signal}，正在关闭...`);
+    server.close(() => {
+      try {
+        db.close();
+      } catch {
+        // 忽略关闭异常
+      }
+      process.exit(0);
+    });
+    // 超时兜底，避免挂起
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+}
+
+main();
