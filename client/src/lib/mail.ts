@@ -172,12 +172,16 @@ export function getEmailsForFolder(
     .sort((a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : 0));
 }
 
-/** 周工邮箱中承载关键信息的两封邮件（已发送的可疑邮件与草稿箱真实心声）。 */
+/** 周工邮箱中承载关键信息的明确邮件 ID 集合（已发送的可疑邮件与草稿箱真实心声）。 */
+export const ZHOU_KEY_EMAIL_IDS: readonly string[] = ["mail-zhou-to-lead", "mail-zhou-draft"];
+
+/** 周工邮箱中承载关键信息的指定邮件（仅按明确 ID 匹配，新增其他邮件不影响判定）。 */
 export function getZhouKeyEmails(emails: Email[], flags: Flags | undefined | null): Email[] {
+  const keyIds = new Set(ZHOU_KEY_EMAIL_IDS);
   return emails.filter(
     (email) =>
+      keyIds.has(email.id) &&
       normalizeMailboxAddress(email.mailbox ?? "") === ZHOU_MAILBOX &&
-      (email.folder === "sent" || email.folder === "draft") &&
       isEmailVisible(email, flags),
   );
 }

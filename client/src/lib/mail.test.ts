@@ -69,7 +69,7 @@ const emails: Email[] = [
     condition: "flag:mailReplySent",
   }),
   mail({
-    id: "zhou-sent",
+    id: "mail-zhou-to-lead",
     mailbox: ZHOU_MAILBOX,
     folder: "sent",
     from: ZHOU_MAILBOX,
@@ -79,7 +79,7 @@ const emails: Email[] = [
     time: "2003-10-26 14:32",
   }),
   mail({
-    id: "zhou-draft",
+    id: "mail-zhou-draft",
     mailbox: ZHOU_MAILBOX,
     folder: "draft",
     from: ZHOU_MAILBOX,
@@ -88,6 +88,36 @@ const emails: Email[] = [
     subject: "老林的事，我会查到底",
     body: "真实心声",
     time: "2003-10-27 01:10",
+  }),
+  mail({
+    id: "mail-zhou-to-lead-2",
+    mailbox: ZHOU_MAILBOX,
+    folder: "sent",
+    from: ZHOU_MAILBOX,
+    to: "project-lead@hy-local.internal",
+    subject: "Re: 审计期间注意事项",
+    body: "收到，交接文档今天下班前发您。",
+    time: "2003-10-22 10:05",
+  }),
+  mail({
+    id: "mail-zhou-football-reply",
+    mailbox: ZHOU_MAILBOX,
+    folder: "sent",
+    from: ZHOU_MAILBOX,
+    to: `林工 <${LIN_MAILBOX}>`,
+    subject: "Re: 这bug太难改了，顺便问下看球",
+    body: "看球当然去，老地方见。",
+    time: "2003-02-16 00:05",
+  }),
+  mail({
+    id: "mail-zhou-inbox-lin",
+    mailbox: ZHOU_MAILBOX,
+    folder: "inbox",
+    from: `林工 <${LIN_MAILBOX}>`,
+    to: ZHOU_MAILBOX,
+    subject: "这bug太难改了，顺便问下看球",
+    body: "要看球吗",
+    time: "2003-02-15 23:12",
   }),
 ];
 
@@ -189,17 +219,62 @@ describe("邮件条件可见性", () => {
     const inboxAfter = getEmailsForFolder(emails, "lin", "inbox", { mailReplySent: true });
     expect(inboxAfter.map((e) => e.id)).toEqual(["lin-reply", "lin-mystery"]);
     expect(getEmailsForFolder(emails, "lin", "sent", {}).map((e) => e.id)).toEqual(["lin-sent"]);
-    expect(getEmailsForFolder(emails, "zhou", "draft", {}).map((e) => e.id)).toEqual(["zhou-draft"]);
+    expect(getEmailsForFolder(emails, "zhou", "draft", {}).map((e) => e.id)).toEqual(["mail-zhou-draft"]);
   });
 });
 
 describe("周工关键邮件", () => {
-  it("只包含周工邮箱的已发送与草稿邮件", () => {
-    const keys = getZhouKeyEmails(emails, {});
-    expect(keys.map((e) => e.id).sort()).toEqual(["zhou-draft", "zhou-sent"]);
+  const zhouFixture: Email[] = [
+    ...emails,
+    mail({
+      id: "mail-zhou-extra-draft",
+      mailbox: ZHOU_MAILBOX,
+      folder: "draft",
+      from: ZHOU_MAILBOX,
+      to: "（待定）",
+      subject: "补充草稿",
+      body: "额外草稿",
+      time: "2003-10-25 08:00",
+    }),
+  ];
+
+  it("只包含周工邮箱中明确指定的两封关键邮件，不含其他 sent/draft/inbox 邮件", () => {
+    const keys = getZhouKeyEmails(zhouFixture, {});
+    expect(keys.map((e) => e.id).sort()).toEqual(["mail-zhou-draft", "mail-zhou-to-lead"]);
   });
 
-  it("两封都读过才算关键信息完成", () => {
+  it("关键邮件 ID 不属于周工邮箱时不返回", () => {
+    const wrongMailbox = zhouFixture.map((email) =>
+      email.id === "mail-zhou-draft" ? { ...email, mailbox: LIN_MAILBOX } : email,
+    );
+    const keys = getZhouKeyEmails(wrongMailbox, {});
+    expect(keys.map((e) => e.id)).toEqual(["mail-zhou-to-lead"]);
+  });
+
+  it("只读两封关键邮件（额外邮件均未读）即完成", () => {
+    const keyIds = getZhouKeyEmails(zhouFixture, {}).map((e) => e.id);
+    expect(areAllEmailsRead(keyIds, ["mail-zhou-to-lead", "mail-zhou-draft"])).toBe(true);
+  });
+
+  it("只读额外 sent/draft 邮件不读关键邮件不完成", () => {
+    const keyIds = getZhouKeyEmails(zhouFixture, {}).map((e) => e.id);
+    expect(
+      areAllEmailsRead(keyIds, [
+        "mail-zhou-to-lead-2",
+        "mail-zhou-football-reply",
+        "mail-zhou-extra-draft",
+        "mail-zhou-inbox-lin",
+      ]),
+    ).toBe(false);
+  });
+
+  it("只读两封关键邮件之一不完成", () => {
+    const keyIds = getZhouKeyEmails(zhouFixture, {}).map((e) => e.id);
+    expect(areAllEmailsRead(keyIds, ["mail-zhou-to-lead"])).toBe(false);
+    expect(areAllEmailsRead(keyIds, ["mail-zhou-draft"])).toBe(false);
+  });
+
+  it("两封关键邮件都读过才算关键信息完成", () => {
     expect(areAllEmailsRead(["a", "b"], ["a"])).toBe(false);
     expect(areAllEmailsRead(["a", "b"], ["a", "b", "c"])).toBe(true);
     expect(areAllEmailsRead([], ["a"])).toBe(false);

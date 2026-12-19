@@ -35,7 +35,7 @@ const emails: Email[] = [
     condition: null,
   },
   {
-    id: "zhou-sent",
+    id: "mail-zhou-to-lead",
     mailbox: ZHOU_MAILBOX,
     folder: "sent",
     from: `周工 <${ZHOU_MAILBOX}>`,
@@ -46,7 +46,7 @@ const emails: Email[] = [
     condition: null,
   },
   {
-    id: "zhou-draft",
+    id: "mail-zhou-draft",
     mailbox: ZHOU_MAILBOX,
     folder: "draft",
     from: `周工 <${ZHOU_MAILBOX}>`,
@@ -54,6 +54,50 @@ const emails: Email[] = [
     subject: "老林的事，我会查到底",
     body: "真实心声",
     time: "2003-10-27 01:10",
+    condition: null,
+  },
+  {
+    id: "mail-zhou-to-lead-2",
+    mailbox: ZHOU_MAILBOX,
+    folder: "sent",
+    from: `周工 <${ZHOU_MAILBOX}>`,
+    to: "project-lead@hy-local.internal",
+    subject: "Re: 审计期间注意事项",
+    body: "收到，交接文档今天下班前发您。",
+    time: "2003-10-22 10:05",
+    condition: null,
+  },
+  {
+    id: "mail-zhou-football-reply",
+    mailbox: ZHOU_MAILBOX,
+    folder: "sent",
+    from: `周工 <${ZHOU_MAILBOX}>`,
+    to: `林工 <${LIN_MAILBOX}>`,
+    subject: "Re: 这bug太难改了，顺便问下看球",
+    body: "看球当然去，老地方见。",
+    time: "2003-02-16 00:05",
+    condition: null,
+  },
+  {
+    id: "mail-zhou-extra-draft",
+    mailbox: ZHOU_MAILBOX,
+    folder: "draft",
+    from: `周工 <${ZHOU_MAILBOX}>`,
+    to: "（待定）",
+    subject: "补充草稿",
+    body: "额外草稿",
+    time: "2003-10-25 08:00",
+    condition: null,
+  },
+  {
+    id: "mail-zhou-inbox-lin",
+    mailbox: ZHOU_MAILBOX,
+    folder: "inbox",
+    from: `林工 <${LIN_MAILBOX}>`,
+    to: `周工 <${ZHOU_MAILBOX}>`,
+    subject: "这bug太难改了，顺便问下看球",
+    body: "要看球吗",
+    time: "2003-02-15 23:12",
     condition: null,
   },
 ];
@@ -328,13 +372,56 @@ describe("mail session 登录页已登录邮箱快捷入口", () => {
     expect(useMailSession.getState().folder).toBe("inbox");
     expect(useMailSession.getState().selectedEmailId).toBeNull();
 
-    useMailSession.getState().openEmail("zhou-sent");
-    expect(useMailSession.getState().selectedEmailId).toBe("zhou-sent");
+    useMailSession.getState().openEmail("mail-zhou-to-lead");
+    expect(useMailSession.getState().selectedEmailId).toBe("mail-zhou-to-lead");
     useMailSession.getState().logoutMailbox();
     useMailSession.getState().enterLoggedInMailbox("lin");
     expect(useMailSession.getState().mailbox).toBe("lin");
     expect(useMailSession.getState().selectedEmailId).toBeNull();
     expect(currentFlags()).toMatchObject({ mailBoxOpened: true, zhouMailOpened: true });
+  });
+});
+
+describe("mail session 周工关键邮件触发 keyInfoFound", () => {
+  function setupZhouStore(flags: Flags = { zhouMailOpened: true }) {
+    setupStore(flags, async () => ({ ok: true }));
+    useMailSession.getState().init(currentFlags());
+  }
+
+  it("只读两封指定关键邮件（额外 sent/draft/inbox 邮件均未读）即触发 keyInfoFound", () => {
+    setupZhouStore();
+    expect(useMailSession.getState().mailbox).toBe("zhou");
+    useMailSession.getState().openEmail("mail-zhou-to-lead");
+    expect(currentFlags().keyInfoFound).toBeUndefined();
+    useMailSession.getState().openEmail("mail-zhou-draft");
+    expect(currentFlags().keyInfoFound).toBe(true);
+  });
+
+  it("只读额外 sent/draft/inbox 邮件不触发 keyInfoFound", () => {
+    setupZhouStore();
+    useMailSession.getState().openEmail("mail-zhou-to-lead-2");
+    useMailSession.getState().openEmail("mail-zhou-football-reply");
+    useMailSession.getState().openEmail("mail-zhou-extra-draft");
+    useMailSession.getState().openEmail("mail-zhou-inbox-lin");
+    expect(currentFlags().keyInfoFound).toBeUndefined();
+  });
+
+  it("只读两封关键邮件之一不触发 keyInfoFound", () => {
+    setupZhouStore();
+    useMailSession.getState().openEmail("mail-zhou-to-lead");
+    expect(currentFlags().keyInfoFound).toBeUndefined();
+    setupZhouStore();
+    useMailSession.getState().openEmail("mail-zhou-draft");
+    expect(currentFlags().keyInfoFound).toBeUndefined();
+  });
+
+  it("先读完额外邮件，再读完两封关键邮件仍会触发 keyInfoFound", () => {
+    setupZhouStore();
+    useMailSession.getState().openEmail("mail-zhou-football-reply");
+    useMailSession.getState().openEmail("mail-zhou-to-lead");
+    expect(currentFlags().keyInfoFound).toBeUndefined();
+    useMailSession.getState().openEmail("mail-zhou-draft");
+    expect(currentFlags().keyInfoFound).toBe(true);
   });
 });
 
