@@ -66,6 +66,18 @@ describe("validateAnswer - ci-exact", () => {
     expect(validateAnswer(answer3, "zhouyi")).toBe(false);
     expect(validateAnswer(answer3, ":oldtrafford")).toBe(false);
   });
+
+  it("pz-ddos-stop（STOP，大小写不敏感）", () => {
+    const stop: PuzzleAnswer = { type: "ci-exact", value: "STOP" };
+    expect(validateAnswer(stop, "STOP")).toBe(true);
+    expect(validateAnswer(stop, "stop")).toBe(true);
+    expect(validateAnswer(stop, "Stop")).toBe(true);
+    expect(validateAnswer(stop, "  stop  ")).toBe(true);
+    expect(validateAnswer(stop, "STPO")).toBe(false);
+    expect(validateAnswer(stop, "STAR")).toBe(false);
+    expect(validateAnswer(stop, "... - --- .--.")).toBe(false);
+    expect(validateAnswer(stop, "")).toBe(false);
+  });
 });
 
 describe("validateAnswer - oneOf", () => {

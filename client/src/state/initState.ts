@@ -1,6 +1,7 @@
 import type {
   ChapterContent,
   ChapterState,
+  ChapterStats,
   ChapterSummary,
   PlayerSettings,
   PlayerState,
@@ -24,6 +25,25 @@ export function clampVolume(value: unknown, fallback: number = DEFAULT_VOLUME): 
   return Math.min(1, Math.max(0, value));
 }
 
+/** 章节统计默认值：旧存档缺失 stats 或字段时补 0（见 第一章解谜设计 8C.1）。 */
+export function createDefaultStats(): ChapterStats {
+  return { wrongAttempts: 0, hintsUsed: 0 };
+}
+
+function normalizeCount(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return 0;
+  return Math.floor(value);
+}
+
+/** 合并章节统计：保留合法非负整数，缺失/非法字段按 0 处理。 */
+export function normalizeStats(raw: unknown): ChapterStats {
+  if (!isRecord(raw)) return createDefaultStats();
+  return {
+    wrongAttempts: normalizeCount(raw.wrongAttempts),
+    hintsUsed: normalizeCount(raw.hintsUsed),
+  };
+}
+
 function uniqueStrings(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const result: string[] = [];
@@ -43,6 +63,7 @@ export function createChapterState(content: ChapterContent): ChapterState {
     readEmails: [],
     flags: {},
     notes: "",
+    stats: createDefaultStats(),
   };
 }
 
@@ -54,6 +75,7 @@ export function emptyChapterState(): ChapterState {
     readEmails: [],
     flags: {},
     notes: "",
+    stats: createDefaultStats(),
   };
 }
 
@@ -102,6 +124,7 @@ export function normalizeChapterState(
     readEmails: uniqueStrings(raw.readEmails),
     flags,
     notes: typeof raw.notes === "string" ? raw.notes : "",
+    stats: normalizeStats(raw.stats),
   };
 }
 

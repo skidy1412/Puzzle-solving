@@ -1,5 +1,5 @@
 import { clearAutoShownAd } from "../lib/adMarker";
-import { useBrowserSession } from "./browserSession";
+import { clearCodehubSessionMarker, useBrowserSession } from "./browserSession";
 import { useGameStore } from "./gameStore";
 import { useMailSession } from "./mailSession";
 import { useTerminalSession } from "./terminalSession";
@@ -23,6 +23,7 @@ export function logoutToLogin(): void {
 export function resetAllProgress(): void {
   resetAllAppSessions();
   clearAutoShownAd();
+  clearCodehubSessionMarker();
   useUiStore.getState().closeAllWindows();
   useGameStore.getState().resetProgress();
 }

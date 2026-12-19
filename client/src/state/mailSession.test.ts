@@ -72,6 +72,7 @@ function setupStore(flags: Flags, validate: (puzzleId: string, input: string) =>
         readEmails: [],
         flags,
         notes: "",
+        stats: { wrongAttempts: 0, hintsUsed: 0 },
       },
     },
   };
@@ -88,6 +89,11 @@ function setupStore(flags: Flags, validate: (puzzleId: string, input: string) =>
 function currentFlags(): Flags {
   const { state, chapterId } = useGameStore.getState();
   return state?.chapters[chapterId]?.flags ?? {};
+}
+
+function currentStats(): { wrongAttempts: number; hintsUsed: number } {
+  const { state, chapterId } = useGameStore.getState();
+  return state?.chapters[chapterId]?.stats ?? { wrongAttempts: 0, hintsUsed: 0 };
 }
 
 beforeEach(() => {
@@ -140,6 +146,46 @@ describe("mail session 登录校验", () => {
     expect(useMailSession.getState().loginError).toBe("wrong");
     expect(useMailSession.getState().mailbox).toBeNull();
     expect(currentFlags()).toEqual({});
+    // 非空地址 + 非空密码但地址不匹配：计入一次错误尝试（8C.1）
+    expect(currentStats()).toEqual({ wrongAttempts: 1, hintsUsed: 0 });
+  });
+
+  it("空地址、空密码或纯空白提交不增加 wrongAttempts", async () => {
+    setupStore({}, async () => ({ ok: true }));
+    useMailSession.getState().init({});
+
+    useMailSession.getState().setAccountInput("");
+    useMailSession.getState().setPasswordInput("some-pass");
+    await useMailSession.getState().submitLogin();
+    expect(useMailSession.getState().loginError).toBe("wrong");
+    expect(currentStats().wrongAttempts).toBe(0);
+
+    useMailSession.getState().setAccountInput("nobody@dev-local.internal");
+    useMailSession.getState().setPasswordInput("");
+    await useMailSession.getState().submitLogin();
+    expect(currentStats().wrongAttempts).toBe(0);
+
+    useMailSession.getState().setAccountInput("   ");
+    useMailSession.getState().setPasswordInput("   ");
+    await useMailSession.getState().submitLogin();
+    expect(currentStats().wrongAttempts).toBe(0);
+
+    // 地址匹配但密码为空：不计数、不调用 validate
+    useMailSession.getState().setAccountInput(LIN_MAILBOX);
+    useMailSession.getState().setPasswordInput("  ");
+    await useMailSession.getState().submitLogin();
+    expect(currentStats().wrongAttempts).toBe(0);
+  });
+
+  it("地址匹配但密码错误：只由 validate 统一计数，mail session 不重复计数", async () => {
+    setupStore({}, async () => ({ ok: false }));
+    useMailSession.getState().init({});
+    useMailSession.getState().setAccountInput(LIN_MAILBOX);
+    useMailSession.getState().setPasswordInput("wrong-pass");
+    await useMailSession.getState().submitLogin();
+    expect(useMailSession.getState().loginError).toBe("wrong");
+    // 该用例的 validate 被替换为桩函数，不经过 gameStore 计数逻辑，因此此处为 0，证明 mail session 未重复计数
+    expect(currentStats().wrongAttempts).toBe(0);
   });
 
   it("林工邮箱：以密码调用 pz-mail-login，成功后写 mailBoxOpened 并清空表单", async () => {
@@ -230,5 +276,43 @@ describe("mail session 切换与退出", () => {
     expect(currentFlags()).toMatchObject({ mailBoxOpened: true, zhouMailOpened: true });
     useMailSession.getState().switchMailbox();
     expect(useMailSession.getState().mailbox).toBe("zhou");
+  });
+});
+
+describe("mail session 登录页已登录邮箱快捷入口", () => {
+  it("仅已登录过的邮箱可免密直接进入，未登录过的邮箱点击无效", () => {
+    setupStore({ mailBoxOpened: true }, async () => ({ ok: true }));
+    useMailSession.getState().init(currentFlags());
+    useMailSession.getState().logoutMailbox();
+    expect(useMailSession.getState().mailbox).toBeNull();
+
+    // 周工邮箱尚未登录过：快捷进入应被忽略
+    useMailSession.getState().enterLoggedInMailbox("zhou");
+    expect(useMailSession.getState().mailbox).toBeNull();
+
+    // 林工邮箱已登录过：无需密码直接进入
+    useMailSession.getState().enterLoggedInMailbox("lin");
+    expect(useMailSession.getState().mailbox).toBe("lin");
+    expect(useMailSession.getState().accountInput).toBe("");
+    expect(useMailSession.getState().passwordInput).toBe("");
+    expect(currentFlags()).toMatchObject({ mailBoxOpened: true });
+  });
+
+  it("两个邮箱都登录后，退出回登录页可分别快捷进入，且重置阅读状态", async () => {
+    setupStore({ mailBoxOpened: true, zhouMailOpened: true }, async () => ({ ok: true }));
+    useMailSession.getState().init(currentFlags());
+    useMailSession.getState().logoutMailbox();
+    useMailSession.getState().enterLoggedInMailbox("zhou");
+    expect(useMailSession.getState().mailbox).toBe("zhou");
+    expect(useMailSession.getState().folder).toBe("inbox");
+    expect(useMailSession.getState().selectedEmailId).toBeNull();
+
+    useMailSession.getState().openEmail("zhou-sent");
+    expect(useMailSession.getState().selectedEmailId).toBe("zhou-sent");
+    useMailSession.getState().logoutMailbox();
+    useMailSession.getState().enterLoggedInMailbox("lin");
+    expect(useMailSession.getState().mailbox).toBe("lin");
+    expect(useMailSession.getState().selectedEmailId).toBeNull();
+    expect(currentFlags()).toMatchObject({ mailBoxOpened: true, zhouMailOpened: true });
   });
 });

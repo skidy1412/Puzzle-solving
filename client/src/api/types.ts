@@ -162,16 +162,22 @@ export interface CaptureConfig {
   content: string;
 }
 
+export interface DdosConfig {
+  morse: string;
+  timeLimitSec?: number;
+  puzzleId: string;
+}
+
 export interface Website {
   domain: string;
   title: string;
   accounts: WebsiteAccount[];
   projects: WebsiteProject[];
   zhouProjects: ZhouProject[];
+  ddos?: DdosConfig;
   capture: CaptureConfig;
   zhouEmailInfo?: {
     email: string;
-    password: string;
   };
 }
 
@@ -207,6 +213,12 @@ export interface PlayerSettings {
 
 export type Flags = Record<string, unknown>;
 
+/** 章节统计：用于最终结局与成就值（见 第一章解谜设计 8C）。 */
+export interface ChapterStats {
+  wrongAttempts: number;
+  hintsUsed: number;
+}
+
 export interface ChapterState {
   unlockedAccounts: string[];
   solvedPuzzles: string[];
@@ -214,6 +226,7 @@ export interface ChapterState {
   readEmails: string[];
   flags: Flags;
   notes: string;
+  stats: ChapterStats;
 }
 
 export interface PlayerState {

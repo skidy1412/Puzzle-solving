@@ -203,7 +203,7 @@ describe("第一章真实内容加载", () => {
     expect(ad.content).not.toContain("高亮");
   });
 
-  it("8 个谜题与设计文档一致，答案校验全部通过", () => {
+  it("9 个谜题与设计文档一致，答案校验全部通过", () => {
     const chapter = store.getChapter("chapter-01")!;
     expect(chapter.puzzles.map((p) => p.id)).toEqual([
       "pz-owner-password",
@@ -214,6 +214,7 @@ describe("第一章真实内容加载", () => {
       "pz-site-admin-login",
       "pz-site-zhou-login",
       "pz-zhou-mail-login",
+      "pz-ddos-stop",
     ]);
     for (const puzzle of chapter.puzzles) {
       expect(puzzle.title?.length ?? 0).toBeGreaterThan(0);
@@ -230,6 +231,11 @@ describe("第一章真实内容加载", () => {
     expect(chapter.puzzles[5].answer).toEqual({ type: "ci-exact", value: "admin:hy_admin" });
     expect(chapter.puzzles[6].answer).toEqual({ type: "ci-exact", value: "zhouyi:oldtrafford" });
     expect(chapter.puzzles[7].answer).toEqual({ type: "ci-exact", value: "matchday99" });
+    expect(chapter.puzzles[8]).toEqual({
+      id: "pz-ddos-stop",
+      title: "全屏 DDoS 攻击停止密码（摩斯密码）",
+      answer: { type: "ci-exact", value: "STOP" },
+    });
 
     const byId = new Map(chapter.puzzles.map((p) => [p.id, p.answer]));
     const cases: Array<[string, string, boolean]> = [
@@ -258,6 +264,14 @@ describe("第一章真实内容加载", () => {
       ["pz-zhou-mail-login", "matchday99", true],
       ["pz-zhou-mail-login", "MATCHDAY99", true],
       ["pz-zhou-mail-login", "matchday", false],
+      ["pz-ddos-stop", "STOP", true],
+      ["pz-ddos-stop", "stop", true],
+      ["pz-ddos-stop", "Stop", true],
+      ["pz-ddos-stop", "  stop  ", true],
+      ["pz-ddos-stop", "STPO", false],
+      ["pz-ddos-stop", "START", false],
+      ["pz-ddos-stop", "... - --- .--.", false],
+      ["pz-ddos-stop", "", false],
     ];
     for (const [puzzleId, input, expected] of cases) {
       expect(validateAnswer(byId.get(puzzleId)!, input), `${puzzleId} <- ${input}`).toBe(expected);
@@ -363,6 +377,14 @@ describe("第一章真实内容加载", () => {
       expect.objectContaining({ id: "football-live", underAttack: true }),
     ]);
 
+    // 全屏 DDoS 攻击配置（摩斯密码）
+    expect(site.ddos).toEqual({
+      morse: "... - --- .--.",
+      timeLimitSec: 60,
+      puzzleId: "pz-ddos-stop",
+    });
+    expect(site.ddos!.morse.split(" ")).toEqual(["...", "-", "---", ".--."]);
+
     const capture = site.capture!;
     expect(capture.fileName).toBe("capture.txt");
     const text = capture.content;
@@ -424,7 +446,7 @@ describe("第一章真实内容加载", () => {
     expect(decoded).toContain(site.zhouEmailInfo!.email);
   });
 
-  it("8 条渐进提示存在且不直接写出答案明文", () => {
+  it("9 条渐进提示存在且不直接写出答案明文", () => {
     const chapter = store.getChapter("chapter-01")!;
     const hints = chapter.hints!;
     expect(hints.map((h) => h.id)).toEqual([
@@ -436,7 +458,17 @@ describe("第一章真实内容加载", () => {
       "hint-site-login",
       "hint-capture",
       "hint-zhou-mail",
+      "hint-ddos",
     ]);
+    expect(hints[8]).toEqual({
+      id: "hint-ddos",
+      title: "停止 DDoS 攻击",
+      steps: [
+        "屏幕上的点划是摩斯密码。",
+        "按标准摩斯码对照表把 ... - --- .--. 拆成四个字母。",
+        "四个字母的英文意思是“停下”。",
+      ],
+    });
     const forbidden = [
       "0713hello-world",
       "0713hello world",
@@ -447,6 +479,7 @@ describe("第一章真实内容加载", () => {
       "admin:hy_admin",
       "zhouyi:oldtrafford",
       "matchday99",
+      "STOP",
     ];
     for (const hint of hints) {
       expect(hint.title.length).toBeGreaterThan(0);
@@ -480,14 +513,30 @@ describe("第一章真实内容加载", () => {
       "admin:hy_admin",
       "zhouyi:oldtrafford",
       "matchday99",
+      "STOP",
     ];
     for (const secret of forbidden) {
       expect(json, `下发内容不应包含 ${secret}`).not.toContain(secret);
     }
 
+    // pz-ddos-stop 脱敏后只保留 id 与 title，不含 answer
+    const publicDdosPuzzle = publicContent.puzzles.find((p) => p.id === "pz-ddos-stop");
+    expect(publicDdosPuzzle).toEqual({
+      id: "pz-ddos-stop",
+      title: "全屏 DDoS 攻击停止密码（摩斯密码）",
+    });
+    expect("answer" in (publicDdosPuzzle as Record<string, unknown>)).toBe(false);
+
+    // 全屏 DDoS 攻击配置（摩斯码/倒计时/谜题 id）需下发给前端
+    const publicSite = publicContent.websites![0];
+    expect(publicSite.ddos).toEqual({
+      morse: "... - --- .--.",
+      timeLimitSec: 60,
+      puzzleId: "pz-ddos-stop",
+    });
+
     // 周工邮箱密码只能通过解码 capture 十六进制负载获得：
     // capture.content 不含可读明文列，zhouEmailInfo 只含 email 元信息
-    const publicSite = publicContent.websites![0];
     expect(JSON.stringify(publicSite.capture)).not.toContain("matchday99");
     expect(JSON.stringify(publicSite.capture)).not.toContain("zhouyi@dev-local.internal");
     expect(JSON.stringify(publicSite.zhouEmailInfo)).not.toContain("matchday99");
@@ -568,6 +617,40 @@ describe("validateChapterContent 非法内容检测", () => {
     const result = validateChapterContent(broken, "chapter-01");
     expect(result.chapter).toBeNull();
     expect(result.errors.some((e) => e.includes("zhouEmailInfo") && e.includes("password"))).toBe(true);
+  });
+
+  it("websites[].ddos 非空 morse 与正数 timeLimitSec 校验", () => {
+    const brokenEmpty = JSON.parse(JSON.stringify(base)) as unknown as {
+      websites: Array<{ ddos: Record<string, unknown> }>;
+    };
+    brokenEmpty.websites[0].ddos.morse = "   ";
+    const emptyResult = validateChapterContent(brokenEmpty, "chapter-01");
+    expect(emptyResult.chapter).toBeNull();
+    expect(emptyResult.errors.some((e) => e.includes("ddos.morse"))).toBe(true);
+
+    const brokenLimit = JSON.parse(JSON.stringify(base)) as unknown as {
+      websites: Array<{ ddos: Record<string, unknown> }>;
+    };
+    brokenLimit.websites[0].ddos.timeLimitSec = 0;
+    const limitResult = validateChapterContent(brokenLimit, "chapter-01");
+    expect(limitResult.chapter).toBeNull();
+    expect(limitResult.errors.some((e) => e.includes("ddos.timeLimitSec"))).toBe(true);
+
+    const brokenNegative = JSON.parse(JSON.stringify(base)) as unknown as {
+      websites: Array<{ ddos: Record<string, unknown> }>;
+    };
+    brokenNegative.websites[0].ddos.timeLimitSec = -5;
+    expect(validateChapterContent(brokenNegative, "chapter-01").errors.some((e) => e.includes("timeLimitSec"))).toBe(true);
+  });
+
+  it("websites[].ddos.puzzleId 指向不存在的谜题时报错", () => {
+    const broken = JSON.parse(JSON.stringify(base)) as unknown as {
+      websites: Array<{ ddos: Record<string, unknown> }>;
+    };
+    broken.websites[0].ddos.puzzleId = "pz-not-exist";
+    const result = validateChapterContent(broken, "chapter-01");
+    expect(result.chapter).toBeNull();
+    expect(result.errors.some((e) => e.includes("ddos.puzzleId"))).toBe(true);
   });
 
   it("非法章节会被 loadContentStore 跳过并记录错误", () => {

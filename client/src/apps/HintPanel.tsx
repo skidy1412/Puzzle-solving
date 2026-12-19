@@ -1,15 +1,15 @@
 import type { ReactElement } from "react";
 import type { Hint } from "../api/types";
 import { PixelIcon } from "../components/PixelIcon";
-import { getHintLevel, withHintLevel } from "../lib/flags";
+import { getHintLevel } from "../lib/flags";
 import { useGameStore } from "../state/gameStore";
 import type { AppProps } from "./types";
 
-/** 渐进式提示：按 chapter.json 的 hints 逐级显示，进度存 flags.hintLevels。 */
+/** 渐进式提示：按 chapter.json 的 hints 逐级显示，进度存 flags.hintLevels；每次揭示一级 stats.hintsUsed +1。 */
 export function HintPanel(_props: AppProps): ReactElement {
   const content = useGameStore((s) => s.content);
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
-  const setFlag = useGameStore((s) => s.setFlag);
+  const revealHint = useGameStore((s) => s.revealHint);
 
   const hints = content?.hints ?? [];
 
@@ -18,10 +18,7 @@ export function HintPanel(_props: AppProps): ReactElement {
   }
 
   const showNext = (hint: Hint): void => {
-    const current = getHintLevel(chapter.flags, hint.id);
-    const next = Math.min(hint.steps.length, current + 1);
-    if (next === current) return;
-    setFlag("hintLevels", withHintLevel(chapter.flags, hint.id, next), { immediate: true });
+    revealHint(hint.id, hint.steps.length);
   };
 
   return (

@@ -17,7 +17,7 @@ function identityLabel(website: Website, role: BrowserRole | null): string {
   return `${account.displayName}（${account.username}）`;
 }
 
-interface DdosPageProps {
+interface DdosStoppedPageProps {
   website: Website;
   projectId: string;
   alreadyCaptured: boolean;
@@ -25,27 +25,20 @@ interface DdosPageProps {
   onCaptured: () => void;
 }
 
-/** 黑客风 DDoS 告警页 + 【抓包】模拟动画。 */
-function DdosAlertPage({ website, projectId, alreadyCaptured, onBack, onCaptured }: DdosPageProps): ReactElement {
+/** 攻击停止后的项目页：状态为“攻击已停止”，提供【抓包】入口与模拟动画。 */
+function DdosStoppedPage({
+  website,
+  projectId,
+  alreadyCaptured,
+  onBack,
+  onCaptured,
+}: DdosStoppedPageProps): ReactElement {
   const project = website.zhouProjects?.find((item) => item.id === projectId);
-  const targetName = project?.id ?? projectId;
   const captureFileName = website.capture?.fileName ?? "capture.txt";
 
-  const [requests, setRequests] = useState(1284193);
   const [capturing, setCapturing] = useState(false);
   const [progress, setProgress] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    const tick = setInterval(() => {
-      setRequests((prev) => {
-        const delta = Math.floor(Math.random() * 900) - 260;
-        const next = prev + delta;
-        return next < 1200000 ? 1200000 + Math.floor(Math.random() * 500) : next;
-      });
-    }, 180);
-    return () => clearInterval(tick);
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -61,6 +54,7 @@ function DdosAlertPage({ website, projectId, alreadyCaptured, onBack, onCaptured
     setCapturing(true);
     setProgress(0);
     let current = 0;
+    // 约 2.4 秒完成抓包动画
     timerRef.current = setInterval(() => {
       current = Math.min(100, current + 5);
       setProgress(current);
@@ -75,44 +69,61 @@ function DdosAlertPage({ website, projectId, alreadyCaptured, onBack, onCaptured
     }, 120);
   };
 
+  const readme = `# ${project?.id ?? projectId}\n\n${project?.description ?? "周一的个人项目。"}\n\n## 文件\n- README.md\n- src/main.ts\n- src/utils.ts\n- .gitignore`;
+
   return (
-    <div className="xp-ddos">
-      <div className="xp-ddos-top">
-        <button type="button" className="xp-ddos-back" onClick={onBack}>
-          ← 返回项目列表
-        </button>
-      </div>
-      <div className="xp-ddos-screen" role="alert">
-        <div className="xp-ddos-title xp-ddos-blink">[WARNING]  DDoS ATTACK DETECTED</div>
-        <div className="xp-ddos-line">Target : {targetName}</div>
-        <div className="xp-ddos-line xp-ddos-status">Status : UNDER ATTACK  --  ACCESS TEMPORARILY BLOCKED</div>
-        <div className="xp-ddos-line">
-          Incoming requests : {requests.toLocaleString("en-US")} /s  (↑)
+    <div className="xp-codehub-body">
+      <button type="button" className="xp-linkbtn" onClick={onBack}>
+        ← 返回项目列表
+      </button>
+      <div className="xp-repo-detail">
+        <h2 className="xp-repo-detail-title">{project?.name ?? projectId}</h2>
+        <div className="xp-repo-detail-meta">
+          <span>合作者：无</span>
         </div>
-        <div className="xp-ddos-line">Traffic source   : UNKNOWN / SPOOFED</div>
+        <div className="xp-repo-detail-desc">{project?.description ?? "周一的个人项目。"}</div>
 
-        {capturing && (
-          <div className="xp-ddos-capture">
-            <div className="xp-ddos-line">[*] Capturing packets on eth0 ... {progress}%</div>
-            <div className="xp-ddos-progress">
-              <div className="xp-ddos-progress-fill" style={{ width: `${progress}%` }} />
-            </div>
+        <div className="xp-capture-panel" role="status" aria-label="项目状态与抓包">
+          <div className="xp-capture-row">
+            <span className="xp-capture-label">Status</span>
+            <span className="xp-capture-ok">ATTACK HALTED / 攻击已停止</span>
           </div>
-        )}
+          <div className="xp-capture-row">
+            <span className="xp-capture-label">Target</span>
+            <span>{project?.id ?? projectId}</span>
+          </div>
+          <div className="xp-capture-note">
+            攻击已停止，服务流量已恢复正常。可在服务器上抓取残留的网络数据包，分析攻击来源。
+          </div>
 
-        {!capturing && alreadyCaptured && (
-          <div className="xp-ddos-done">抓包完成，已保存到桌面：{captureFileName}</div>
-        )}
+          {capturing && (
+            <div className="xp-capture-progress-area">
+              <div className="xp-ddos-line">[*] Capturing packets on eth0 ... {progress}%</div>
+              <div className="xp-ddos-progress">
+                <div className="xp-ddos-progress-fill" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
 
-        <div className="xp-ddos-actions">
-          <button
-            type="button"
-            className="xp-ddos-btn"
-            onClick={startCapture}
-            disabled={capturing}
-          >
-            {capturing ? "抓包中…" : alreadyCaptured ? "重新抓包" : "抓包"}
-          </button>
+          {!capturing && alreadyCaptured && (
+            <div className="xp-ddos-done">抓包完成，已保存到桌面：{captureFileName}</div>
+          )}
+
+          <div className="xp-capture-actions">
+            <button
+              type="button"
+              className="xp-btn xp-btn-primary"
+              onClick={startCapture}
+              disabled={capturing}
+            >
+              {capturing ? "抓包中…" : alreadyCaptured ? "重新抓包" : "抓包"}
+            </button>
+          </div>
+        </div>
+
+        <div className="xp-readme xp-sunken">
+          <div className="xp-readme-title">README.md</div>
+          <pre className="xp-readme-body">{readme}</pre>
         </div>
       </div>
     </div>
@@ -380,7 +391,12 @@ export function Browser(_props: AppProps): ReactElement {
                 >
                   <span className="xp-repo-name">
                     {item.name}
-                    {item.underAttack && <span className="xp-badge-danger">遭受攻击</span>}
+                    {item.underAttack &&
+                      (flags.ddosStopped === true ? (
+                        <span className="xp-badge-safe">攻击已停止</span>
+                      ) : (
+                        <span className="xp-badge-danger">遭受攻击</span>
+                      ))}
                   </span>
                   <span className="xp-repo-desc">{item.description ?? "周一的个人项目。"}</span>
                 </button>
@@ -391,15 +407,27 @@ export function Browser(_props: AppProps): ReactElement {
       );
     }
 
-    // DDoS 告警页
+    // 攻击已停止后的项目页（触发全屏攻击时覆盖层在 App 顶层接管）
+    if (page.type === "ddos-stopped") {
+      return (
+        <div className="xp-codehub">
+          {renderSiteHeader()}
+          <DdosStoppedPage
+            website={website}
+            projectId={page.projectId}
+            alreadyCaptured={flags.packetCaptured === true}
+            onBack={backToProjects}
+            onCaptured={() => setFlag("packetCaptured", true, { immediate: true })}
+          />
+        </div>
+      );
+    }
+
     return (
-      <DdosAlertPage
-        website={website}
-        projectId={page.projectId}
-        alreadyCaptured={flags.packetCaptured === true}
-        onBack={backToProjects}
-        onCaptured={() => setFlag("packetCaptured", true, { immediate: true })}
-      />
+      <div className="xp-codehub">
+        {renderSiteHeader()}
+        {renderProjectDetail(undefined)}
+      </div>
     );
   };
 

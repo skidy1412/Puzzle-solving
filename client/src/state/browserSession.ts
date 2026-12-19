@@ -21,7 +21,7 @@ export type BrowserPage =
   | { type: "codehub-login" }
   | { type: "codehub-admin"; projectId: string | null }
   | { type: "codehub-zhou"; projectId: string | null }
-  | { type: "ddos"; projectId: string };
+  | { type: "ddos-stopped"; projectId: string };
 
 export type BrowserLoginError = "wrong" | "network" | null;
 
@@ -48,6 +48,7 @@ interface BrowserSessionState {
   submitLogin: () => Promise<void>;
   logoutSite: () => void;
   openProject: (projectId: string) => void;
+  showStoppedProject: (projectId: string) => void;
   backToProjects: () => void;
 }
 
@@ -89,11 +90,57 @@ function resolvePage(raw: string | null, role: BrowserRole | null): BrowserPage 
   return { type: "unreachable", url: normalized };
 }
 
+/**
+ * 当前会话的 CodeHub 登录标记（sessionStorage）：
+ * 历史已登录记录仍保存在 flags（siteAdminLoggedIn/siteZhouLoggedIn），
+ * 该标记只区分“当前会话最后一次登录的角色”或“已退出”，使刷新后仍停留在登录页。
+ */
+const CODEHUB_SESSION_KEY = "puzzle-computer:codehub-session";
+type CodehubSessionValue = BrowserRole | "logged-out";
+
+function readCodehubSession(): CodehubSessionValue | null {
+  try {
+    if (typeof window === "undefined") return null;
+    const value = window.sessionStorage.getItem(CODEHUB_SESSION_KEY);
+    if (value === "admin" || value === "zhou" || value === "logged-out") return value;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCodehubSession(value: CodehubSessionValue): void {
+  try {
+    if (typeof window === "undefined") return;
+    window.sessionStorage.setItem(CODEHUB_SESSION_KEY, value);
+  } catch {
+    // sessionStorage 不可用时忽略（仅影响刷新后的站点登录态恢复）
+  }
+}
+
+/** 重置进度时清空该会话标记，恢复“按历史 flags 恢复”的初始行为。 */
+export function clearCodehubSessionMarker(): void {
+  try {
+    if (typeof window === "undefined") return;
+    window.sessionStorage.removeItem(CODEHUB_SESSION_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function resolveSessionRole(flags: Flags | undefined): BrowserRole | null {
+  const marker = readCodehubSession();
+  if (marker === "logged-out") return null;
+  if (marker === null) return siteRoleFromFlags(flags);
+  const flag = siteLoginFlag(marker);
+  return flag && flags?.[flag] === true ? marker : siteRoleFromFlags(flags);
+}
+
 function sessionFromFlags(flags: Flags | undefined): Partial<BrowserSessionState> {
   const game = useGameStore.getState();
   const website = game.content?.websites?.[0] ?? null;
   if (website && flags?.siteDomainUnlocked === true) {
-    const role = siteRoleFromFlags(flags);
+    const role = resolveSessionRole(flags);
     const url = normalizeAddress(website.domain) ?? website.domain;
     return {
       initialized: true,
@@ -207,6 +254,7 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
       const nextRole: BrowserRole = account.role === "zhou" ? "zhou" : "admin";
       const flag = siteLoginFlag(account.role);
       if (flag) useGameStore.getState().setFlag(flag, true, { immediate: true });
+      writeCodehubSession(nextRole);
       set({
         loginBusy: false,
         loginError: null,
@@ -222,6 +270,7 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
   },
 
   logoutSite: () => {
+    writeCodehubSession("logged-out");
     set({
       role: null,
       page: { type: "codehub-login" },
@@ -239,14 +288,38 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
       return;
     }
     if (role === "zhou") {
-      const { website } = siteSnapshot();
+      const { website, flags } = siteSnapshot();
       const project = website?.zhouProjects?.find((item) => item.id === projectId);
       if (project?.underAttack) {
-        set({ page: { type: "ddos", projectId } });
+        // 未停止过攻击：立即触发全屏 DDoS 攻击并持久化（ddosTriggered）；
+        // 已停止过攻击（ddosStopped）：再次进入直接显示“攻击已停止”的项目页。
+        if (flags.ddosStopped !== true && flags.ddosTriggered !== true) {
+          useGameStore.getState().setFlag("ddosTriggered", true, { immediate: true });
+        }
+        set({ page: { type: "ddos-stopped", projectId } });
       } else {
         set({ page: { type: "codehub-zhou", projectId } });
       }
     }
+  },
+
+  showStoppedProject: (projectId) => {
+    // 攻击停止后（含刷新后恢复攻击再停止的情形）回到 football-live 项目页
+    const { website, flags } = siteSnapshot();
+    if (!website) return;
+    if (!get().initialized) {
+      set(sessionFromFlags(flags));
+    }
+    const url = normalizeAddress(website.domain) ?? website.domain;
+    set((state) => ({
+      initialized: true,
+      role: state.role ?? "zhou",
+      addressInput: state.addressInput || url,
+      history: state.history.length > 0 ? state.history : [url],
+      historyIndex: state.history.length > 0 ? state.historyIndex : 0,
+      page: { type: "ddos-stopped", projectId },
+      loginError: null,
+    }));
   },
 
   backToProjects: () => {

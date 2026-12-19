@@ -416,6 +416,52 @@
   margin-top: 4px;
 }
 
+.xp-mail-quickentry {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #9a9a9a;
+}
+
+.xp-mail-quickentry-title {
+  margin-bottom: 8px;
+  color: #333333;
+  font-size: 12px;
+}
+
+.xp-mail-quickentry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xp-mail-quickentry-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid #808080;
+  background: #d4d4d4;
+  color: #111111;
+  font-family: var(--xp-font);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #404040;
+}
+
+.xp-mail-quickentry-btn:hover {
+  background: #e4e4e4;
+}
+
+.xp-mail-quickentry-btn span {
+  color: #555555;
+  font-family: var(--xp-mono);
+  font-size: 12px;
+}
+
 .xp-mail-error {
   min-height: 18px;
   color: var(--xp-danger);
@@ -935,6 +981,15 @@
   font-weight: normal;
 }
 
+.xp-badge-safe {
+  padding: 1px 6px;
+  border: 1px solid #4ac26b;
+  background: #dafbe1;
+  color: #116329;
+  font-size: 11px;
+  font-weight: normal;
+}
+
 .xp-repo-detail {
   display: flex;
   flex-direction: column;
@@ -979,59 +1034,93 @@
   word-break: break-word;
 }
 
-.xp-ddos {
-  min-height: 100%;
+/* ---------- 全屏 DDoS 攻击覆盖层 ---------- */
+
+.xp-ddos-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
   display: flex;
-  flex-direction: column;
-  background: #030703;
-  color: #37ff6b;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+  background: radial-gradient(circle at 50% 30%, #2a0303 0%, #070000 62%, #000000 100%);
+  color: #ff5a5a;
   font-family: var(--xp-mono);
+  cursor: not-allowed;
+  user-select: none;
+  animation: xp-ddos-alarm 1.1s ease-in-out infinite;
 }
 
-.xp-ddos-top {
-  padding: 8px 12px;
-  border-bottom: 1px solid #123d1c;
+.xp-ddos-overlay.is-intensified {
+  animation-duration: 0.32s;
+  background: radial-gradient(circle at 50% 30%, #4d0606 0%, #120000 62%, #000000 100%);
 }
 
-.xp-ddos-back {
-  padding: 3px 8px;
-  border: 1px solid #2f9e4a;
-  background: transparent;
-  color: #7dffa0;
-  font-family: inherit;
-  font-size: 12px;
+.xp-ddos-overlay.is-halted {
+  background: radial-gradient(circle at 50% 40%, #063a18 0%, #021a0b 60%, #010b05 100%);
+  color: #4dff88;
+  cursor: default;
+  animation: none;
+  box-shadow:
+    inset 0 0 0 2px rgba(77, 255, 136, 0.6),
+    inset 0 0 180px rgba(0, 255, 100, 0.15);
 }
 
-.xp-ddos-back:hover {
-  background: #0e2a14;
+@keyframes xp-ddos-alarm {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 40, 40, 0.5),
+      inset 0 0 120px rgba(255, 0, 0, 0.14);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 5px rgba(255, 40, 40, 0.95),
+      inset 0 0 230px rgba(255, 0, 0, 0.42);
+  }
 }
 
-.xp-ddos-screen {
-  flex: 1;
-  min-height: 340px;
+.xp-ddos-frame {
+  width: min(980px, 100%);
+  margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 34px 34px 28px;
+  gap: 16px;
 }
 
-.xp-ddos-title {
-  font-size: 22px;
+.xp-ddos-warning {
+  text-align: center;
+  font-size: clamp(24px, 4.2vw, 44px);
   font-weight: bold;
-  letter-spacing: 1px;
-  color: #ff4040;
-  text-shadow: 0 0 8px rgba(255, 64, 64, 0.45);
-  white-space: pre-wrap;
+  letter-spacing: 3px;
+  color: #ff2b2b;
+  text-shadow: 0 0 16px rgba(255, 43, 43, 0.75);
+  word-break: break-word;
 }
 
 .xp-ddos-blink {
-  animation: xp-ddos-blink 0.85s steps(2) infinite;
+  animation: xp-ddos-blink 0.75s steps(2) infinite;
+}
+
+.xp-ddos-overlay.is-intensified .xp-ddos-blink {
+  animation-duration: 0.28s;
 }
 
 @keyframes xp-ddos-blink {
   50% {
-    opacity: 0.35;
+    opacity: 0.28;
   }
+}
+
+.xp-ddos-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px solid #7a1515;
+  background: rgba(20, 2, 2, 0.72);
 }
 
 .xp-ddos-line {
@@ -1041,15 +1130,278 @@
 }
 
 .xp-ddos-status {
-  color: #ff6b6b;
+  color: #ff3b3b;
   font-weight: bold;
 }
 
-.xp-ddos-capture {
+.xp-ddos-requests {
+  color: #ffb347;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.xp-ddos-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xp-ddos-countdown-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: #ff9b9b;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.xp-ddos-seconds {
+  color: #ffd24a;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.xp-ddos-seconds.is-urgent {
+  color: #ff2b2b;
+  animation: xp-ddos-blink 0.4s steps(2) infinite;
+}
+
+.xp-ddos-countdown-bar {
+  height: 18px;
+  padding: 2px;
+  border: 1px solid #a32020;
+  background: #1a0303;
+}
+
+.xp-ddos-countdown-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff2b2b, #ff7a45);
+  transition: width 1s linear;
+}
+
+.xp-ddos-countdown-fill.is-urgent {
+  background: #ff1f1f;
+  animation: xp-ddos-blink 0.35s steps(2) infinite;
+}
+
+.xp-ddos-signal-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid #7a1515;
+  background: rgba(28, 2, 2, 0.78);
+}
+
+.xp-ddos-morse-label {
+  color: #ff8a8a;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.xp-ddos-morse-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.xp-ddos-signal {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid #5c1010;
+  background: #240606;
+  box-shadow: inset 0 0 12px #000000;
+  transition:
+    background 0.05s linear,
+    box-shadow 0.05s linear;
+}
+
+.xp-ddos-signal.is-on {
+  background: #ff3b30;
+  border-color: #ffb199;
+  box-shadow:
+    0 0 28px 9px rgba(255, 59, 48, 0.88),
+    inset 0 0 10px rgba(255, 255, 255, 0.55);
+}
+
+.xp-ddos-morse-string {
+  display: block;
+  color: #ffc7c7;
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: bold;
+  letter-spacing: 4px;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.xp-ddos-morse-token {
+  display: inline;
+}
+
+.xp-ddos-morse-token + .xp-ddos-morse-token {
+  margin-left: 10px;
+}
+
+.xp-ddos-morse-token .is-lit {
+  color: #fff3b0;
+  text-shadow: 0 0 14px rgba(255, 220, 80, 0.95);
+}
+
+.xp-ddos-morse-empty {
+  color: #ff8a8a;
+}
+
+.xp-ddos-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xp-ddos-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.xp-ddos-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 12px 14px;
+  border: 2px solid #ff4b4b;
+  background: #1a0505;
+  color: #fff0f0;
+  font-family: var(--xp-mono);
+  font-size: 18px;
+  letter-spacing: 2px;
+  outline: none;
+  cursor: text;
+  user-select: text;
+}
+
+.xp-ddos-input:focus {
+  border-color: #ffd24a;
+  box-shadow: 0 0 0 2px rgba(255, 210, 74, 0.35);
+}
+
+.xp-ddos-input::placeholder {
+  color: #b05050;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.xp-ddos-submit {
+  padding: 10px 26px;
+  border: 2px solid #ffb199;
+  background: #d61f1f;
+  color: #fff6f6;
+  font-family: var(--xp-font);
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.xp-ddos-submit:hover:not(:disabled) {
+  background: #ff3b30;
+}
+
+.xp-ddos-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.xp-ddos-error {
+  min-height: 22px;
+  color: #ffd24a;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.xp-ddos-foot {
+  text-align: center;
+  color: #b05050;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.xp-ddos-halted-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  font-family: var(--xp-mono);
+}
+
+.xp-ddos-halted-title {
+  color: #4dff88;
+  font-size: clamp(30px, 5vw, 56px);
+  font-weight: bold;
+  letter-spacing: 5px;
+  text-shadow: 0 0 18px rgba(77, 255, 136, 0.75);
+}
+
+.xp-ddos-halted-sub {
+  font-size: 24px;
+  letter-spacing: 4px;
+}
+
+.xp-ddos-halted-note {
+  color: #9dffb8;
+  font-size: 14px;
+}
+
+/* ---------- 攻击停止后的项目页与抓包 ---------- */
+
+.xp-capture-panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid #1f6b36;
+  background: #04140a;
+  color: #5cff8a;
+  font-family: var(--xp-mono);
+}
+
+.xp-capture-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.xp-capture-label {
+  min-width: 58px;
+  color: #2f9e4a;
+}
+
+.xp-capture-ok {
+  color: #7dffa0;
+  font-weight: bold;
+}
+
+.xp-capture-note {
+  color: #9dffb8;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.xp-capture-progress-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xp-capture-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .xp-ddos-progress {
@@ -1067,36 +1419,11 @@
 }
 
 .xp-ddos-done {
-  margin-top: 10px;
   padding: 8px 10px;
   border: 1px solid #2f9e4a;
   background: #08240f;
   color: #9dffb8;
   font-size: 13px;
-}
-
-.xp-ddos-actions {
-  margin-top: 16px;
-}
-
-.xp-ddos-btn {
-  padding: 8px 24px;
-  border: 2px solid #9dffb8;
-  background: #37ff6b;
-  color: #03140a;
-  font-family: var(--xp-font);
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.xp-ddos-btn:hover:not(:disabled) {
-  background: #6dff96;
-}
-
-.xp-ddos-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 /* ---------- 提示 ---------- */

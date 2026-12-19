@@ -5,6 +5,7 @@ import { Wallpaper } from "./components/Wallpaper";
 import { Desktop } from "./desktop/Desktop";
 import { useGameStore } from "./state/gameStore";
 import { BootScreen } from "./system/BootScreen";
+import { DdosAttackOverlay } from "./system/DdosAttackOverlay";
 import { LoginScreen } from "./system/LoginScreen";
 
 function LoadingScreen(): ReactElement {
@@ -59,18 +60,28 @@ export function App(): ReactElement {
     });
   }, [bootstrap]);
 
-  if (phase === "loading") return <LoadingScreen />;
-  if (phase === "error") {
-    return (
-      <ErrorScreen
-        message={errorMessage}
-        onRetry={() => {
-          void bootstrap();
-        }}
-      />
-    );
-  }
-  if (phase === "boot") return <BootScreen />;
-  if (phase === "login") return <LoginScreen />;
-  return <Desktop />;
+  const renderScreen = (): ReactElement => {
+    if (phase === "loading") return <LoadingScreen />;
+    if (phase === "error") {
+      return (
+        <ErrorScreen
+          message={errorMessage}
+          onRetry={() => {
+            void bootstrap();
+          }}
+        />
+      );
+    }
+    if (phase === "boot") return <BootScreen />;
+    if (phase === "login") return <LoginScreen />;
+    return <Desktop />;
+  };
+
+  // 全屏 DDoS 攻击覆盖层挂在最顶层：只要攻击生效（含刷新恢复）就覆盖任何界面。
+  return (
+    <>
+      {renderScreen()}
+      <DdosAttackOverlay />
+    </>
+  );
 }

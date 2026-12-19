@@ -125,6 +125,15 @@ export interface WebsiteCapture {
   content: string;
 }
 
+export interface WebsiteDdos {
+  /** 摩斯码字符串（由空格分隔的点划序列；默认 "... - --- .--." 解出 STOP） */
+  morse: string;
+  /** 全屏攻击倒计时秒数（正数） */
+  timeLimitSec: number;
+  /** 停止密码校验谜题 id（如 pz-ddos-stop） */
+  puzzleId: string;
+}
+
 export interface WebsiteZhouEmailInfo {
   /** 仅元信息；密码不得出现在下发内容中，只能靠解码 capture.txt 的十六进制负载获得 */
   email: string;
@@ -136,6 +145,7 @@ export interface Website {
   accounts: WebsiteAccount[];
   projects: WebsiteProject[];
   zhouProjects: WebsiteProject[];
+  ddos?: WebsiteDdos;
   capture?: WebsiteCapture;
   zhouEmailInfo?: WebsiteZhouEmailInfo;
 }

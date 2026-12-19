@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 import type { Email } from "../api/types";
 import { Modal } from "../components/Modal";
 import { PixelIcon } from "../components/PixelIcon";
@@ -8,6 +8,7 @@ import {
   MYSTERIOUS_REPLY_SUBJECT,
   MYSTERIOUS_SENDER,
   getEmailsForFolder,
+  getLoggedInMailboxes,
   getMailboxAddress,
   isMysteriousOriginal,
   isValidEmailFormat,
@@ -58,6 +59,7 @@ export function MailClient(_props: AppProps): ReactElement {
   const setPasswordInput = useMailSession((s) => s.setPasswordInput);
   const submitLogin = useMailSession((s) => s.submitLogin);
   const switchMailbox = useMailSession((s) => s.switchMailbox);
+  const enterLoggedInMailbox = useMailSession((s) => s.enterLoggedInMailbox);
   const logoutMailbox = useMailSession((s) => s.logoutMailbox);
   const selectFolder = useMailSession((s) => s.selectFolder);
   const openEmail = useMailSession((s) => s.openEmail);
@@ -74,6 +76,8 @@ export function MailClient(_props: AppProps): ReactElement {
   const [emailFormatError, setEmailFormatError] = useState<string | null>(null);
   const [emailModalValue, setEmailModalValue] = useState<string | null>(null);
   const [loginShake, setLoginShake] = useState(0);
+  const readerPaneRef = useRef<HTMLDivElement>(null);
+  const replyPanelRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     init(flags);
@@ -82,6 +86,21 @@ export function MailClient(_props: AppProps): ReactElement {
   useEffect(() => {
     if (loginError === "wrong") setLoginShake((value) => value + 1);
   }, [loginError]);
+
+  // 展开回复面板时把阅读区滚动到面板可见（正文输入框与发送按钮立即可操作）
+  useEffect(() => {
+    if (!replying) return;
+    const pane = readerPaneRef.current;
+    const panel = replyPanelRef.current;
+    if (!pane || !panel) return;
+    const paneRect = pane.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    if (panelRect.bottom > paneRect.bottom) {
+      pane.scrollTop += panelRect.bottom - paneRect.bottom + 8;
+    } else if (panelRect.top < paneRect.top) {
+      pane.scrollTop -= paneRect.top - panelRect.top + 8;
+    }
+  }, [replying]);
 
   const handleLoginSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -114,6 +133,7 @@ export function MailClient(_props: AppProps): ReactElement {
   };
 
   const renderLogin = (): ReactElement => {
+    const loggedInMailboxes = getLoggedInMailboxes(flags);
     return (
       <div className="xp-mail-login">
         <div className="xp-mail-login-card xp-raised">
@@ -164,6 +184,25 @@ export function MailClient(_props: AppProps): ReactElement {
               </button>
             </div>
           </form>
+
+          {loggedInMailboxes.length > 0 && (
+            <div className="xp-mail-quickentry">
+              <div className="xp-mail-quickentry-title">已登录邮箱（点击直接进入）</div>
+              <div className="xp-mail-quickentry-list">
+                {loggedInMailboxes.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="xp-mail-quickentry-btn"
+                    onClick={() => enterLoggedInMailbox(id)}
+                  >
+                    <strong>{MAILBOX_LABEL[id]}</strong>
+                    <span>{getMailboxAddress(id, emails)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -234,7 +273,7 @@ export function MailClient(_props: AppProps): ReactElement {
             })}
           </div>
 
-          <div className="xp-mail-reader-pane">
+          <div className="xp-mail-reader-pane" ref={readerPaneRef}>
             {!selectedEmail ? (
               <div className="xp-mail-reader-empty">选择一封邮件阅读。</div>
             ) : (
@@ -261,7 +300,7 @@ export function MailClient(_props: AppProps): ReactElement {
                         回复
                       </button>
                     ) : (
-                      <form className="xp-mail-reply-panel xp-sunken" onSubmit={handleReplySubmit}>
+                      <form className="xp-mail-reply-panel xp-sunken" ref={replyPanelRef} onSubmit={handleReplySubmit}>
                         <div className="xp-mail-reply-title">回复邮件</div>
                         <label className="xp-field">
                           <span className="xp-field-label">收件人</span>

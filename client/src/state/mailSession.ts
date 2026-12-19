@@ -7,6 +7,7 @@ import {
   MAILBOX_LOGIN_PUZZLE,
   matchMailboxForLogin,
   planMailboxSwitch,
+  resolveQuickEntryMailbox,
   resolveRestoredMailbox,
   type MailboxId,
   type MailLoginError,
@@ -43,6 +44,7 @@ interface MailSessionState {
   setPasswordInput: (value: string) => void;
   submitLogin: () => Promise<void>;
   switchMailbox: () => void;
+  enterLoggedInMailbox: (mailbox: MailboxId) => void;
   logoutMailbox: () => void;
   selectFolder: (folder: EmailFolder) => void;
   openEmail: (emailId: string) => void;
@@ -111,6 +113,10 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
     const mailbox = matchMailboxForLogin(accountInput, passwordInput, emails);
     if (!mailbox) {
       // 地址不存在、地址不匹配或密码为空：统一错误提示，不泄露账号是否存在
+      // 仅“非空地址 + 非空密码但地址不匹配”计入 wrongAttempts（空输入不计数，见 8C.1）
+      if (accountInput.trim().length > 0 && passwordInput.trim().length > 0) {
+        game.recordWrongAttempt();
+      }
       set({ loginError: "wrong" });
       return;
     }
@@ -140,6 +146,19 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
     const plan = planMailboxSwitch(mailbox, flags);
     set({
       mailbox: plan.mailbox,
+      ...emptyReadingState,
+      ...emptyLoginForm,
+    });
+  },
+
+  enterLoggedInMailbox: (mailbox) => {
+    // 登录页快捷入口：仅已登录过的邮箱可免密直接进入（等同【切换邮箱】直切）
+    if (get().loginBusy) return;
+    const { state, chapterId } = useGameStore.getState();
+    const flags = state?.chapters[chapterId]?.flags ?? {};
+    if (resolveQuickEntryMailbox(mailbox, flags) === null) return;
+    set({
+      mailbox,
       ...emptyReadingState,
       ...emptyLoginForm,
     });

@@ -11,9 +11,11 @@ import type {
   StateResponse,
 } from "../api/types";
 import { syncBgmSettings } from "../audio/bgm";
+import { getHintLevel, withHintLevel } from "../lib/flags";
 import {
   canRestoreAccount,
   clampVolume,
+  createDefaultStats,
   createInitialState,
   emptyChapterState,
   normalizeChapterState,
@@ -53,6 +55,8 @@ interface GameStore {
   logout: () => void;
   resetProgress: () => void;
   validate: (puzzleId: string, input: string) => Promise<ValidateResult>;
+  recordWrongAttempt: () => void;
+  revealHint: (hintId: string, totalSteps: number) => boolean;
   setFlag: (key: string, value: unknown, opts?: { immediate?: boolean }) => void;
   setFlags: (partial: Record<string, unknown>, opts?: { immediate?: boolean }) => void;
   addReadEmail: (emailId: string, opts?: { immediate?: boolean }) => void;
@@ -116,6 +120,19 @@ function updateChapterState(
       [chapterId]: updater(current),
     },
   };
+}
+
+/** 读取章节统计（兼容缺少 stats 的脏数据，按 0 处理）。 */
+function chapterStats(chapter: ChapterState) {
+  return chapter.stats ?? createDefaultStats();
+}
+
+/** 章节统计 wrongAttempts +1（纯函数，返回新 state）。 */
+function bumpWrongAttempts(state: PlayerState, chapterId: string): PlayerState {
+  return updateChapterState(state, chapterId, (chapter) => {
+    const stats = chapterStats(chapter);
+    return { ...chapter, stats: { ...stats, wrongAttempts: stats.wrongAttempts + 1 } };
+  });
 }
 
 // ---------- 存档同步（防抖 + 串行 + 失败重试） ----------
@@ -393,10 +410,61 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const id = content?.id ?? chapterId;
     try {
       const res = await api.validatePuzzle(id, puzzleId, input);
-      return { ok: res.success === true };
+      const ok = res.success === true;
+      if (ok) {
+        // 每次校验成功都记录该 puzzleId（去重），与 unlockAndEnter 共用同一列表
+        const latest = get();
+        const chapter = latest.state?.chapters[latest.chapterId];
+        if (latest.state && chapter && !chapter.solvedPuzzles.includes(puzzleId)) {
+          const next = updateChapterState(latest.state, latest.chapterId, (current) => ({
+            ...current,
+            solvedPuzzles: [...current.solvedPuzzles, puzzleId],
+          }));
+          set({ state: next });
+          void saveNowInternal();
+        }
+      } else if (input.trim().length > 0) {
+        // 有效但错误的提交：wrongAttempts +1（空/纯空白提交不计数，见 8C.1）
+        const latest = get();
+        if (latest.state) {
+          set({ state: bumpWrongAttempts(latest.state, latest.chapterId) });
+          scheduleSave();
+        }
+      }
+      return { ok };
     } catch {
+      // 网络错误/服务器不可达不计数
       return { ok: false, error: "request" };
     }
+  },
+
+  recordWrongAttempt: () => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    set({ state: bumpWrongAttempts(state, chapterId) });
+    scheduleSave();
+  },
+
+  revealHint: (hintId, totalSteps) => {
+    const { state, chapterId } = get();
+    if (!state) return false;
+    const chapter = state.chapters[chapterId];
+    if (!chapter) return false;
+    const limit = Number.isFinite(totalSteps) ? Math.max(0, Math.floor(totalSteps)) : 0;
+    const current = getHintLevel(chapter.flags, hintId);
+    const nextLevel = Math.min(limit, current + 1);
+    if (nextLevel <= current) return false;
+    const next = updateChapterState(state, chapterId, (cur) => {
+      const stats = chapterStats(cur);
+      return {
+        ...cur,
+        flags: { ...cur.flags, hintLevels: withHintLevel(cur.flags, hintId, nextLevel) },
+        stats: { ...stats, hintsUsed: stats.hintsUsed + 1 },
+      };
+    });
+    set({ state: next });
+    void saveNowInternal();
+    return true;
   },
 
   setFlag: (key, value, opts) => {

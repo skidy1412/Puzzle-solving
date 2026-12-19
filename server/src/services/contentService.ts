@@ -401,6 +401,25 @@ export function validateChapterContent(
             }
           });
         }
+        if (site.ddos !== undefined) {
+          if (!isPlainObject(site.ddos)) {
+            errors.push(`websites[${index}].ddos 必须是对象`);
+          } else {
+            if (!isNonEmptyString(site.ddos.morse)) {
+              errors.push(`websites[${index}].ddos.morse 必须是非空字符串`);
+            }
+            if (
+              typeof site.ddos.timeLimitSec !== "number" ||
+              !Number.isFinite(site.ddos.timeLimitSec) ||
+              site.ddos.timeLimitSec <= 0
+            ) {
+              errors.push(`websites[${index}].ddos.timeLimitSec 必须是正数`);
+            }
+            if (typeof site.ddos.puzzleId !== "string" || !puzzleIds.has(site.ddos.puzzleId)) {
+              errors.push(`websites[${index}].ddos.puzzleId 必须指向已存在的谜题`);
+            }
+          }
+        }
         if (site.capture !== undefined) {
           if (
             !isPlainObject(site.capture) ||

@@ -21,6 +21,7 @@ import {
   planMailboxSwitch,
   recipientLabel,
   resolveMailboxFromEmails,
+  resolveQuickEntryMailbox,
   resolveRestoredMailbox,
   senderLabel,
 } from "./mail";
@@ -131,6 +132,14 @@ describe("已登录邮箱判定、恢复与切换规则", () => {
     expect(getLoggedInMailboxes({})).toEqual([]);
     expect(getLoggedInMailboxes({ mailBoxOpened: true })).toEqual(["lin"]);
     expect(getLoggedInMailboxes({ mailBoxOpened: true, zhouMailOpened: true })).toEqual(["lin", "zhou"]);
+  });
+
+  it("登录页快捷入口仅对已登录过的邮箱生效", () => {
+    expect(resolveQuickEntryMailbox("lin", {})).toBeNull();
+    expect(resolveQuickEntryMailbox("zhou", {})).toBeNull();
+    expect(resolveQuickEntryMailbox("lin", { mailBoxOpened: true })).toBe("lin");
+    expect(resolveQuickEntryMailbox("zhou", { mailBoxOpened: true })).toBeNull();
+    expect(resolveQuickEntryMailbox("zhou", { mailBoxOpened: true, zhouMailOpened: true })).toBe("zhou");
   });
 
   it("刷新后恢复：默认林工邮箱，其次周工邮箱，均未登录则登录页", () => {

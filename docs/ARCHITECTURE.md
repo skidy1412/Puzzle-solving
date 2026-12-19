@@ -287,6 +287,11 @@
       "zhouProjects": [                             // 周一账号登录后可见：个人项目，含一个被 DDoS 攻击的网站项目
         { "id": "football-live", "name": "football-live 球迷比分小站", "underAttack": true }
       ],
+      "ddos": {                                     // 全屏 DDoS 攻击配置（摩斯密码）
+        "morse": "... - --- .--.",                  // 摩斯码字符串（解出 STOP）
+        "timeLimitSec": 60,                         // 倒计时秒数（超时/reset 可重试，无死局）
+        "puzzleId": "pz-ddos-stop"                  // 停止密码校验谜题（答案 STOP，ci-exact）
+      },
       "capture": {                                  // 抓包结果文件（flag:packetCaptured 时出现在当前系统账户桌面）
         "fileName": "capture.txt",
         "content": "<模拟 tcpdump 抓包日志：大量 SYN 噪声 + 唯一完整三次握手 + [P.] 负载含 mail:zhouyi@dev-local.internal / pass:matchday99，完整文本见待定内容草案.md 第3节>"
@@ -345,7 +350,11 @@
       "currentAccountId": null,       // 当前登录的系统账户 id，未登录为 null
       "readEmails": [],               // 预留
       "flags": {},                    // 各玩法 flag 与 hintLevels 提示进度
-      "notes": ""                     // M1 启用：玩家记事本内容
+      "notes": "",                    // M1 启用：玩家记事本内容
+      "stats": {                      // M1 启用：用于最终结局与成就值统计（旧存档缺失时按 0 处理）
+        "wrongAttempts": 0,           // 谜题校验失败/无效提交次数（见第一章解谜设计 8C.1）
+        "hintsUsed": 0                // 已揭示的提示步骤数（每点一次【显示下一条】+1）
+      }
     }
   }
 }
@@ -356,7 +365,8 @@
 - 登录校验：输入 `loginPuzzleId` 对应的密码 → `POST .../validate` → `success=true` 时把账户加入 `unlockedAccounts`（`solvedPuzzles` 加入对应 puzzleId），并触发一次 `PUT .../state`。不再重复校验已解锁账户的密码（直接进入）。
 - 登录失败：登录界面显示明确但不泄露答案的错误反馈（如“密码错误”+ 抖动动画），不写入解锁状态。
 - 自动存档：状态变更后防抖（约 500ms）或关键节点立即 `PUT .../state`；保存失败给出非阻塞提示（如“进度保存失败”），不崩溃。
-- 重置进度：设置/开始菜单中“重置进度”，二次确认后把 state 重置为初始态并 `PUT .../state` 覆盖。
+- 重置进度：设置/开始菜单中“重置进度”，二次确认后把 state 重置为初始态并 `PUT .../state` 覆盖（含清空 `stats` 统计）。
+- 统计（M1 新增）：章节状态 `stats.wrongAttempts` / `stats.hintsUsed` 按 `第一章解谜设计.md` 8C 规则累计并随存档保存；刷新恢复；重置清零；旧存档缺 stats 时默认 0。后端对 state 仍为透明 JSON（仅校验对象与大小）。
 - 刷新恢复：刷新后按 state 恢复：若 `currentAccountId` 存在则直接进入对应桌面？**M1 约定**：刷新后先显示开机画面/登录界面？——**契约规定**：若 `state.chapters[currentChapterId].currentAccountId` 非空且该账户仍在 `unlockedAccounts` 中，则跳过开机与登录直接恢复到该账户桌面；否则走开机 → 登录界面。注销/切换用户后 `currentAccountId` 置 `null` 并保存，回到登录界面。
 
 ---
@@ -441,11 +451,11 @@
   - 周工邮箱登录：`puzzleId: "pz-zhou-mail-login"`，成功写 `flags.zhouMailOpened = true`；读到关键邮件写 `flags.keyInfoFound = true`。
   - 现实邮箱表单：仅当 `flags.keyInfoFound === true` 后可显示；仅前端正则校验，**禁止**发起任何网络请求、写入 state/localStorage/console/后端日志；只把 `flags.mailFormFilled = true` 写入存档；刷新后显示已完成态并允许重新填写（仅内存）。
 - **浏览器**（`client/src/apps/Browser.tsx` 或同级模块）：纯前端模拟浏览器，**不发起任何真实网络请求**；仅识别 `websites[0].domain`（需 `flags.siteDomainUnlocked === true`），其余地址显示「无法访问此网站」。网站登录：按 `websites[0].accounts` 的 `username` 匹配 → 以 `input = "${username}:${password}"` 调用该账号的 `puzzleId`（`pz-site-admin-login` / `pz-site-zhou-login`）→ 成功写对应 flags 并展示项目列表（管理员：老林 3 个项目）或周一项目列表（周一）。
-  - 周一账号打开其 `underAttack: true` 的网站项目（`football-live`）→ 显示黑客风 DDoS 告警页 → 点击【抓包】→ `flags.packetCaptured = true`，**当前登录系统账户的桌面**动态出现 `websites[0].capture.fileName`（内容取 `websites[0].capture.content`）；打开 `capture.txt` 后玩家自行从握手包/负载中读出邮箱信息（不设单独校验输入，无 `pz-capture-handshake` 谜题）。
+  - 周一账号打开其 `underAttack: true` 的网站项目（`football-live`）→ 立即触发**全屏 DDoS 攻击**（`flags.ddosTriggered = true` 持久化；只要 `ddosTriggered && !ddosStopped`，应用刷新/恢复时也直接全屏显示攻击界面）。攻击界面：`position: fixed; inset: 0` 覆盖全视口且层级高于窗口/任务栏/弹窗，无关闭/取消按钮；尝试 `requestFullscreen()`（失败静默降级）；Esc/点击遮罩/切窗均无效；显示飙升请求数、倒计时（`websites[0].ddos.timeLimitSec`，默认 60s，归零或输错后重置）、循环闪烁信号灯与摩斯码字符串 `websites[0].ddos.morse`；输入框提交时以 `input = 输入内容` 调 `validate`（`puzzleId: websites[0].ddos.puzzleId` 即 `pz-ddos-stop`，答案 `STOP`）。成功 → 显示“攻击已停止”约 1.5s → 解除全屏、写 `flags.ddosStopped = true` 并保存 → 回到 `football-live` 项目页（“攻击已停止”+【抓包】按钮）；失败/超时 → 警报加剧、重置倒计时、可无限重试。点击【抓包】→ 进度动画 → `flags.packetCaptured = true`，**当前登录系统账户的桌面**动态出现 `websites[0].capture.fileName`（内容取 `websites[0].capture.content`）；打开 `capture.txt` 后玩家自行从握手包/负载中读出邮箱信息（不设单独校验输入，无 `pz-capture-handshake` 谜题）。
 - **文件属性与彩蛋展示**：文件列表与图片查看器**默认不展示 `meta.modifiedAt`**；提供「属性」入口（文件右键菜单或工具栏【属性】）弹窗展示名称/类型/大小/修改时间/描述，时间戳彩蛋只能通过属性查看。
 - **广告文案隐晦化**：中奖弹窗只显示兑奖码 `797-2003-546`，不得出现“按键手机/九宫格/数字键对应字母”等提示；`广告单页.txt` 正文 5 行首字藏头「小心项目组」不高亮；桌面 ASCII 彩蛋文件名为 `banner.txt`（不是“彩蛋”）。
 - **加密文件（`lock`）**：文件带 `lock` 时，打开前先弹出密码框（显示 `prompt` 与 `hint`），`input = "<密码>"` 调用 `lock.puzzleId`；成功才渲染文件内容并写 `flags.encryptedMemoUnlocked = true`；失败提示密码错误，不泄露内容与答案。
-- **内容数据**：`content/chapters/chapter-01/chapter.json` 的 `puzzles` 至少包含 `pz-owner-password`、`pz-encrypted-memo`、`pz-mysql-login`、`pz-mail-login`、`pz-mail-send`、`pz-site-admin-login`、`pz-site-zhou-login`、`pz-zhou-mail-login`（答案见设计文档）；`emails`、`websites`、`database` 按第 4 节 schema 提供（已确认取值：网站/密码见设计文档 5、8.4、8A 节）；`puzzles` 与 `database`/`websites`/`emails` 中的账号密码必须保持一致。
+- **内容数据**：`content/chapters/chapter-01/chapter.json` 的 `puzzles` 至少包含 `pz-owner-password`、`pz-encrypted-memo`、`pz-mysql-login`、`pz-mail-login`、`pz-mail-send`、`pz-site-admin-login`、`pz-site-zhou-login`、`pz-zhou-mail-login`、`pz-ddos-stop`（答案见设计文档）；`emails`、`websites`（含 `ddos` 配置）、`database`、`hints` 按第 4 节 schema 提供（已确认取值：网站/密码见设计文档 5、8.4、8A 节）；`puzzles` 与 `database`/`websites`/`emails` 中的账号密码必须保持一致。
 - **脱敏范围**：仅移除 `puzzles[].answer`；`database`、`emails`、`websites`、`hints` 数据属于玩法内容，原样下发（其中不得包含任何答案/校验规则；`websites[0].accounts` 只放用户名与 puzzleId，不放密码；`hints[].steps` 不直接写答案明文）。
 
 ### 6.5 提示与记事本（M1 新增）

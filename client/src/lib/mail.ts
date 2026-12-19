@@ -109,6 +109,14 @@ export function getLoggedInMailboxes(flags: Flags | undefined | null): MailboxId
   return MAILBOX_IDS.filter((id) => isMailboxLoggedIn(id, flags));
 }
 
+/** 登录页「已登录邮箱」快捷入口：仅已登录过的邮箱允许免密直接进入。 */
+export function resolveQuickEntryMailbox(
+  mailbox: MailboxId,
+  flags: Flags | undefined | null,
+): MailboxId | null {
+  return isMailboxLoggedIn(mailbox, flags) ? mailbox : null;
+}
+
 /** 刷新后恢复当前邮箱：默认林工邮箱，其次周工邮箱，均未登录则回登录页。 */
 export function resolveRestoredMailbox(flags: Flags | undefined | null): MailboxId | null {
   if (isMailboxLoggedIn("lin", flags)) return "lin";
