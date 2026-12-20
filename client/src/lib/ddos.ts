@@ -23,6 +23,38 @@ export function isDdosTimeoutReached(secondsLeft: number): boolean {
   return Number.isFinite(secondsLeft) && secondsLeft <= 0;
 }
 
+export interface UserActivationLike {
+  isActive?: boolean;
+  hasBeenActive?: boolean;
+}
+
+export interface FullscreenAttemptContext {
+  /** 当前是否已有全屏元素（document.fullscreenElement） */
+  fullscreenElement?: unknown;
+  /** 浏览器 UserActivation 状态（navigator.userActivation；不支持时为 undefined） */
+  activation?: UserActivationLike | null;
+  /** 元素是否支持 requestFullscreen */
+  canRequestFullscreen?: boolean;
+}
+
+/**
+ * 浏览器是否正处于用户手势激活窗口：仅在 isActive === true 时允许发起全屏请求；
+ * API 不可用（undefined/null）或非激活态一律视为不可用。
+ */
+export function isUserActivationActive(activation: UserActivationLike | null | undefined): boolean {
+  return activation?.isActive === true;
+}
+
+/**
+ * 是否应调用 requestFullscreen：已在全屏、不支持 API、或没有用户手势激活时直接跳过，
+ * 避免刷新恢复攻击覆盖层等非手势场景被浏览器拒绝并打印 console warning。
+ */
+export function shouldAttemptFullscreen(context: FullscreenAttemptContext): boolean {
+  if (context.fullscreenElement) return false;
+  if (context.canRequestFullscreen === false) return false;
+  return isUserActivationActive(context.activation);
+}
+
 export function resolveDdosTimeLimitSec(ddos: DdosConfig | undefined | null): number {
   const value = ddos?.timeLimitSec;
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {

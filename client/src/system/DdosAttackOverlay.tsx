@@ -6,6 +6,7 @@ import {
   resolveDdosMorse,
   resolveDdosPuzzleId,
   resolveDdosTimeLimitSec,
+  shouldAttemptFullscreen,
 } from "../lib/ddos";
 import { useBrowserSession } from "../state/browserSession";
 import { useGameStore } from "../state/gameStore";
@@ -19,9 +20,19 @@ const REQUESTS_TICK_MS = 130;
 
 function requestFullscreenSilently(): void {
   if (typeof document === "undefined") return;
-  if (document.fullscreenElement) return;
   const root = document.documentElement;
-  if (typeof root.requestFullscreen !== "function") return;
+  const activation = typeof navigator !== "undefined" ? navigator.userActivation : undefined;
+  if (
+    !shouldAttemptFullscreen({
+      fullscreenElement: document.fullscreenElement,
+      activation,
+      canRequestFullscreen: typeof root.requestFullscreen === "function",
+    })
+  ) {
+    // 无用户手势激活（如刷新后恢复攻击覆盖层）或已有全屏时直接跳过，避免浏览器拒绝并打印 warning；
+    // 页内 fixed 遮罩仍覆盖整个视口。
+    return;
+  }
   try {
     void root.requestFullscreen().catch(() => undefined);
   } catch {

@@ -25,14 +25,14 @@ import {
   type AgentPosition,
   type ViewportSize,
 } from "./position";
-import {
-  createProactiveTracker,
-  evaluateProactive,
-  noteActivity,
-  type ProactiveMessage,
-  type ProactiveTracker,
-} from "./proactive";
+import { evaluateProactive, type ProactiveMessage } from "./proactive";
 import { toAgentProgress } from "./progress";
+import {
+  getAgentSessionGeneration,
+  getAgentSessionTracker,
+  noteAgentActivity,
+  setAgentSessionTracker,
+} from "./session";
 import type { AgentProgress, QuickAction } from "./types";
 import "./agent.css";
 
@@ -42,8 +42,7 @@ interface ChatItem {
   content: string;
 }
 
-/** 页面会话级 tracker：切换账户/重新登录/重播开机后仍保持“每会话只问候一次、事件不重复”。 */
-let sessionTracker: ProactiveTracker = createProactiveTracker();
+/** 消息 id 序号（纯 UI 展示用）。会话级 tracker 见 ./session.ts（重置进度时由 resetAllProgress 清空）。 */
 let messageSeq = 0;
 
 const DRAG_THRESHOLD = 5;
@@ -141,6 +140,7 @@ export function BlackCatAgent(): ReactElement | null {
   const listRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const justDraggedRef = useRef(false);
+  const sessionGenerationRef = useRef(getAgentSessionGeneration());
 
   const clearBubbleTimer = useCallback((): void => {
     if (bubbleTimerRef.current !== null) {
@@ -185,17 +185,27 @@ export function BlackCatAgent(): ReactElement | null {
   // 进度变化：评估主动行为（首次问候 / 关键事件点评 / 连续错误 / 久未进展）
   useEffect(() => {
     if (!activeRef.current) return;
-    const result = evaluateProactive(snapshot, sessionTracker);
-    sessionTracker = result.tracker;
+    const generation = getAgentSessionGeneration();
+    if (generation !== sessionGenerationRef.current) {
+      // 重置进度后（即使组件未卸载）：清空本地对话记录与气泡，按首次进入桌面重新初始化并问候
+      sessionGenerationRef.current = generation;
+      clearBubbleTimer();
+      historyRef.current = [];
+      setHistory([]);
+      setBubble(null);
+      loreIndexRef.current = 0;
+    }
+    const result = evaluateProactive(snapshot, getAgentSessionTracker());
+    setAgentSessionTracker(result.tracker);
     applyProactive(result.messages);
-  }, [snapshot, content, accountId, applyProactive]);
+  }, [snapshot, content, accountId, applyProactive, clearBubbleTimer]);
 
   // 定时检查“长时间无进展”
   useEffect(() => {
     const timer = setInterval(() => {
       if (!activeRef.current || busyRef.current) return;
-      const result = evaluateProactive(snapshotRef.current, sessionTracker);
-      sessionTracker = result.tracker;
+      const result = evaluateProactive(snapshotRef.current, getAgentSessionTracker());
+      setAgentSessionTracker(result.tracker);
       applyProactive(result.messages);
     }, IDLE_CHECK_MS);
     return () => clearInterval(timer);
@@ -225,7 +235,7 @@ export function BlackCatAgent(): ReactElement | null {
   }, [history, busy, open]);
 
   const openPanel = useCallback((): void => {
-    sessionTracker = noteActivity(sessionTracker);
+    noteAgentActivity();
     clearBubbleTimer();
     setBubble(null);
     setOpen(true);
@@ -239,7 +249,7 @@ export function BlackCatAgent(): ReactElement | null {
     (action: QuickAction): void => {
       if (busyRef.current) return;
       const label = action === "hint" ? "给点提示" : action === "goal" ? "我该做什么" : "聊聊这台电脑";
-      sessionTracker = noteActivity(sessionTracker);
+      noteAgentActivity();
       const progress = readCurrentProgress();
       const reply = handleQuickAction(
         action,
@@ -264,7 +274,7 @@ export function BlackCatAgent(): ReactElement | null {
       const trimmed = input.trim();
       if (trimmed.length === 0 || trimmed.length > MAX_AGENT_INPUT_LENGTH) return;
       setInput("");
-      sessionTracker = noteActivity(sessionTracker);
+      noteAgentActivity();
 
       const priorHistory: ChatItem[] = historyRef.current;
       appendItems([{ role: "user", content: trimmed }]);
@@ -354,7 +364,7 @@ export function BlackCatAgent(): ReactElement | null {
         justDraggedRef.current = false;
       }, 0);
       writeStoredAgentPosition(getSessionStorage(), positionRef.current);
-      if (!cancelled) sessionTracker = noteActivity(sessionTracker);
+      if (!cancelled) noteAgentActivity();
     }
   };
 
@@ -413,7 +423,7 @@ export function BlackCatAgent(): ReactElement | null {
         >
           <header className="xp-agent-panel-head">
             <span className="xp-agent-avatar" aria-hidden="true">
-              <CatSprite size={26} animated={false} />
+              <CatSprite size={46} animated={false} />
             </span>
             <span className="xp-agent-title">
               <strong>小黑猫</strong>
@@ -426,7 +436,12 @@ export function BlackCatAgent(): ReactElement | null {
 
           <div className="xp-agent-messages" ref={listRef} role="log" aria-live="polite" aria-label="对话记录">
             {history.length === 0 && !busy && (
-              <div className="xp-agent-empty">喵。点下面的按钮，或者直接问我吧。</div>
+              <div className="xp-agent-empty">
+                <span className="xp-agent-empty-cat" aria-hidden="true">
+                  <CatSprite size={100} />
+                </span>
+                <span className="xp-agent-empty-text">喵。点下面的按钮，或者直接问我吧。</span>
+              </div>
             )}
             {history.map((item) => (
               <div key={item.id} className={`xp-agent-msg is-${item.role}`}>

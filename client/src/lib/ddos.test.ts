@@ -9,10 +9,12 @@ import {
   buildMorseSignalSteps,
   isDdosAttackActive,
   isDdosTimeoutReached,
+  isUserActivationActive,
   parseMorseLetters,
   resolveDdosMorse,
   resolveDdosPuzzleId,
   resolveDdosTimeLimitSec,
+  shouldAttemptFullscreen,
 } from "./ddos";
 
 describe("DDoS 攻击状态判定", () => {
@@ -80,5 +82,35 @@ describe("摩斯码解析与信号灯节奏", () => {
     ]);
     expect(buildMorseSignalSteps("")).toEqual([]);
     expect(MORSE_CYCLE_PAUSE_MS).toBeGreaterThan(MORSE_LETTER_GAP_MS);
+  });
+});
+
+describe("全屏请求需用户手势激活（BUG-3：刷新恢复不触发 requestFullscreen warning）", () => {
+  it("仅 userActivation.isActive === true 视为激活", () => {
+    expect(isUserActivationActive({ isActive: true })).toBe(true);
+    expect(isUserActivationActive({ isActive: false, hasBeenActive: true })).toBe(false);
+    expect(isUserActivationActive({ hasBeenActive: true })).toBe(false);
+    expect(isUserActivationActive({})).toBe(false);
+    expect(isUserActivationActive(null)).toBe(false);
+    expect(isUserActivationActive(undefined)).toBe(false);
+  });
+
+  it("刷新恢复（无用户手势激活/API 不可用）时跳过 requestFullscreen", () => {
+    expect(shouldAttemptFullscreen({ activation: { isActive: false }, canRequestFullscreen: true })).toBe(false);
+    expect(shouldAttemptFullscreen({ activation: undefined, canRequestFullscreen: true })).toBe(false);
+    expect(shouldAttemptFullscreen({ activation: null, canRequestFullscreen: true })).toBe(false);
+    expect(shouldAttemptFullscreen({ activation: { hasBeenActive: true }, canRequestFullscreen: true })).toBe(false);
+  });
+
+  it("用户手势激活时允许请求全屏；已全屏或不支持 API 时跳过", () => {
+    expect(shouldAttemptFullscreen({ activation: { isActive: true }, canRequestFullscreen: true })).toBe(true);
+    expect(
+      shouldAttemptFullscreen({
+        fullscreenElement: {},
+        activation: { isActive: true },
+        canRequestFullscreen: true,
+      }),
+    ).toBe(false);
+    expect(shouldAttemptFullscreen({ activation: { isActive: true }, canRequestFullscreen: false })).toBe(false);
   });
 });

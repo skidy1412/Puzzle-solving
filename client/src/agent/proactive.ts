@@ -89,6 +89,11 @@ export interface ProactiveTracker {
   lastActivityAt: number;
   lastProgressSignature: string;
   offerIndex: number;
+  /**
+   * 上一次评估时玩家是否留下过任何进度痕迹（事件/统计/提示/已解谜题/已读邮件/其他 flag）。
+   * 用于识别“进度被重置”（上一份非空、现在全部归零），不依赖 EVENT_ORDER。
+   */
+  lastProgressActive: boolean;
 }
 
 export type ProactiveMessageKind = "greeting" | "event" | "wrong-offer" | "idle-offer";
@@ -120,7 +125,38 @@ export function createProactiveTracker(now = 0): ProactiveTracker {
     lastActivityAt: now,
     lastProgressSignature: "",
     offerIndex: 0,
+    lastProgressActive: false,
   };
+}
+
+function hasActiveFlags(flags: AgentProgress["flags"]): boolean {
+  for (const [key, value] of Object.entries(flags)) {
+    if (key === "hintLevels") {
+      if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+        if (Object.keys(value as Record<string, unknown>).length > 0) return true;
+      }
+      continue;
+    }
+    if (value === true) return true;
+    if (typeof value === "number" && value > 0) return true;
+    if (typeof value === "string" && value.length > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * 玩家是否留下过任何进度痕迹（事件之外：错误/提示统计、已解谜题、已读邮件、提示等级或其他 flag）。
+ * 只读快照，用于重置判定：上一份非空且当前归零 → 认为进度被重置。
+ */
+export function hasProgressActivity(p: AgentProgress): boolean {
+  return (
+    p.wrongAttempts > 0 ||
+    p.hintsUsed > 0 ||
+    p.solvedPuzzles.length > 0 ||
+    p.readEmails.length > 0 ||
+    Object.values(p.hintLevels).some((level) => level > 0) ||
+    hasActiveFlags(p.flags)
+  );
 }
 
 /** 玩家有互动（打开面板/发消息/点快捷按钮）时调用：重置“久未进展”计时。 */
@@ -155,6 +191,9 @@ export function evaluateProactive(
     return true;
   };
 
+  const hasAnyEventNow = EVENT_ORDER.some((name) => currentEvents[name]);
+  const progressActiveNow = hasAnyEventNow || hasProgressActivity(p);
+
   // 首次评估：记录基线，只打招呼（不重放此前已完成的事件）
   if (!tracker.initialized) {
     pushOnce(GREETING_KEY, "greeting", buildGreetingText(p));
@@ -169,14 +208,16 @@ export function evaluateProactive(
         lastActivityAt: now,
         lastProgressSignature: signature,
         offerIndex,
+        lastProgressActive: progressActiveNow,
       },
     };
   }
 
-  // 进度被重置（之前有已完成事件 → 现在全部清空且统计归零）：开启新一轮
+  // 进度被重置（上一次评估有过任何进度痕迹/事件/统计，现在全部归零）：开启新一轮
   const hadAnyEvent = EVENT_ORDER.some((name) => tracker.events[name]);
-  const hasAnyEventNow = EVENT_ORDER.some((name) => currentEvents[name]);
-  if (hadAnyEvent && !hasAnyEventNow && p.wrongAttempts === 0 && p.hintsUsed === 0) {
+  const hadProgressBefore = tracker.lastProgressActive || hadAnyEvent || tracker.lastWrongAttempts > 0;
+  const pristineNow = !progressActiveNow;
+  if (hadProgressBefore && pristineNow) {
     seen.clear();
     pushOnce(GREETING_KEY, "greeting", buildGreetingText(p));
     return {
@@ -190,6 +231,7 @@ export function evaluateProactive(
         lastActivityAt: now,
         lastProgressSignature: signature,
         offerIndex,
+        lastProgressActive: false,
       },
     };
   }
@@ -237,6 +279,7 @@ export function evaluateProactive(
       lastActivityAt,
       lastProgressSignature: signature,
       offerIndex,
+      lastProgressActive: progressActiveNow,
     },
   };
 }

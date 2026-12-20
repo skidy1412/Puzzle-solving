@@ -375,4 +375,84 @@ describe("重置进度", () => {
     result = evaluateProactive(withFlags({ ownerUnlocked: true }), tracker, { now: 3_000 });
     expect(result.messages.map((m) => m.key)).toEqual(["event:ownerUnlocked"]);
   });
+
+  it("只点过提示（访客阶段、无任何事件）后重置：重新问候一次", () => {
+    let tracker = evaluateProactive(makeProgress(), createProactiveTracker(), { now: 0 }).tracker;
+    // 访客阶段只揭示过一级提示，未解锁任何事件
+    const hinted = makeProgress({
+      flags: { hintLevels: { "hint-owner-password": 1 } },
+      hintLevels: { "hint-owner-password": 1 },
+      hintsUsed: 1,
+    });
+    let result = evaluateProactive(hinted, tracker, { now: 1_000 });
+    expect(result.messages).toEqual([]);
+    tracker = result.tracker;
+
+    // 再次评估同一状态不重复问候
+    result = evaluateProactive(hinted, tracker, { now: 1_500 });
+    expect(result.messages).toEqual([]);
+    tracker = result.tracker;
+
+    // 重置进度：hintsUsed / hintLevels / flags 全部归零
+    const fresh = makeProgress();
+    result = evaluateProactive(fresh, tracker, { now: 2_000 });
+    expect(result.messages.map((m) => m.kind)).toEqual(["greeting"]);
+    tracker = result.tracker;
+
+    // 重置后 stats/hintLevels 保持为空，不触发错误的提示询问
+    expect(fresh.hintLevels).toEqual({});
+    expect(fresh.hintsUsed).toBe(0);
+    expect(fresh.wrongAttempts).toBe(0);
+    result = evaluateProactive(fresh, tracker, { now: 3_000 });
+    expect(result.messages).toEqual([]);
+  });
+
+  it("只有错误统计（从未解锁事件）后重置：重新问候一次，不残留错误计数", () => {
+    let tracker = evaluateProactive(makeProgress(), createProactiveTracker(), { now: 0 }).tracker;
+    const wrong = makeProgress({ wrongAttempts: 1 });
+    let result = evaluateProactive(wrong, tracker, { now: 1_000, wrongThreshold: 3 });
+    expect(result.messages).toEqual([]);
+    tracker = result.tracker;
+
+    // 重置进度：统计归零
+    const fresh = makeProgress();
+    result = evaluateProactive(fresh, tracker, { now: 2_000, wrongThreshold: 3 });
+    expect(result.messages.map((m) => m.kind)).toEqual(["greeting"]);
+    tracker = result.tracker;
+
+    // 重置后重新累计错误：从 0 开始，不沿用重置前的计数
+    result = evaluateProactive(makeProgress({ wrongAttempts: 1 }), tracker, { now: 3_000, wrongThreshold: 3 });
+    expect(result.messages).toEqual([]);
+    result = evaluateProactive(makeProgress({ wrongAttempts: 3 }), result.tracker, { now: 4_000, wrongThreshold: 3 });
+    expect(result.messages.map((m) => m.key)).toEqual(["wrong:3"]);
+  });
+
+  it("只有已读邮件/其他 flag 后重置：重新问候一次", () => {
+    let tracker = evaluateProactive(makeProgress(), createProactiveTracker(), { now: 0 }).tracker;
+    const readOnly = makeProgress({ readEmails: ["mail-1"], flags: { ddosTriggered: true } });
+    let result = evaluateProactive(readOnly, tracker, { now: 1_000 });
+    expect(result.messages).toEqual([]);
+    tracker = result.tracker;
+
+    result = evaluateProactive(makeProgress(), tracker, { now: 2_000 });
+    expect(result.messages.map((m) => m.kind)).toEqual(["greeting"]);
+  });
+
+  it("重置后再次只点提示：不会因为旧 tracker 已问候过而不问候", () => {
+    let tracker = evaluateProactive(makeProgress(), createProactiveTracker(), { now: 0 }).tracker;
+    const hinted = makeProgress({
+      flags: { hintLevels: { "hint-mysql-login": 2 } },
+      hintLevels: { "hint-mysql-login": 2 },
+      hintsUsed: 2,
+    });
+    tracker = evaluateProactive(hinted, tracker, { now: 1_000 }).tracker;
+    // 重置
+    const resetResult = evaluateProactive(makeProgress(), tracker, { now: 2_000 });
+    expect(resetResult.messages.map((m) => m.kind)).toEqual(["greeting"]);
+    tracker = resetResult.tracker;
+    // 重置后再次在访客阶段点提示，然后再次重置 → 仍会重新问候
+    tracker = evaluateProactive(hinted, tracker, { now: 3_000 }).tracker;
+    const secondReset = evaluateProactive(makeProgress(), tracker, { now: 4_000 });
+    expect(secondReset.messages.map((m) => m.kind)).toEqual(["greeting"]);
+  });
 });

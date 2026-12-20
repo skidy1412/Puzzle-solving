@@ -47,25 +47,51 @@ export function defaultAgentPosition(
   return clampAgentPosition(x, y, viewport);
 }
 
-/** 对话面板位置：优先贴在猫的左侧/上方，空间不足时换边并夹在视口内。 */
+/**
+ * 对话面板位置：始终避免与猫的 64×64 矩形重叠，并夹在视口内（保证面板右上角关闭按钮可见）。
+ * 优先级：猫的上方 → 左侧 → 右侧 → 下方；空间不足（极小视口）时退回左上角边距。
+ */
 export function computePanelPosition(
   cat: AgentPosition,
   viewport: ViewportSize,
   panelWidth: number = PANEL_WIDTH,
   panelHeight: number = PANEL_HEIGHT,
 ): AgentPosition {
-  const maxLeft = viewport.width - panelWidth - AGENT_MARGIN;
-  const maxTop = viewport.height - panelHeight - AGENT_MARGIN;
+  const gap = AGENT_MARGIN;
+  const maxLeft = Math.max(AGENT_MARGIN, viewport.width - panelWidth - AGENT_MARGIN);
+  const maxTop = Math.max(AGENT_MARGIN, viewport.height - panelHeight - AGENT_MARGIN);
+  const clampLeft = (value: number): number => clamp(value, AGENT_MARGIN, maxLeft);
+  const clampTop = (value: number): number => clamp(value, AGENT_MARGIN, maxTop);
+  // 上下放置时面板水平居中于猫（夹在视口内），左右放置时垂直居中于猫（夹在视口内）。
+  const centeredLeft = clampLeft(cat.x + CAT_WIDTH / 2 - panelWidth / 2);
+  const centeredTop = clampTop(cat.y + CAT_HEIGHT / 2 - panelHeight / 2);
 
-  let left = cat.x + CAT_WIDTH - panelWidth;
-  if (left < AGENT_MARGIN) left = cat.x + CAT_WIDTH + AGENT_MARGIN;
-  left = clamp(left, AGENT_MARGIN, Math.max(AGENT_MARGIN, maxLeft));
+  // 1) 上方（首选）：面板底边在猫头顶上方 gap 处。
+  const aboveTop = cat.y - panelHeight - gap;
+  if (aboveTop >= AGENT_MARGIN && aboveTop <= maxTop) {
+    return { x: Math.round(centeredLeft), y: Math.round(aboveTop) };
+  }
 
-  let top = cat.y + CAT_HEIGHT - panelHeight;
-  if (top < AGENT_MARGIN) top = cat.y + CAT_HEIGHT + AGENT_MARGIN;
-  top = clamp(top, AGENT_MARGIN, Math.max(AGENT_MARGIN, maxTop));
+  // 2) 左侧：面板右边在猫左侧 gap 处。
+  const leftLeft = cat.x - panelWidth - gap;
+  if (leftLeft >= AGENT_MARGIN && leftLeft <= maxLeft) {
+    return { x: Math.round(leftLeft), y: Math.round(centeredTop) };
+  }
 
-  return { x: Math.round(left), y: Math.round(top) };
+  // 3) 右侧：面板左边在猫右侧 gap 处。
+  const rightLeft = cat.x + CAT_WIDTH + gap;
+  if (rightLeft >= AGENT_MARGIN && rightLeft <= maxLeft) {
+    return { x: Math.round(rightLeft), y: Math.round(centeredTop) };
+  }
+
+  // 4) 下方：面板顶边在猫脚下 gap 处。
+  const belowTop = cat.y + CAT_HEIGHT + gap;
+  if (belowTop >= AGENT_MARGIN && belowTop <= maxTop) {
+    return { x: Math.round(centeredLeft), y: Math.round(belowTop) };
+  }
+
+  // 空间不足（视口比面板还小）：退回左上角边距，保持非负且尽量可见。
+  return { x: Math.round(clampLeft(centeredLeft)), y: Math.round(clampTop(aboveTop)) };
 }
 
 /** 头顶气泡位置：优先在猫上方，顶部空间不足时放到下方，并夹在视口内。 */

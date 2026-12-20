@@ -55,18 +55,36 @@ describe("defaultAgentPosition", () => {
   });
 });
 
+function panelOverlapsCat(panel: { x: number; y: number }, cat: { x: number; y: number }): boolean {
+  return (
+    panel.x < cat.x + CAT_WIDTH &&
+    panel.x + PANEL_WIDTH > cat.x &&
+    panel.y < cat.y + CAT_HEIGHT &&
+    panel.y + PANEL_HEIGHT > cat.y
+  );
+}
+
+function expectPanelInsideViewport(panel: { x: number; y: number }, viewport: { width: number; height: number }): void {
+  expect(panel.x).toBeGreaterThanOrEqual(AGENT_MARGIN);
+  expect(panel.x + PANEL_WIDTH).toBeLessThanOrEqual(viewport.width - AGENT_MARGIN);
+  expect(panel.y).toBeGreaterThanOrEqual(AGENT_MARGIN);
+  expect(panel.y + PANEL_HEIGHT).toBeLessThanOrEqual(viewport.height - AGENT_MARGIN);
+}
+
 describe("computePanelPosition", () => {
-  it("右下角默认位置：面板贴在猫的左上方且在视口内", () => {
+  it("右下角默认位置：面板放在猫的上方，不与猫重叠且关闭按钮可见", () => {
     const cat = defaultAgentPosition(VIEWPORT, 38);
     const panel = computePanelPosition(cat, VIEWPORT);
-    expect(panel.x).toBeGreaterThanOrEqual(AGENT_MARGIN);
+    expectPanelInsideViewport(panel, VIEWPORT);
+    expect(panelOverlapsCat(panel, cat)).toBe(false);
+    // 优先在猫上方：面板底边与猫头顶留出 AGENT_MARGIN 间距
+    expect(panel.y + PANEL_HEIGHT).toBeLessThanOrEqual(cat.y - AGENT_MARGIN);
+    // 关闭按钮位于面板右上角，必须完整落在视口内
     expect(panel.x + PANEL_WIDTH).toBeLessThanOrEqual(VIEWPORT.width - AGENT_MARGIN);
     expect(panel.y).toBeGreaterThanOrEqual(AGENT_MARGIN);
-    expect(panel.y + PANEL_HEIGHT).toBeLessThanOrEqual(VIEWPORT.height - AGENT_MARGIN);
-    expect(panel.x).toBe(cat.x + CAT_WIDTH - PANEL_WIDTH);
   });
 
-  it("四个角落都夹在视口内", () => {
+  it("四个角落：面板不与猫重叠、夹在视口内", () => {
     const corners = [
       { x: 0, y: 0 },
       { x: VIEWPORT.width - CAT_WIDTH, y: 0 },
@@ -75,10 +93,53 @@ describe("computePanelPosition", () => {
     ];
     for (const cat of corners) {
       const panel = computePanelPosition(cat, VIEWPORT);
-      expect(panel.x, JSON.stringify(cat)).toBeGreaterThanOrEqual(AGENT_MARGIN);
-      expect(panel.x + PANEL_WIDTH, JSON.stringify(cat)).toBeLessThanOrEqual(VIEWPORT.width - AGENT_MARGIN);
-      expect(panel.y, JSON.stringify(cat)).toBeGreaterThanOrEqual(AGENT_MARGIN);
-      expect(panel.y + PANEL_HEIGHT, JSON.stringify(cat)).toBeLessThanOrEqual(VIEWPORT.height - AGENT_MARGIN);
+      expectPanelInsideViewport(panel, VIEWPORT);
+      expect(panelOverlapsCat(panel, cat), JSON.stringify(cat)).toBe(false);
+    }
+  });
+
+  it("上方空间不足时改放猫的左侧", () => {
+    const cat = { x: 600, y: 0 };
+    const panel = computePanelPosition(cat, VIEWPORT);
+    expectPanelInsideViewport(panel, VIEWPORT);
+    expect(panelOverlapsCat(panel, cat)).toBe(false);
+    expect(panel.x + PANEL_WIDTH).toBeLessThanOrEqual(cat.x - AGENT_MARGIN);
+  });
+
+  it("左侧也放不下时改放猫的右侧", () => {
+    const cat = { x: 0, y: 368 };
+    const panel = computePanelPosition(cat, VIEWPORT);
+    expectPanelInsideViewport(panel, VIEWPORT);
+    expect(panelOverlapsCat(panel, cat)).toBe(false);
+    expect(panel.x).toBeGreaterThanOrEqual(cat.x + CAT_WIDTH + AGENT_MARGIN);
+  });
+
+  it("上方、左右都放不下时改放猫的下方", () => {
+    const narrow = { width: 400, height: 800 };
+    const cat = { x: 168, y: 0 };
+    const panel = computePanelPosition(cat, narrow);
+    expectPanelInsideViewport(panel, narrow);
+    expect(panelOverlapsCat(panel, cat)).toBe(false);
+    expect(panel.y).toBeGreaterThanOrEqual(cat.y + CAT_HEIGHT + AGENT_MARGIN);
+  });
+
+  it("视口较矮时优先放左侧并夹回视口内", () => {
+    const short = { width: 900, height: 500 };
+    const cat = { x: 418, y: 360 };
+    const panel = computePanelPosition(cat, short);
+    expectPanelInsideViewport(panel, short);
+    expect(panelOverlapsCat(panel, cat)).toBe(false);
+    expect(panel.x + PANEL_WIDTH).toBeLessThanOrEqual(cat.x - AGENT_MARGIN);
+  });
+
+  it("任意常见位置下猫与面板都不重叠，且面板不超出视口", () => {
+    for (let x = 0; x <= VIEWPORT.width - CAT_WIDTH; x += 160) {
+      for (let y = 0; y <= VIEWPORT.height - CAT_HEIGHT; y += 140) {
+        const cat = { x, y };
+        const panel = computePanelPosition(cat, VIEWPORT);
+        expectPanelInsideViewport(panel, VIEWPORT);
+        expect(panelOverlapsCat(panel, cat), JSON.stringify(cat)).toBe(false);
+      }
     }
   });
 

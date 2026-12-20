@@ -10,7 +10,7 @@
   font-family: var(--xp-mono);
   font-size: 15px;
   line-height: 1.7;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
 }
 
@@ -36,11 +36,12 @@
   animation: xp-blink 1s steps(2) infinite;
 }
 
-.xp-boot-skip {
+.xp-boot-hint {
   flex: 0 0 auto;
+  min-height: 1.7em;
   padding: 16px 8vw;
-  color: #6f7d8c;
-  font-size: 12px;
+  color: #9fb3c8;
+  font-size: 13px;
   letter-spacing: 1px;
 }
 

@@ -1,3 +1,4 @@
+import { resetAgentSession } from "../agent/session";
 import { clearAutoShownAd } from "../lib/adMarker";
 import { clearCodehubSessionMarker, useBrowserSession } from "./browserSession";
 import { useGameStore } from "./gameStore";
@@ -19,9 +20,10 @@ export function logoutToLogin(): void {
   useGameStore.getState().logout();
 }
 
-/** 重置进度：清空会话与窗口、清除弹窗会话标记、重建初始存档并重播开机画面。 */
+/** 重置进度：清空会话与窗口、清除弹窗会话标记、重置小黑猫会话 tracker、重建初始存档并重播开机画面。 */
 export function resetAllProgress(): void {
   resetAllAppSessions();
+  resetAgentSession();
   clearAutoShownAd();
   clearCodehubSessionMarker();
   useUiStore.getState().closeAllWindows();
