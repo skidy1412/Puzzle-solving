@@ -61,12 +61,17 @@ export function tokenizeSearchQuery(raw: unknown): string[] {
  */
 export const ZERO_RESULT_QUERY_SUBSTRINGS = ["周工", "周一"] as const;
 
+// 带空白的“周 工 / 周 一”仅在自身是独立词组（前后为空白或首尾）时判定，
+// 避免把“每周 一次”“上周 一次”等本不相邻的词误拼成“周一”。
+const SPACED_ZHOUGONG_PATTERN = /(?:^|\s)周\s*[工一](?=\s|$)/;
+
 export function isZhougongZeroQuery(raw: unknown): boolean {
   const normalized = normalizeSearchText(raw);
   if (!normalized) return false;
-  // 去空白后再匹配，使“周 工”“周 一”等带空格的查询同样强制 0 条。
-  const compact = normalized.replace(/\s+/g, "");
-  return ZERO_RESULT_QUERY_SUBSTRINGS.some((needle) => compact.includes(needle));
+  // 连续子串始终命中（如“周工”“周一”“周工不在吗”）。
+  if (ZERO_RESULT_QUERY_SUBSTRINGS.some((needle) => normalized.includes(needle))) return true;
+  // 带空白的“周 工”“周 一”按词边界判定。
+  return SPACED_ZHOUGONG_PATTERN.test(normalized);
 }
 
 /** 零结果查询是否应记入 zhougong 里程碑（查询含 周工/周一 且结果 0 条）。 */

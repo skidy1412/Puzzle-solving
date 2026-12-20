@@ -300,6 +300,45 @@ describe("“周工 / 周一”恒 0 条与 zhougong 里程碑", () => {
     expect(isZhougongZeroQuery("周")).toBe(false);
     expect(isZhougongZeroQuery("工")).toBe(false);
     expect(isZhougongZeroQuery("周末")).toBe(false);
+    // BUG-441-01：不相邻的“周”“一/工”不得被误拼成“周一/周工”
+    expect(isZhougongZeroQuery("每周 一次")).toBe(false);
+    expect(isZhougongZeroQuery("上周 一次")).toBe(false);
+    expect(isZhougongZeroQuery("这周 一下")).toBe(false);
+    expect(isZhougongZeroQuery("周 末")).toBe(false);
+    expect(isZhougongZeroQuery("周 工")).toBe(true);
+    // 连续“周工”即使后面接续文字仍命中
+    expect(isZhougongZeroQuery("周工不在吗")).toBe(true);
+    expect(isZhougongZeroQuery("宏远　周　一")).toBe(true);
+  });
+
+  it("BUG-441-01：带空格的非词组查询正常命中，不强制 0 条、不触发 zhougong", () => {
+    const spacedPages: EndingSearchPage[] = [
+      { id: "weekly", title: "每周 一次例行检查", source: "测试", date: "2004", tags: [], snippet: "", body: [] },
+      { id: "lastweek", title: "上周 一次会议记录", source: "测试", date: "2004", tags: [], snippet: "", body: [] },
+      { id: "thisweek", title: "这周 一下雨", source: "测试", date: "2004", tags: [], snippet: "", body: [] },
+    ];
+    const custom = { ...fakeSearch, pages: spacedPages };
+    const cases: Array<[string, string]> = [
+      ["每周 一次", "weekly"],
+      ["上周 一次", "lastweek"],
+      ["这周 一下", "thisweek"],
+    ];
+    for (const [query, expectedId] of cases) {
+      const out = searchEndingPages(custom, query, ctx);
+      expect(out.zeroForced).toBe(false);
+      expect(out.hits.length).toBeGreaterThan(0);
+      expect(out.hits.map((h) => h.id)).toContain(expectedId);
+      expect(isZhougongMilestoneQuery(query, out.hits.length)).toBe(false);
+    }
+    const noneForced = searchEndingPages(custom, "周 末", ctx);
+    expect(noneForced.zeroForced).toBe(false);
+    // 带空格 / 全角空格的独立“周 工 / 周 一”仍强制 0 条并触发里程碑
+    for (const query of ["周 工", "周 一", "  周  工  ", "周 工 宏远", "宏远 周 一", "宏远　周　一"]) {
+      const out = searchEndingPages(custom, query, ctx);
+      expect(out.zeroForced).toBe(true);
+      expect(out.hits).toEqual([]);
+      expect(isZhougongMilestoneQuery(query, out.hits.length)).toBe(true);
+    }
   });
 
   it("任何包含 周工/周一（含带空格）的查询强制 0 条（即使其他 token 能命中语料）", () => {
