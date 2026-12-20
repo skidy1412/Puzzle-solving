@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 import {
   activeHackStage,
   advanceHackMathQuestion,
@@ -21,6 +21,7 @@ import {
   submitHackMathAnswer,
   tickHackIntrusion,
   type HackIntrusionState,
+  type ResolvedHackConsoleConfig,
   type ResolvedHackStage,
   type ResolvedMathStage,
   type ResolvedProcessStage,
@@ -31,7 +32,6 @@ import { useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
 
 const TICK_MS = 100;
-const MAX_TICK_DELTA_MS = 500;
 /** 本关完成后的短暂反馈时长（随后自动进入下一关/成功）。 */
 const STAGE_CLEAR_MS = 900;
 /** 数学题答对后的短暂反馈时长。 */
@@ -55,6 +55,84 @@ export interface HackIntrusionConsoleProps {
   initialState?: HackIntrusionState;
 }
 
+// ---------- 倒计时：基于绝对截止时间，按真实经过时间结算 ----------
+
+export interface HackCountdownTracker {
+  /** 当前关卡/题目倒计时归零的绝对时间戳（Date.now() 基准）；null 表示未计时。 */
+  deadline: number | null;
+  /** 计时段标识（阶段/关卡/重试/题号），变化时重新锚定截止时间。 */
+  segment: string | null;
+  /** 上次同步时的配置引用，配置变化时重新锚定截止时间。 */
+  config: ResolvedHackConsoleConfig | null;
+}
+
+export function createHackCountdownTracker(): HackCountdownTracker {
+  return { deadline: null, segment: null, config: null };
+}
+
+function hackCountdownSegment(game: HackIntrusionState): string {
+  return `${game.phase}|${game.stageIndex}|${game.attempt}|${game.mathIndex}`;
+}
+
+/** 以 now + 当前剩余时间重新锚定截止时间（开始/换关/重试/换题/恢复计时/配置变更）。 */
+export function armHackCountdown(
+  tracker: HackCountdownTracker,
+  game: HackIntrusionState,
+  config: ResolvedHackConsoleConfig,
+  now: number,
+): void {
+  tracker.segment = hackCountdownSegment(game);
+  tracker.config = config;
+  tracker.deadline = game.timeLeftMs > 0 ? now + game.timeLeftMs : null;
+}
+
+/**
+ * 按绝对截止时间结算真实经过时间：剩余时间恒为 deadline - now，
+ * 不受定时器节流（切后台）或主线程卡顿影响；到期由 tickHackIntrusion 置为对应超时失败。
+ */
+export function tickHackCountdown(
+  state: HackIntrusionState,
+  tracker: HackCountdownTracker,
+  now: number,
+): HackIntrusionState {
+  if (!isHackStageActive(state.phase) || state.failure || state.stageCleared) return state;
+  const deadline = tracker.deadline;
+  if (deadline === null) return state;
+  const remainingMs = Math.max(0, deadline - now);
+  const elapsedMs = state.timeLeftMs - remainingMs;
+  if (elapsedMs <= 0) return state;
+  return tickHackIntrusion(state, elapsedMs);
+}
+
+/**
+ * 状态变更时同步截止时间：
+ * - 阶段/关卡/重试/题号/配置变化或剩余时间回升 → 以 now + 新剩余时间重置；
+ * - 误点/答错/换题等扣时（剩余时间减少）→ 截止时间同步前移（等价扣秒）；
+ * - 失败/归零 → 清除截止时间。
+ */
+export function syncHackCountdown(
+  tracker: HackCountdownTracker,
+  prev: HackIntrusionState,
+  next: HackIntrusionState,
+  config: ResolvedHackConsoleConfig,
+  now: number,
+): void {
+  if (next === prev) return;
+  const segment = hackCountdownSegment(next);
+  const segmentChanged = tracker.segment !== segment;
+  const configChanged = tracker.config !== config;
+  tracker.segment = segment;
+  tracker.config = config;
+  if (segmentChanged || configChanged || next.timeLeftMs > prev.timeLeftMs) {
+    tracker.deadline = next.timeLeftMs > 0 ? now + next.timeLeftMs : null;
+    return;
+  }
+  if (next.timeLeftMs < prev.timeLeftMs && tracker.deadline !== null) {
+    tracker.deadline -= prev.timeLeftMs - next.timeLeftMs;
+  }
+  if (next.failure || next.timeLeftMs <= 0) tracker.deadline = null;
+}
+
 /**
  * 第二章 → 第三章「入侵程序」小游戏覆盖层（T-434，契约 §16）：
  * 复古黑底绿字 / 扫描线风，纯前端离线模拟（不调用 requestFullscreen、无真实网络请求/命令）。
@@ -73,33 +151,54 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
   const [litIndex, setLitIndex] = useState(-1);
   const mathInputRef = useRef<HTMLInputElement | null>(null);
   const finishedRef = useRef(false);
+  const trackerRef = useRef<HackCountdownTracker>(createHackCountdownTracker());
+  const lastTransitionRef = useRef<{ prev: HackIntrusionState; timeLeftMs: number } | null>(null);
+
+  const commitGame = useCallback(
+    (updater: (prev: HackIntrusionState) => HackIntrusionState): void => {
+      setGame((prev) => {
+        const next = updater(prev);
+        if (next === prev) return prev;
+        const last = lastTransitionRef.current;
+        if (last && last.prev === prev && last.timeLeftMs === next.timeLeftMs) return next;
+        lastTransitionRef.current = { prev, timeLeftMs: next.timeLeftMs };
+        syncHackCountdown(trackerRef.current, prev, next, config, Date.now());
+        return next;
+      });
+    },
+    [config],
+  );
 
   const stage = activeHackStage(game, config);
   const active = isHackStageActive(game.phase);
   const failed = game.failure !== null;
   const showTimer = active && !failed && !game.stageCleared;
 
-  // 倒计时：仅在激活阶段、未失败、未完成本关时推进（数学题答对反馈期间由 tickHackIntrusion 内部冻结）。
+  // 倒计时：基于绝对截止时间按真实经过时间结算（仅在激活阶段、未失败、未完成本关时推进；
+  // 数学题答对反馈期间由 tickHackIntrusion 内部冻结）。
   useEffect(() => {
     if (!active || failed || game.stageCleared) return;
-    let last = Date.now();
+    const tracker = trackerRef.current;
+    armHackCountdown(tracker, game, config, Date.now());
     const timer = setInterval(() => {
-      const now = Date.now();
-      const delta = Math.min(MAX_TICK_DELTA_MS, Math.max(0, now - last));
-      last = now;
-      setGame((prev) => tickHackIntrusion(prev, delta));
+      setGame((prev) => tickHackCountdown(prev, trackerRef.current, Date.now()));
     }, TICK_MS);
-    return () => clearInterval(timer);
-  }, [active, failed, game.stageCleared, game.phase, game.attempt, game.stageIndex]);
+    return () => {
+      clearInterval(timer);
+      tracker.deadline = null;
+    };
+    // 仅在这些状态变化（开始/换关/重试/失败/配置变更）时重启计时；timeLeftMs 变化不重启。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, failed, game.stageCleared, game.phase, game.attempt, game.stageIndex, config]);
 
   // 本关完成后的短暂反馈 → 自动进入下一关 / success。
   useEffect(() => {
     if (!game.stageCleared || failed || game.phase === "success") return;
     const timer = setTimeout(() => {
-      setGame((prev) => advanceHackStage(prev, config));
+      commitGame((prev) => advanceHackStage(prev, config));
     }, STAGE_CLEAR_MS);
     return () => clearTimeout(timer);
-  }, [game.stageCleared, failed, game.phase, game.stageIndex, game.attempt, config]);
+  }, [game.stageCleared, failed, game.phase, game.stageIndex, game.attempt, config, commitGame]);
 
   // 第 3 关：答对后的短暂“密钥正确”反馈 → 进入下一题或完成本关。
   useEffect(() => {
@@ -107,10 +206,10 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
     if (!stage || stage.id !== "math") return;
     const mathStage = stage;
     const timer = setTimeout(() => {
-      setGame((prev) => advanceHackMathQuestion(prev, mathStage));
+      commitGame((prev) => advanceHackMathQuestion(prev, mathStage));
     }, MATH_CORRECT_FEEDBACK_MS);
     return () => clearTimeout(timer);
-  }, [game.phase, game.mathFeedback, game.mathIndex, game.attempt, game.stageIndex, failed, game.stageCleared, stage]);
+  }, [game.phase, game.mathFeedback, game.mathIndex, game.attempt, game.stageIndex, failed, game.stageCleared, stage, commitGame]);
 
   // 第 3 关：题目出现/切题时自动聚焦输入框。
   useEffect(() => {
@@ -122,10 +221,10 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
   useEffect(() => {
     if (game.processFeedback !== "wrong") return;
     const timer = setTimeout(() => {
-      setGame((prev) => clearHackProcessFeedback(prev));
+      commitGame((prev) => clearHackProcessFeedback(prev));
     }, PROCESS_WRONG_FEEDBACK_MS);
     return () => clearTimeout(timer);
-  }, [game.processFeedback, game.processWrongNonce]);
+  }, [game.processFeedback, game.processWrongNonce, commitGame]);
 
   // 第 2 关：显示阶段逐字符高亮（flashMs 亮 / gapMs 间隔），全部显示完进入输入阶段。
   const seqKey = game.phase === "sequence" ? currentHackSequence(game).join("") : "";
@@ -138,7 +237,7 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
     const sequenceStage = stage;
     const sequence = game.sequenceRounds[game.sequenceRoundIndex] ?? [];
     if (sequence.length === 0) {
-      setGame((prev) => finishHackSequenceDisplay(prev));
+      commitGame((prev) => finishHackSequenceDisplay(prev));
       return;
     }
     let cancelled = false;
@@ -148,7 +247,7 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
       if (cancelled) return;
       if (index >= sequence.length) {
         setLitIndex(-1);
-        setGame((prev) => finishHackSequenceDisplay(prev));
+        commitGame((prev) => finishHackSequenceDisplay(prev));
         return;
       }
       setLitIndex(index);
@@ -164,7 +263,7 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
       cancelled = true;
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [game.phase, game.sequencePhase, game.sequenceRoundIndex, game.stageIndex, game.attempt, game.stageCleared, seqKey, failed, stage, game.sequenceRounds]);
+  }, [game.phase, game.sequencePhase, game.sequenceRoundIndex, game.stageIndex, game.attempt, game.stageCleared, seqKey, failed, stage, game.sequenceRounds, commitGame]);
 
   // 第 2 关：输入阶段支持键盘输入（仅 alphabet 内字符）。
   useEffect(() => {
@@ -178,11 +277,11 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
       const key = event.key;
       if (!alphabet.some((ch) => ch.toUpperCase() === key.toUpperCase())) return;
       if (typeof event.preventDefault === "function") event.preventDefault();
-      setGame((prev) => inputHackSequenceChar(prev, key, sequenceStage));
+      commitGame((prev) => inputHackSequenceChar(prev, key, sequenceStage));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [game.phase, game.sequencePhase, game.stageIndex, game.attempt, failed, game.stageCleared, stage]);
+  }, [game.phase, game.sequencePhase, game.stageIndex, game.attempt, failed, game.stageCleared, stage, commitGame]);
 
   // 全部通过：显示 successText 约 1s → 写 flag（immediate）→ 关闭本覆盖层并衔接原挂载进度。
   useEffect(() => {
@@ -198,11 +297,11 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
   if (!config.enabled || !hackIntrusion) return null;
 
   const handleStart = (): void => {
-    setGame((prev) => startHackIntrusion(prev, config));
+    commitGame((prev) => startHackIntrusion(prev, config));
   };
 
   const handleRetry = (): void => {
-    setGame((prev) => retryHackStage(prev, config));
+    commitGame((prev) => retryHackStage(prev, config));
   };
 
   const handleExit = (): void => {
@@ -215,14 +314,14 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
     if (!stage || stage.id !== "math") return;
     if (game.mathInput.trim().length === 0) return;
     const mathStage = stage;
-    setGame((prev) => submitHackMathAnswer(prev, mathStage));
+    commitGame((prev) => submitHackMathAnswer(prev, mathStage));
   };
 
   const handleSkipMath = (): void => {
     if (game.phase !== "math" || failed || game.stageCleared || game.mathFeedback === "correct") return;
     if (!stage || stage.id !== "math") return;
     const mathStage = stage;
-    setGame((prev) => skipHackMathQuestion(prev, mathStage));
+    commitGame((prev) => skipHackMathQuestion(prev, mathStage));
   };
 
   const renderHeader = (): ReactElement => (
@@ -287,7 +386,7 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
               type="button"
               className={className}
               disabled={item.terminated || game.stageCleared || failed}
-              onClick={() => setGame((prev) => clickHackProcess(prev, item.id, processStage))}
+              onClick={() => commitGame((prev) => clickHackProcess(prev, item.id, processStage))}
               aria-label={`进程 ${item.name} PID ${item.pid}${item.terminated ? " 已终止" : ""}`}
             >
               <span className="xp-hack-proc-name">{item.name}</span>
@@ -353,7 +452,7 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
               type="button"
               className="xp-hack-key"
               disabled={isDisplay || failed || game.stageCleared}
-              onClick={() => setGame((prev) => inputHackSequenceChar(prev, char, sequenceStage))}
+              onClick={() => commitGame((prev) => inputHackSequenceChar(prev, char, sequenceStage))}
             >
               {char}
             </button>
@@ -364,7 +463,7 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
             type="button"
             className="xp-btn xp-btn-small"
             disabled={isDisplay || failed || game.stageCleared}
-            onClick={() => setGame((prev) => replayHackSequence(prev))}
+            onClick={() => commitGame((prev) => replayHackSequence(prev))}
           >
             重播本轮
           </button>
@@ -416,7 +515,7 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
             className="xp-input xp-hacker-input xp-hacker-math-input"
             type="text"
             value={game.mathInput}
-            onChange={(event) => setGame((prev) => setHackMathInput(prev, event.target.value))}
+            onChange={(event) => commitGame((prev) => setHackMathInput(prev, event.target.value))}
             placeholder={question.answerFormat === "hex" ? "输入答案（十六进制）" : "输入答案（数字）"}
             autoComplete="off"
             autoCapitalize="off"

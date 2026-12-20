@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChapterContent, HackConsoleConfig } from "../api/types";
 import {
   advanceHackMathQuestion,
@@ -10,6 +10,7 @@ import {
   finishHackSequenceDisplay,
   inputHackSequenceChar,
   resolveHackConsoleConfig,
+  retryHackStage,
   setHackMathInput,
   startHackIntrusion,
   submitHackMathAnswer,
@@ -59,7 +60,13 @@ const uiMock = vi.hoisted(() => {
 vi.mock("../state/gameStore", () => ({ useGameStore: storeMock.useGameStore }));
 vi.mock("../state/uiStore", () => ({ useUiStore: uiMock.useUiStore }));
 
-import { HackIntrusionConsole } from "./HackIntrusionConsole";
+import {
+  HackIntrusionConsole,
+  armHackCountdown,
+  createHackCountdownTracker,
+  syncHackCountdown,
+  tickHackCountdown,
+} from "./HackIntrusionConsole";
 
 function makeRng(seed = 42): () => number {
   let state = seed >>> 0;
@@ -377,5 +384,126 @@ describe("HackIntrusionConsole SSR 静态渲染（T-434）", () => {
     const html = render();
     expect(html).toContain("自定义入侵");
     expect(html).toContain("目标：自定义目标");
+  });
+});
+
+describe("倒计时按绝对截止时间结算（BUG-439-01）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function processStage(raw: HackConsoleConfig) {
+    return resolved(raw).stages[0] as Extract<ResolvedHackConsoleConfig["stages"][number], { id: "process" }>;
+  }
+
+  function mathStageOf(raw: HackConsoleConfig) {
+    return resolved(raw).stages[0] as Extract<ResolvedHackConsoleConfig["stages"][number], { id: "math" }>;
+  }
+
+  it("定时器间隔超过 500ms 时仍按真实经过时间扣除，到期进入超时失败", () => {
+    const config = resolved(processRaw);
+    const state = startState(processRaw, 11);
+    const tracker = createHackCountdownTracker();
+    armHackCountdown(tracker, state, config, Date.now());
+
+    // 模拟切后台/主线程卡顿：一次间隔 1500ms（旧实现封顶 500ms 只扣 500ms）
+    vi.advanceTimersByTime(1500);
+    const afterLag = tickHackCountdown(state, tracker, Date.now());
+    expect(afterLag.timeLeftMs).toBe(18500);
+    expect(afterLag.failure).toBeNull();
+
+    // 再间隔 18500ms 后到期失败
+    vi.advanceTimersByTime(18500);
+    const expired = tickHackCountdown(afterLag, tracker, Date.now());
+    expect(expired.timeLeftMs).toBe(0);
+    expect(expired.failure).toBe("process-timeout");
+  });
+
+  it("误点扣 3 秒后截止时间同步前移；切后台恢复仍按真实经过时间结算", () => {
+    const config = resolved(processRaw);
+    const stage = processStage(processRaw);
+    const started = startState(processRaw, 11);
+    const tracker = createHackCountdownTracker();
+    armHackCountdown(tracker, started, config, Date.now());
+
+    vi.advanceTimersByTime(1000);
+    const ticked = tickHackCountdown(started, tracker, Date.now());
+    expect(ticked.timeLeftMs).toBe(19000);
+
+    const normal = ticked.processes.find((p) => !p.anomaly)!;
+    const wrong = clickHackProcess(ticked, normal.id, stage);
+    expect(wrong.timeLeftMs).toBe(16000);
+    syncHackCountdown(tracker, ticked, wrong, config, Date.now());
+    expect(tracker.deadline).toBe(Date.now() + 16000);
+
+    // 间隔 2000ms（>500ms）后剩余 14000ms
+    vi.advanceTimersByTime(2000);
+    const later = tickHackCountdown(wrong, tracker, Date.now());
+    expect(later.timeLeftMs).toBe(14000);
+    expect(later.failure).toBeNull();
+  });
+
+  it("重试、进入下一关、数学换题与配置变更时重置截止时间", () => {
+    // 1) 超时失败 → 重试重置为满时间
+    const procConfig = resolved(processRaw);
+    const procStarted = startState(processRaw, 11);
+    const procTracker = createHackCountdownTracker();
+    armHackCountdown(procTracker, procStarted, procConfig, Date.now());
+    vi.advanceTimersByTime(20000);
+    const procFailed = tickHackCountdown(procStarted, procTracker, Date.now());
+    expect(procFailed.failure).toBe("process-timeout");
+    syncHackCountdown(procTracker, procStarted, procFailed, procConfig, Date.now());
+    expect(procTracker.deadline).toBeNull();
+    const retried = retryHackStage(procFailed, procConfig, makeRng(5));
+    syncHackCountdown(procTracker, procFailed, retried, procConfig, Date.now());
+    expect(retried.attempt).toBe(1);
+    expect(retried.timeLeftMs).toBe(20000);
+    expect(procTracker.deadline).toBe(Date.now() + 20000);
+    vi.advanceTimersByTime(4000);
+    expect(tickHackCountdown(retried, procTracker, Date.now()).timeLeftMs).toBe(16000);
+
+    // 2) 进入下一关重置为下一关满时间
+    const multiConfig = resolved(fullRaw);
+    const clearedManual: HackIntrusionState = { ...procStarted, stageCleared: true, timeLeftMs: 4321 };
+    const nextStage = advanceHackStage(clearedManual, multiConfig, makeRng(6));
+    expect(nextStage.stageIndex).toBe(1);
+    expect(nextStage.timeLeftMs).toBe(30000);
+    syncHackCountdown(procTracker, clearedManual, nextStage, multiConfig, Date.now());
+    expect(procTracker.deadline).toBe(Date.now() + 30000);
+    vi.advanceTimersByTime(1000);
+    expect(tickHackCountdown(nextStage, procTracker, Date.now()).timeLeftMs).toBe(29000);
+
+    // 3) 数学关进入下一题重置为本题满时间
+    const mathConfig = resolved(mathRaw);
+    const mathStarted = startState(mathRaw, 19);
+    const mathTracker = createHackCountdownTracker();
+    armHackCountdown(mathTracker, mathStarted, mathConfig, Date.now());
+    vi.advanceTimersByTime(10000);
+    const mathTicked = tickHackCountdown(mathStarted, mathTracker, Date.now());
+    expect(mathTicked.timeLeftMs).toBe(35000);
+    const mathStage = mathStageOf(mathRaw);
+    const q = mathTicked.mathQuestions[0]!;
+    const answered = submitHackMathAnswer(setHackMathInput(mathTicked, q.answer), mathStage);
+    syncHackCountdown(mathTracker, mathTicked, answered, mathConfig, Date.now());
+    const nextQuestion = advanceHackMathQuestion(answered, mathStage);
+    syncHackCountdown(mathTracker, answered, nextQuestion, mathConfig, Date.now());
+    expect(nextQuestion.mathIndex).toBe(1);
+    expect(nextQuestion.timeLeftMs).toBe(45000);
+    expect(mathTracker.deadline).toBe(Date.now() + 45000);
+    vi.advanceTimersByTime(1000);
+    const nextTicked = tickHackCountdown(nextQuestion, mathTracker, Date.now());
+    expect(nextTicked.timeLeftMs).toBe(44000);
+
+    // 4) 配置变更重置截止时间（以新配置对象重新锚定）
+    vi.advanceTimersByTime(5000);
+    const edited = setHackMathInput(nextTicked, "123");
+    const changedConfig = { ...mathConfig, title: "变更后的标题" } as ResolvedHackConsoleConfig;
+    syncHackCountdown(mathTracker, nextTicked, edited, changedConfig, Date.now());
+    expect(mathTracker.deadline).toBe(Date.now() + edited.timeLeftMs);
   });
 });

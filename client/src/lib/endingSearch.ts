@@ -64,7 +64,9 @@ export const ZERO_RESULT_QUERY_SUBSTRINGS = ["周工", "周一"] as const;
 export function isZhougongZeroQuery(raw: unknown): boolean {
   const normalized = normalizeSearchText(raw);
   if (!normalized) return false;
-  return ZERO_RESULT_QUERY_SUBSTRINGS.some((needle) => normalized.includes(needle));
+  // 去空白后再匹配，使“周 工”“周 一”等带空格的查询同样强制 0 条。
+  const compact = normalized.replace(/\s+/g, "");
+  return ZERO_RESULT_QUERY_SUBSTRINGS.some((needle) => compact.includes(needle));
 }
 
 /** 零结果查询是否应记入 zhougong 里程碑（查询含 周工/周一 且结果 0 条）。 */

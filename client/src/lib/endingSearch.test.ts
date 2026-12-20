@@ -282,7 +282,7 @@ describe("真搜索：子串匹配、相关度排序、多词优先级", () => {
 });
 
 describe("“周工 / 周一”恒 0 条与 zhougong 里程碑", () => {
-  it("isZhougongZeroQuery：含 周工 或 周一（含组合/大小写/空白/全角）", () => {
+  it("isZhougongZeroQuery：含 周工 或 周一（含组合/大小写/空白/全角/带空格）", () => {
     expect(isZhougongZeroQuery("周工")).toBe(true);
     expect(isZhougongZeroQuery("  周一  ")).toBe(true);
     expect(isZhougongZeroQuery("周工 宏远")).toBe(true);
@@ -290,10 +290,20 @@ describe("“周工 / 周一”恒 0 条与 zhougong 里程碑", () => {
     expect(isZhougongZeroQuery("陈浩")).toBe(false);
     expect(isZhougongZeroQuery("")).toBe(false);
     expect(isZhougongZeroQuery("周一 是谁")).toBe(true);
+    // INFO-439-03：带空格的“周 工”“周 一”同样命中
+    expect(isZhougongZeroQuery("周 工")).toBe(true);
+    expect(isZhougongZeroQuery("周 一")).toBe(true);
+    expect(isZhougongZeroQuery("  周  工  ")).toBe(true);
+    expect(isZhougongZeroQuery("周 工 宏远")).toBe(true);
+    expect(isZhougongZeroQuery("宏远　周　一")).toBe(true);
+    // 不误伤：单独“周”“工”或“周末”
+    expect(isZhougongZeroQuery("周")).toBe(false);
+    expect(isZhougongZeroQuery("工")).toBe(false);
+    expect(isZhougongZeroQuery("周末")).toBe(false);
   });
 
-  it("任何包含 周工/周一 的查询强制 0 条（即使其他 token 能命中语料）", () => {
-    for (const query of ["周工", "周一", "周工 宏远", "宏远 周一", "陈浩 周工"]) {
+  it("任何包含 周工/周一（含带空格）的查询强制 0 条（即使其他 token 能命中语料）", () => {
+    for (const query of ["周工", "周一", "周工 宏远", "宏远 周一", "陈浩 周工", "周 工", "周 一", "周 工 宏远", "宏远 周 一"]) {
       const out = searchEndingPages(fakeSearch, query, ctx);
       expect(out.zeroForced).toBe(true);
       expect(out.hits).toEqual([]);
@@ -305,8 +315,15 @@ describe("“周工 / 周一”恒 0 条与 zhougong 里程碑", () => {
     expect(isZhougongMilestoneQuery("不存在", none.hits.length)).toBe(false);
     expect(isZhougongMilestoneQuery("周工", 0)).toBe(true);
     expect(isZhougongMilestoneQuery("周一 宏远", 0)).toBe(true);
+    expect(isZhougongMilestoneQuery("周 工", 0)).toBe(true);
+    expect(isZhougongMilestoneQuery("周 一", 0)).toBe(true);
     expect(isZhougongMilestoneQuery("周工", 2)).toBe(false);
     expect(isZhougongMilestoneQuery("宏远", 0)).toBe(false);
+    // 带空格查询 0 结果时照旧触发 zhougong 里程碑
+    const spaced = searchEndingPages(fakeSearch, "周 一 宏远", ctx);
+    expect(spaced.hits).toEqual([]);
+    expect(spaced.zeroForced).toBe(true);
+    expect(isZhougongMilestoneQuery("周 一 宏远", spaced.hits.length)).toBe(true);
   });
 });
 

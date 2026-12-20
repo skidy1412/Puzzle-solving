@@ -31,13 +31,13 @@ import {
   submitMathAnswer,
   tickHacker,
   type HackerGameState,
+  type ResolvedHackerConfig,
 } from "../lib/hacker";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
 
 const EMPTY_FLAGS: Flags = {};
 const TICK_MS = 100;
-const MAX_TICK_DELTA_MS = 500;
 const MOUNT_STEP_MS = 30;
 const MOUNT_STEP_PERCENT = Math.max(1, Math.round((100 / MOUNT_DURATION_MS) * MOUNT_STEP_MS));
 /** 第 4 阶段答对后的短暂“密钥正确”反馈时长。 */
@@ -50,6 +50,84 @@ const MATH_TYPE_LABELS: Record<string, string> = {
   checksum: "校验和",
   radix: "进制转换",
 };
+
+// ---------- 倒计时：基于绝对截止时间，按真实经过时间结算 ----------
+
+export interface HackerCountdownTracker {
+  /** 当前阶段/题目倒计时归零的绝对时间戳（Date.now() 基准）；null 表示未计时。 */
+  deadline: number | null;
+  /** 计时段标识（阶段/重试/题号），变化时重新锚定截止时间。 */
+  segment: string | null;
+  /** 上次同步时的配置引用，配置变化时重新锚定截止时间。 */
+  config: ResolvedHackerConfig | null;
+}
+
+export function createHackerCountdownTracker(): HackerCountdownTracker {
+  return { deadline: null, segment: null, config: null };
+}
+
+function hackerCountdownSegment(game: HackerGameState): string {
+  return `${game.phase}|${game.attempt}|${game.mathIndex}`;
+}
+
+/** 以 now + 当前剩余时间重新锚定截止时间（开始/换阶段/重试/换题/暂停恢复/配置变更）。 */
+export function armHackerCountdown(
+  tracker: HackerCountdownTracker,
+  game: HackerGameState,
+  config: ResolvedHackerConfig,
+  now: number,
+): void {
+  tracker.segment = hackerCountdownSegment(game);
+  tracker.config = config;
+  tracker.deadline = game.timeLeftMs > 0 ? now + game.timeLeftMs : null;
+}
+
+/**
+ * 按绝对截止时间结算真实经过时间：剩余时间恒为 deadline - now，
+ * 不受定时器节流（切后台）或主线程卡顿影响；到期由 tickHacker 置为对应超时失败。
+ */
+export function tickHackerCountdown(
+  state: HackerGameState,
+  tracker: HackerCountdownTracker,
+  now: number,
+): HackerGameState {
+  if (!isHackerStageActive(state.phase) || state.failure) return state;
+  const deadline = tracker.deadline;
+  if (deadline === null) return state;
+  const remainingMs = Math.max(0, deadline - now);
+  const elapsedMs = state.timeLeftMs - remainingMs;
+  if (elapsedMs <= 0) return state;
+  return tickHacker(state, elapsedMs);
+}
+
+/**
+ * 状态变更时同步截止时间：
+ * - 阶段/重试/题号/配置变化或剩余时间回升 → 以 now + 新剩余时间重置；
+ * - 蜜罐/不匹配、答错、换题等扣时（剩余时间减少）→ 截止时间同步前移（等价扣秒）；
+ * - 失败/归零 → 清除截止时间。
+ */
+export function syncHackerCountdown(
+  tracker: HackerCountdownTracker,
+  prev: HackerGameState,
+  next: HackerGameState,
+  config: ResolvedHackerConfig,
+  now: number,
+): void {
+  if (next === prev) return;
+  const segment = hackerCountdownSegment(next);
+  const segmentChanged = tracker.segment !== segment;
+  const configChanged = tracker.config !== config;
+  tracker.segment = segment;
+  tracker.config = config;
+  if (segmentChanged || configChanged || next.timeLeftMs > prev.timeLeftMs) {
+    tracker.deadline = next.timeLeftMs > 0 ? now + next.timeLeftMs : null;
+    return;
+  }
+  if (next.timeLeftMs < prev.timeLeftMs && tracker.deadline !== null) {
+    tracker.deadline -= prev.timeLeftMs - next.timeLeftMs;
+  }
+  if (next.failure || next.timeLeftMs <= 0) tracker.deadline = null;
+}
 
 /**
  * 黑客控制台模拟小游戏（M2 契约 8.2 + T-423 第 4 阶段）：纯前端、离线模拟，无真实网络请求/命令、无外部资源。
@@ -76,6 +154,23 @@ export function HackerConsole(): ReactElement | null {
   const enteringRef = useRef(false);
   const flagsWrittenRef = useRef(false);
   const mathInputRef = useRef<HTMLInputElement | null>(null);
+  const trackerRef = useRef<HackerCountdownTracker>(createHackerCountdownTracker());
+  const lastTransitionRef = useRef<{ prev: HackerGameState; timeLeftMs: number } | null>(null);
+
+  const commitGame = useCallback(
+    (updater: (prev: HackerGameState) => HackerGameState): void => {
+      setGame((prev) => {
+        const next = updater(prev);
+        if (next === prev) return prev;
+        const last = lastTransitionRef.current;
+        if (last && last.prev === prev && last.timeLeftMs === next.timeLeftMs) return next;
+        lastTransitionRef.current = { prev, timeLeftMs: next.timeLeftMs };
+        syncHackerCountdown(trackerRef.current, prev, next, config, Date.now());
+        return next;
+      });
+    },
+    [config],
+  );
 
   const activeStage = isHackerStageActive(game.phase);
   const failed = game.failure !== null;
@@ -93,10 +188,10 @@ export function HackerConsole(): ReactElement | null {
   useEffect(() => {
     if (game.phase !== "math" || game.mathFeedback !== "correct" || failed || paused) return;
     const timer = setTimeout(() => {
-      setGame((prev) => advanceMathQuestion(prev, config));
+      commitGame((prev) => advanceMathQuestion(prev, config));
     }, MATH_CORRECT_FEEDBACK_MS);
     return () => clearTimeout(timer);
-  }, [game.phase, game.mathFeedback, game.mathIndex, game.attempt, failed, paused, config]);
+  }, [game.phase, game.mathFeedback, game.mathIndex, game.attempt, failed, paused, config, commitGame]);
 
   // 第 4 阶段：题目出现/切题时自动聚焦输入框。
   useEffect(() => {
@@ -126,18 +221,22 @@ export function HackerConsole(): ReactElement | null {
     }
   }, [config.enterChapterId]);
 
-  // 阶段倒计时：仅在激活阶段、未暂停、未失败时推进。
+  // 阶段倒计时：基于绝对截止时间按真实经过时间结算（仅在激活阶段、未暂停、未失败时推进；
+  // 暂停/切后台恢复后按真实经过时间补扣，暂停期间不计时）。
   useEffect(() => {
     if (!activeStage || paused || failed) return;
-    let last = Date.now();
+    const tracker = trackerRef.current;
+    armHackerCountdown(tracker, game, config, Date.now());
     const timer = setInterval(() => {
-      const now = Date.now();
-      const delta = Math.min(MAX_TICK_DELTA_MS, Math.max(0, now - last));
-      last = now;
-      setGame((prev) => tickHacker(prev, delta));
+      setGame((prev) => tickHackerCountdown(prev, trackerRef.current, Date.now()));
     }, TICK_MS);
-    return () => clearInterval(timer);
-  }, [activeStage, paused, failed, game.phase, game.attempt]);
+    return () => {
+      clearInterval(timer);
+      tracker.deadline = null;
+    };
+    // 仅在这些状态变化（开始/换阶段/重试/失败/暂停/配置变更）时重启计时；timeLeftMs 变化不重启。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStage, paused, failed, game.phase, game.attempt, config]);
 
   // 成功后的挂载进度动画（约 1.5s）→ 自动进入下一章。
   useEffect(() => {
@@ -159,12 +258,12 @@ export function HackerConsole(): ReactElement | null {
 
   const handleStart = (): void => {
     setPaused(false);
-    setGame((prev) => startHackerGame(prev, config));
+    commitGame((prev) => startHackerGame(prev, config));
   };
 
   const handleRetry = (): void => {
     setPaused(false);
-    setGame((prev) => retryHacker(prev, config));
+    commitGame((prev) => retryHacker(prev, config));
   };
 
   const handleExit = (): void => {
@@ -175,19 +274,19 @@ export function HackerConsole(): ReactElement | null {
     event.preventDefault();
     if (game.phase !== "inject" || failed || paused) return;
     if (normalizeShortCode(game.injectInput).length === 0) return;
-    setGame((prev) => submitInjectCode(prev, config));
+    commitGame((prev) => submitInjectCode(prev, config));
   };
 
   const handleSubmitMath = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (game.phase !== "math" || failed || paused) return;
     if (game.mathInput.trim().length === 0) return;
-    setGame((prev) => submitMathAnswer(prev, config));
+    commitGame((prev) => submitMathAnswer(prev, config));
   };
 
   const handleSkipMath = (): void => {
     if (game.phase !== "math" || failed || paused || game.mathFeedback === "correct") return;
-    setGame((prev) => skipMathQuestion(prev, config));
+    commitGame((prev) => skipMathQuestion(prev, config));
   };
 
   const renderHeader = (): ReactElement => (
@@ -292,7 +391,7 @@ export function HackerConsole(): ReactElement | null {
               type="button"
               className={`xp-hacker-port ${node.open ? "is-open" : "is-closed"} ${node.lit ? "is-lit" : ""}`}
               disabled={disabled}
-              onClick={() => setGame((prev) => clickScanNode(prev, node.id, config))}
+              onClick={() => commitGame((prev) => clickScanNode(prev, node.id, config))}
               aria-label={`端口 ${node.port} ${node.open ? (node.lit ? "已点亮" : "开放") : "关闭"}`}
             >
               <span className="xp-hacker-port-num">:{node.port}</span>
@@ -324,7 +423,7 @@ export function HackerConsole(): ReactElement | null {
                 node.matched ? "is-matched" : ""
               }`}
               disabled={node.matched || paused}
-              onClick={() => setGame((prev) => clickFirewallNode(prev, node.id, config))}
+              onClick={() => commitGame((prev) => clickFirewallNode(prev, node.id, config))}
               aria-label={
                 honeypot
                   ? `蜜罐节点 ${node.source}`
@@ -366,7 +465,7 @@ export function HackerConsole(): ReactElement | null {
           className="xp-input xp-hacker-input"
           type="text"
           value={game.injectInput}
-          onChange={(event) => setGame((prev) => setInjectInput(prev, event.target.value))}
+          onChange={(event) => commitGame((prev) => setInjectInput(prev, event.target.value))}
           placeholder="输入短码，例如 XX-XX"
           autoComplete="off"
           autoCapitalize="characters"
@@ -419,7 +518,7 @@ export function HackerConsole(): ReactElement | null {
             className="xp-input xp-hacker-input xp-hacker-math-input"
             type="text"
             value={game.mathInput}
-            onChange={(event) => setGame((prev) => setMathInput(prev, event.target.value))}
+            onChange={(event) => commitGame((prev) => setMathInput(prev, event.target.value))}
             placeholder={question.answerFormat === "hex" ? "输入答案（十六进制）" : "输入答案（数字）"}
             autoComplete="off"
             autoCapitalize="off"
