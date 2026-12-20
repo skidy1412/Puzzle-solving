@@ -52,13 +52,14 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-/** 第二章可用的内置特殊桌面图标（8.3.1），不需要在 files[] 中存在 */
+/** 第二章可用的内置特殊桌面图标（8.3.1 / v0.3 10.2），不需要在 files[] 中存在 */
 export const BUILTIN_SCENE_ICONS: readonly string[] = [
   "recycle-bin",
   "browser-2026",
   "jump-pc",
   "jump-pc-reenter",
   "mail",
+  "floppy-a",
 ];
 
 const BUILTIN_SCENE_ICON_SET = new Set<string>(BUILTIN_SCENE_ICONS);
@@ -396,6 +397,39 @@ export function validateChapterContent(
           }
         }
       }
+      // M2 v0.3（10.2）：文件夹“按日期打开”配置
+      if (file.dateLookup !== undefined) {
+        if (!isPlainObject(file.dateLookup)) {
+          errors.push(`${label} 的 dateLookup 必须是对象`);
+        } else {
+          if (typeof file.dateLookup.puzzleId !== "string" || !puzzleIds.has(file.dateLookup.puzzleId)) {
+            errors.push(`${label} 的 dateLookup.puzzleId 必须指向已存在的谜题`);
+          }
+          if (!isNonEmptyString(file.dateLookup.label)) {
+            errors.push(`${label} 的 dateLookup.label 必须是非空字符串`);
+          }
+          if (!isNonEmptyString(file.dateLookup.successFlag)) {
+            errors.push(`${label} 的 dateLookup.successFlag 必须是非空字符串`);
+          }
+          for (const key of ["placeholder", "notFoundText", "extension"] as const) {
+            if (file.dateLookup[key] !== undefined && typeof file.dateLookup[key] !== "string") {
+              errors.push(`${label} 的 dateLookup.${key} 必须是字符串`);
+            }
+          }
+        }
+      }
+      // M2 v0.3（10.2）：A: 软盘内文件“取消删除”恢复配置
+      if (file.floppyRestore !== undefined) {
+        if (!isPlainObject(file.floppyRestore)) {
+          errors.push(`${label} 的 floppyRestore 必须是对象`);
+        } else {
+          for (const key of ["menuLabel", "resultName", "flag"] as const) {
+            if (!isNonEmptyString(file.floppyRestore[key])) {
+              errors.push(`${label} 的 floppyRestore.${key} 必须是非空字符串`);
+            }
+          }
+        }
+      }
       // M2（8.3.1）：type=program 的程序标识（如 "white-cat" | "return-exe"）
       if (file.programId !== undefined && !isNonEmptyString(file.programId)) {
         errors.push(`${label} 的 programId 必须是非空字符串`);
@@ -408,12 +442,18 @@ export function validateChapterContent(
       });
     });
 
-    // 第二遍：parentId 引用（M2：允许 "recycle-bin" 虚拟回收站与 null）
+    // 第二遍：parentId 引用（M2：允许 "recycle-bin" 虚拟回收站与 null；v0.3：允许 "floppy-a" 虚拟软盘）
     for (const file of fileMap.values()) {
       if (file.parentId === null) continue;
       if (file.parentId === "recycle-bin") {
         if (!hasScenesField) {
           errors.push(`文件 ${file.id} 的 parentId 指向不存在的文件：recycle-bin`);
+        }
+        continue;
+      }
+      if (file.parentId === "floppy-a") {
+        if (!hasScenesField) {
+          errors.push(`文件 ${file.id} 的 parentId 指向不存在的文件：floppy-a`);
         }
         continue;
       }
@@ -1092,6 +1132,82 @@ export function validateChapterContent(
     } else {
       if (!isNonEmptyString(raw.chapterEnd.flag)) {
         errors.push("chapterEnd.flag 必须是非空字符串");
+      }
+    }
+  }
+
+  // cleanup（v0.3 10.2）：章末清理倒计时抢救配置
+  if (raw.cleanup !== undefined) {
+    if (!isPlainObject(raw.cleanup)) {
+      errors.push("cleanup 必须是对象");
+    } else {
+      if (!isNonEmptyString(raw.cleanup.triggerFlag)) {
+        errors.push("cleanup.triggerFlag 必须是非空字符串");
+      }
+      if (!isNonEmptyString(raw.cleanup.flag)) {
+        errors.push("cleanup.flag 必须是非空字符串");
+      }
+      if (
+        !Array.isArray(raw.cleanup.requiredFileIds) ||
+        raw.cleanup.requiredFileIds.length === 0 ||
+        !raw.cleanup.requiredFileIds.every((id) => typeof id === "string")
+      ) {
+        errors.push("cleanup.requiredFileIds 必须是非空字符串数组");
+      } else {
+        for (const id of raw.cleanup.requiredFileIds) {
+          if (!fileMap.has(id)) {
+            errors.push(`cleanup.requiredFileIds 引用了不存在的文件：${id}`);
+          }
+        }
+      }
+      if (
+        typeof raw.cleanup.targetIconId !== "string" ||
+        !BUILTIN_SCENE_ICON_SET.has(raw.cleanup.targetIconId)
+      ) {
+        errors.push(`cleanup.targetIconId 必须是允许的内置特殊图标：${String(raw.cleanup.targetIconId)}`);
+      }
+      if (
+        typeof raw.cleanup.durationSec !== "number" ||
+        !Number.isFinite(raw.cleanup.durationSec) ||
+        raw.cleanup.durationSec <= 0
+      ) {
+        errors.push("cleanup.durationSec 必须是正数");
+      }
+      if (
+        raw.cleanup.wrongOnTimeout !== undefined &&
+        (typeof raw.cleanup.wrongOnTimeout !== "number" ||
+          !Number.isFinite(raw.cleanup.wrongOnTimeout) ||
+          raw.cleanup.wrongOnTimeout < 0)
+      ) {
+        errors.push("cleanup.wrongOnTimeout 必须是非负数字");
+      }
+      if (
+        raw.cleanup.stopPercent !== undefined &&
+        (typeof raw.cleanup.stopPercent !== "number" ||
+          !Number.isFinite(raw.cleanup.stopPercent) ||
+          raw.cleanup.stopPercent < 0 ||
+          raw.cleanup.stopPercent > 100)
+      ) {
+        errors.push("cleanup.stopPercent 必须是 0~100 的数字");
+      }
+      if (
+        raw.cleanup.runningLines !== undefined &&
+        (!Array.isArray(raw.cleanup.runningLines) ||
+          !raw.cleanup.runningLines.every((line: unknown) => typeof line === "string"))
+      ) {
+        errors.push("cleanup.runningLines 必须是字符串数组");
+      }
+      for (const key of [
+        "title",
+        "successText",
+        "stoppedText",
+        "timeoutText",
+        "retryLabel",
+        "failCleanLogLine",
+      ] as const) {
+        if (raw.cleanup[key] !== undefined && typeof raw.cleanup[key] !== "string") {
+          errors.push(`cleanup.${key} 必须是字符串`);
+        }
       }
     }
   }

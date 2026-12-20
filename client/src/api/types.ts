@@ -13,6 +13,77 @@ export interface PlayerCredentials {
   token: string;
 }
 
+/** M3（9.1.2）：注册/登录成功返回的账号凭证。 */
+export interface AuthCredentials {
+  playerId: string;
+  token: string;
+  username: string;
+}
+
+/** M3（9.4.2）：结算明细中的章节行（称号字段为 achievementTitle；title/chapterTitle 为章节标题）。 */
+export interface SettlementChapterRow {
+  chapterId: string;
+  /** 章节标题（与 chapterTitle 同值）。 */
+  title?: string;
+  /** 章节标题（与 title 同值）。 */
+  chapterTitle?: string;
+  /** 本章称号（如“独立思考”）。 */
+  achievementTitle?: string;
+  /** 兼容旧字段名（若出现则作为称号兜底）。 */
+  settlementTitle?: string;
+  activeTimeMs: number;
+  wrongAttempts: number;
+  hintsUsed: number;
+  achievementScore: number;
+}
+
+/** M3（9.3.1）：成就徽章。 */
+export interface SettlementAchievement {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** M3（9.4.2）：结算汇总。 */
+export interface SettlementSummary {
+  username: string;
+  totalTimeMs: number;
+  wrongAttempts: number;
+  hintsUsed: number;
+  achievementScore: number;
+  title: string;
+  achievements: SettlementAchievement[];
+  chapters: SettlementChapterRow[];
+  finalizedAt: string;
+}
+
+/** M3（9.4.2）：排行榜行（公开榜无 isMe；提交结算响应中带 isMe）。 */
+export interface LeaderboardRow {
+  rank: number;
+  username: string;
+  totalTimeMs: number;
+  wrongAttempts: number;
+  hintsUsed: number;
+  achievementScore: number;
+  title: string;
+  isMe?: boolean;
+}
+
+export interface Leaderboards {
+  time: LeaderboardRow[];
+  achievement: LeaderboardRow[];
+  mistakes: LeaderboardRow[];
+}
+
+export interface SettlementResponse {
+  settlement: SettlementSummary;
+  leaderboards: Leaderboards;
+}
+
+export interface LeaderboardsResponse {
+  leaderboards: Leaderboards;
+}
+
 export interface StateResponse {
   state: PlayerState | null;
   updatedAt: string;
@@ -139,6 +210,41 @@ export interface RestoreConfig {
   flag?: string;
 }
 
+/** M2 v0.3（10.2）：工作文件夹「按日期打开」配置（folder 文件）。 */
+export interface DateLookupConfig {
+  puzzleId: string;
+  label: string;
+  placeholder?: string;
+  notFoundText?: string;
+  successFlag: string;
+  extension?: string;
+}
+
+/** M2 v0.3（10.2）：A: 软盘内文件右键“取消删除”恢复配置。 */
+export interface FloppyRestoreConfig {
+  menuLabel: string;
+  resultName: string;
+  flag: string;
+}
+
+/** M2 v0.3（10.2/10.3）：章末清理倒计时配置。 */
+export interface CleanupConfig {
+  triggerFlag: string;
+  flag: string;
+  requiredFileIds: string[];
+  targetIconId: string;
+  durationSec: number;
+  wrongOnTimeout?: number;
+  title?: string;
+  runningLines?: string[];
+  stopPercent?: number;
+  successText?: string;
+  stoppedText?: string;
+  timeoutText?: string;
+  retryLabel?: string;
+  failCleanLogLine?: string;
+}
+
 export interface GameFile {
   id: string;
   accountId: string;
@@ -157,6 +263,10 @@ export interface GameFile {
   archive?: ArchiveConfig;
   worksheet?: WorksheetConfig;
   restore?: RestoreConfig;
+  /** M2 v0.3（10.2）：工作文件夹「按日期打开」。 */
+  dateLookup?: DateLookupConfig;
+  /** M2 v0.3（10.2）：A: 软盘内文件“取消删除”。 */
+  floppyRestore?: FloppyRestoreConfig;
   programId?: string;
 }
 
@@ -505,6 +615,8 @@ export interface ChapterContent {
   merge?: MergeConfig;
   passphrase?: PassphraseConfig;
   chapterEnd?: ChapterEndConfig;
+  /** M2 v0.3（10.2/10.3）：章末清理倒计时配置（仅第二章）。 */
+  cleanup?: CleanupConfig;
 }
 
 // ---------- 玩家进度 state schema ----------
@@ -516,10 +628,12 @@ export interface PlayerSettings {
 
 export type Flags = Record<string, unknown>;
 
-/** 章节统计：用于最终结局与成就值（见 第一章解谜设计 8C）。 */
+/** 章节统计：用于最终结局与成就值（见 第一章解谜设计 8C）；M3 增加活跃用时（毫秒）。 */
 export interface ChapterStats {
   wrongAttempts: number;
   hintsUsed: number;
+  /** M3（9.2）：仅计前台激活的活跃游戏时长（毫秒，整数 ≥ 0，缺省 0）。 */
+  activeTimeMs?: number;
 }
 
 export interface ChapterState {

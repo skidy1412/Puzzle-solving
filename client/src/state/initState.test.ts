@@ -61,7 +61,7 @@ describe("createInitialState", () => {
     expect(chapter?.readEmails).toEqual([]);
     expect(chapter?.flags).toEqual({});
     expect(chapter?.notes).toBe("");
-    expect(chapter?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(chapter?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
   });
 
   it("只把 isGuest 账户放入初始 unlockedAccounts", () => {
@@ -106,7 +106,7 @@ describe("normalizeState", () => {
     expect(chapter.flags.mailReplySent).toBe(true);
     expect(chapter.notes).toBe("我的推理");
     // 旧存档缺失 stats 时补默认 0（迁移友好）
-    expect(chapter.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(chapter.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
     // 访客账户始终补齐到已解锁列表，且去重
     expect(chapter.unlockedAccounts).toContain("owner");
     expect(chapter.unlockedAccounts).toContain("guest");
@@ -153,7 +153,7 @@ describe("normalizeState", () => {
     };
     const state = normalizeState(raw, chapters, content);
     expect(state.chapters["chapter-02"]?.unlockedAccounts).toEqual(["x"]);
-    expect(state.chapters["chapter-02"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(state.chapters["chapter-02"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
   });
 
   it("旧存档统计：缺失 stats 补 0，字段缺失/脏数据安全归一，合法值保留", () => {
@@ -189,19 +189,27 @@ describe("normalizeState", () => {
       },
     };
     const state = normalizeState(raw, chapters, content);
-    expect(state.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
-    expect(state.chapters["chapter-02"]?.stats).toEqual({ wrongAttempts: 3, hintsUsed: 5 });
-    expect(state.chapters["chapter-03"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(state.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(state.chapters["chapter-02"]?.stats).toEqual({ wrongAttempts: 3, hintsUsed: 5, activeTimeMs: 0 });
+    expect(state.chapters["chapter-03"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
   });
 });
 
 describe("normalizeStats", () => {
   it("缺失或非法输入按 0 处理", () => {
-    expect(normalizeStats(undefined)).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
-    expect(normalizeStats(null)).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
-    expect(normalizeStats("bad")).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
-    expect(normalizeStats({ wrongAttempts: Number.NaN, hintsUsed: -1 })).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
-    expect(normalizeStats({ wrongAttempts: 2 })).toEqual({ wrongAttempts: 2, hintsUsed: 0 });
+    expect(normalizeStats(undefined)).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(normalizeStats(null)).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(normalizeStats("bad")).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(normalizeStats({ wrongAttempts: Number.NaN, hintsUsed: -1 })).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(normalizeStats({ wrongAttempts: 2 })).toEqual({ wrongAttempts: 2, hintsUsed: 0, activeTimeMs: 0 });
+  });
+
+  it("M3 activeTimeMs：旧存档缺失补 0，合法值向下取整保留，负数/NaN/字符串归 0", () => {
+    expect(normalizeStats({ wrongAttempts: 1, hintsUsed: 2 })).toEqual({ wrongAttempts: 1, hintsUsed: 2, activeTimeMs: 0 });
+    expect(normalizeStats({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 12345.9 })).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 12345 });
+    expect(normalizeStats({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: -100 })).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(normalizeStats({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: Number.NaN })).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(normalizeStats({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: "999" })).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
   });
 });
 

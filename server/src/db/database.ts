@@ -117,6 +117,31 @@ export function openDatabase(dbPath: string = resolveDbPath()): DatabaseSync {
       PRIMARY KEY (player_id, chapter_id),
       FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
     );
+
+    -- M3：账号（用户名 + scrypt 密码哈希；旧匿名玩家无 accounts 行，保持兼容）
+    CREATE TABLE IF NOT EXISTS accounts (
+      player_id TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      username_lower TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      password_salt TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+    );
+
+    -- M3：通关排行榜（每玩家一行，重复提交覆盖更新）
+    CREATE TABLE IF NOT EXISTS leaderboard (
+      player_id TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      total_time_ms INTEGER NOT NULL,
+      wrong_attempts INTEGER NOT NULL,
+      hints_used INTEGER NOT NULL,
+      achievement_score INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      chapters_json TEXT NOT NULL DEFAULT '[]',
+      finalized_at TEXT NOT NULL,
+      FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+    );
   `);
   migrateClueMailLog(db);
   return db;

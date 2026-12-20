@@ -9,10 +9,14 @@ import { createAgentChatService } from "./agent/agentChatService.js";
 import { parseLlmConfig } from "./agent/llmConfig.js";
 import { openDatabase, resolveDbPath } from "./db/database.js";
 import { loadEnvFile } from "./env.js";
+import { createRateLimitOptionsFromEnv } from "./middleware/rateLimit.js";
+import { createAccountService } from "./services/accountService.js";
 import { createClueMailLogService } from "./services/clueMailService.js";
 import { loadContentStore, resolveContentDir } from "./services/contentService.js";
+import { createLeaderboardService } from "./services/leaderboardService.js";
 import { createMailService, parseSmtpConfig } from "./services/mailService.js";
 import { createPlayerService } from "./services/playerService.js";
+import { createSettlementService } from "./services/settlementService.js";
 
 /** 生产模式前端构建目录：相对 server 包根目录的 ../client/dist；可用 CLIENT_DIST_DIR 覆盖 */
 function resolveClientDistDir(): string | null {
@@ -71,6 +75,14 @@ function main(): void {
   // 3. 应用
   const playerService = createPlayerService(db);
   const clueMailLogService = createClueMailLogService(db);
+  const accountService = createAccountService(db, playerService);
+  const leaderboardService = createLeaderboardService(db);
+  const settlementService = createSettlementService({
+    playerService,
+    contentStore,
+    accountService,
+    leaderboardService,
+  });
   const smtpConfig = parseSmtpConfig(process.env);
   const mailService = createMailService(smtpConfig);
   console.log(
@@ -86,14 +98,25 @@ function main(): void {
       ? `[agent] LLM 已配置（model=${llmConfig.model}），/api/agent/chat 可用`
       : "[agent] LLM 未配置（缺少 LLM_API_KEY），/api/agent/chat 将返回 503，前端使用本地规则引擎",
   );
+  // 应用级 IP 限流：默认开启；RATE_LIMIT_DISABLED=1 关闭；TRUST_PROXY=1 信任 1 跳反代
+  const rateLimit = createRateLimitOptionsFromEnv(process.env);
+  console.log(
+    `[rate-limit] 应用级限流: ${rateLimit.disabled ? "已关闭（RATE_LIMIT_DISABLED）" : "已开启"}；trustProxy=${
+      rateLimit.trustProxy ? "开（信任 1 跳 X-Forwarded-For）" : "关"
+    }`,
+  );
   const app = createApp({
     contentDir: resolved.dir,
     contentStore,
     playerService,
     clueMailLogService,
     mailService,
+    accountService,
+    leaderboardService,
+    settlementService,
     agentService,
     clientDistDir,
+    rateLimit,
   });
   if (clientDistDir) {
     console.log(`[static] 生产模式：托管前端构建目录 ${clientDistDir}`);

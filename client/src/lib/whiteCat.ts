@@ -38,6 +38,18 @@ export function shouldAutoPlayTwist(config: WhiteCatConfig | null | undefined, f
   return getWhiteCatTwistLines(config).length > 0;
 }
 
+/**
+ * BUG-306-02：玩家双击小猫.exe / 请求以 idle 打开时的实际窗口模式。
+ * 反转尚未看完（shouldAutoPlayTwist 为真）时必须进入 "twist" 继续播放，
+ * 避免把自动反转中的窗口切回 idle 导致 twistSeen 永不写入、主线卡死。
+ */
+export function resolveWhiteCatOpenMode(
+  config: WhiteCatConfig | null | undefined,
+  flags: Flags | undefined | null,
+): "idle" | "twist" {
+  return shouldAutoPlayTwist(config, flags) ? "twist" : "idle";
+}
+
 /** 反转台词播放完成时应写入的 flag 键；配置缺失返回 null。 */
 export function twistSeenFlagKey(config: WhiteCatConfig | null | undefined): string | null {
   const seenFlag = config?.twistSeenFlag;

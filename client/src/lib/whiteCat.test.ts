@@ -4,6 +4,7 @@ import {
   getWhiteCatOpeningLines,
   getWhiteCatScriptLines,
   getWhiteCatTwistLines,
+  resolveWhiteCatOpenMode,
   shouldAutoPlayTwist,
   toWhiteCatParagraphs,
   twistSeenFlagKey,
@@ -44,5 +45,14 @@ describe("白猫脚本纯逻辑（M2 8.3.2）", () => {
     expect(shouldAutoPlayTwist(null, { fakeMerged: true })).toBe(false);
     expect(twistSeenFlagKey(config)).toBe("fakeSeen");
     expect(twistSeenFlagKey({})).toBeNull();
+  });
+
+  it("BUG-306-02：反转未看完时打开模式为 twist；看完/未合并为 idle", () => {
+    expect(resolveWhiteCatOpenMode(config, { fakeMerged: true })).toBe("twist");
+    expect(resolveWhiteCatOpenMode(config, { fakeMerged: true, fakeSeen: false })).toBe("twist");
+    expect(resolveWhiteCatOpenMode(config, { fakeMerged: true, fakeSeen: true })).toBe("idle");
+    expect(resolveWhiteCatOpenMode(config, {})).toBe("idle");
+    expect(resolveWhiteCatOpenMode({ ...config, twistLines: ["", "  "] }, { fakeMerged: true })).toBe("idle");
+    expect(resolveWhiteCatOpenMode(null, { fakeMerged: true })).toBe("idle");
   });
 });

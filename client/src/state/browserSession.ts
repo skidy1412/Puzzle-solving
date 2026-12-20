@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Flags, Website } from "../api/types";
 import {
+  canViewProject,
   findSiteAccount,
   isSiteAccessible,
   matchesSiteDomain,
@@ -351,6 +352,15 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
         set({ page: { type: "ddos-stopped", projectId } });
       } else {
         set({ page: { type: "codehub-zhou", projectId } });
+      }
+      return;
+    }
+    // M2 v0.3（10.2）：未登录时也可打开公开项目（visibility public）；私有项目不可见
+    if (role === null) {
+      const { website } = siteSnapshot();
+      const project = website?.projects?.find((item) => item.id === projectId) ?? null;
+      if (canViewProject(project, null)) {
+        set({ page: { type: "codehub-user", projectId } });
       }
       return;
     }

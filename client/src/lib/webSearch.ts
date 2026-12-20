@@ -11,6 +11,24 @@ export const COLLECTED_HINT_TEXT = "四篇报道都收齐了。现在，去搜�
 /** 搜索结果/文章视图“返回正文”按钮文案。 */
 export const BACK_TO_BODY_LABEL = "返回正文";
 
+/** 玩家打开解锁页（gate.unlockPageId，如周工日志）后写入的一次性标记 flag（供黑猫感知）。 */
+export const ZHOUYI_LOG_VIEWED_FLAG = "viewedZhouyiLog";
+
+/** pageId 是否为 gate.unlockPageId（从配置读取，不硬编码页面 id）。 */
+export function isUnlockPage(config: WebSearchConfig | null | undefined, pageId: string): boolean {
+  const unlockPageId = typeof config?.gate?.unlockPageId === "string" ? config.gate.unlockPageId : "";
+  return unlockPageId.length > 0 && pageId === unlockPageId;
+}
+
+/** 打开某页时是否需要补写“已看过解锁页”标记（仅 unlockPageId 且尚未写过；幂等）。 */
+export function shouldMarkUnlockPageViewed(
+  config: WebSearchConfig | null | undefined,
+  flags: Flags | undefined | null,
+  pageId: string,
+): boolean {
+  return isUnlockPage(config, pageId) && flags?.[ZHOUYI_LOG_VIEWED_FLAG] !== true;
+}
+
 /** 规范化检索文本：去首尾空白、折叠连续空白、转小写。 */
 export function normalizeSearchText(input: string): string {
   if (typeof input !== "string") return "";

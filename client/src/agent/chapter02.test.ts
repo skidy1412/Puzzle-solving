@@ -5,9 +5,11 @@ import {
   CH2_AFTER_TWIST_LINE,
   CH2_CAT_EXE_LINE,
   CH2_ENTER_LINE,
+  CH2_HINT_ORDER,
   CH2_MERGED_LINE,
   CH2_RETURNED_LINE,
   CH2_SOURCE_HINT_LINE,
+  CH2_UNDERSTOOD_LINE,
   CH2_WELCOME_2026_LINES,
   CH2_STAGE_ORDER,
   buildCh2GreetingText,
@@ -19,7 +21,7 @@ import {
   readNewsTotal,
 } from "./chapter02";
 import { buildGreetingText, handleFreeInput, handleQuickAction } from "./engine";
-import { chooseNextHint, getActiveHints, isHintPending } from "./hints";
+import { HINT_ORDER, chooseNextHint, getActiveHints, isHintPending } from "./hints";
 import {
   DEFAULT_PASSPHRASE_NOT_NOW_TEXT,
   DEFAULT_PASSPHRASE_SUCCESS_TEXT,
@@ -40,18 +42,39 @@ import type { AgentProgress } from "./types";
 const FORBIDDEN_FRAGMENTS: string[] = [
   ["我在", "楼下"].join(""),
   ["记", "忆"].join(""),
-  ["1902"].join(""),
+  ["19", "02"].join(""),
   ["赵", "明"].join(""),
   ["赵", "组长"].join(""),
   ["matchday", "99"].join(""),
-  ["wk01", ":matchday99"].join(""),
+  ["wk01", ":", "matchday", "99"].join(""),
   "claude",
+  // v0.3 新增答案与禁用词（拆分写法，避免在测试源码里出现明文）
+  ["10", "-13"].join(""),
+  ["陈", "浩"].join(""),
+  ["小", "陈"].join(""),
+  ["02", "03"].join(""),
+  "缺",
+  ["少了", "一天"].join(""),
+];
+
+/** 第二章阶段/指引额外禁用的“泄底”词（仅用于指引与主动台词）。 */
+const CH2_GUIDANCE_FORBIDDEN: string[] = [
+  ...FORBIDDEN_FRAGMENTS,
+  ["handover", ".part2"].join(""),
 ];
 
 function assertSafeCh2(text: string, label: string): void {
   expect(text.trim().length, label).toBeGreaterThan(0);
   const lower = text.toLowerCase();
   for (const fragment of FORBIDDEN_FRAGMENTS) {
+    expect(lower, `${label} 不应包含 ${fragment}`).not.toContain(fragment.toLowerCase());
+  }
+}
+
+function assertSafeGuidance(text: string, label: string): void {
+  assertSafeCh2(text, label);
+  const lower = text.toLowerCase();
+  for (const fragment of CH2_GUIDANCE_FORBIDDEN) {
     expect(lower, `${label} 不应包含 ${fragment}`).not.toContain(fragment.toLowerCase());
   }
 }
@@ -97,12 +120,15 @@ function newsClues(count: number): Record<string, boolean> {
 const CH2_HINTS: Hint[] = [
   { id: "hint-recycle", title: "回收站里的文件", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-zip", title: "压缩包", steps: ["第一级", "第二级", "第三级"] },
+  { id: "hint-log-gap", title: "按日期打开的日志", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-duty", title: "值班表", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-2026-search", title: "2026 旧闻检索", steps: ["搜旧闻", "换关键词", "再搜人物"] },
   { id: "hint-2026-source", title: "页面源代码", steps: ["正文之外", "看看源代码", "注释"] },
   { id: "hint-passphrase", title: "对黑猫说的那句话", steps: ["最后一句", "说一句地方", "哪一层"] },
   { id: "hint-shadow", title: "影子账号", steps: ["第一级", "第二级", "第三级"] },
+  { id: "hint-access-card", title: "卡号归属", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-merge", title: "合并名单", steps: ["第一级", "第二级", "第三级"] },
+  { id: "hint-cleanup", title: "远程清理", steps: ["第一级", "第二级", "第三级"] },
 ];
 
 const CHAPTERS: ChapterSummary[] = [
@@ -184,6 +210,7 @@ const ALL_NEWS = newsClues(4);
 const AFTER_DUTY = {
   memoRestored: true,
   zipOpened: true,
+  logGapSolved: true,
   dutySolved: true,
   glitchedTo2026: true,
   on2026: true,
@@ -198,6 +225,14 @@ const RETURNED_FLAGS = {
   passphraseAccepted: true,
   returnProgramGiven: true,
 };
+/** 回到周工、影子账号已完成（下载了 handover.part1），但尚未确认门禁卡归属。 */
+const PART1_FLAGS = { ...RETURNED_FLAGS, "downloaded:handover.part1": true };
+const CARD_FLAGS = { ...PART1_FLAGS, cardIdentified: true };
+const MERGE_READY_FLAGS = { ...CARD_FLAGS, floppyRecovered: true };
+const MERGED_FLAGS = { ...MERGE_READY_FLAGS, handoverMerged: true };
+const TWISTED_FLAGS = { ...MERGED_FLAGS, twistSeen: true };
+const RESCUED_FLAGS = { ...TWISTED_FLAGS, filesRescued: true };
+const CLUE_SENT_FLAGS = { ...RESCUED_FLAGS, clueEmailSent: true };
 
 beforeEach(() => {
   setupCh2Store();
@@ -209,13 +244,23 @@ afterEach(() => {
 });
 
 describe("第二章进度判定 deriveCh2Stage / buildStageGuidance", () => {
-  it("按 flags 推导 9 个阶段", () => {
+  it("按 flags 推导 13 个阶段（含 v0.3 的 log-gap / access-card / cleanup / end）", () => {
     expect(deriveCh2Stage(ch2Progress())).toBe("ch2-recycle");
     expect(deriveCh2Stage(ch2Progress({ memoRestored: true }))).toBe("ch2-zip");
-    expect(deriveCh2Stage(ch2Progress({ memoRestored: true, zipOpened: true }))).toBe("ch2-duty");
-    // 排班表刚解开、故障转场尚未完成：仍在 ch2-duty
+    // v0.3：zip 解开后先引导 log-gap，再排班表
+    expect(deriveCh2Stage(ch2Progress({ memoRestored: true, zipOpened: true }))).toBe("ch2-log-gap");
+    expect(
+      deriveCh2Stage(ch2Progress({ memoRestored: true, zipOpened: true, logGapSolved: true })),
+    ).toBe("ch2-duty");
+    // 直接解出排班表（跳过 log-gap）也按主线前进；尚未故障转场仍停在 ch2-duty
     expect(
       deriveCh2Stage(ch2Progress({ memoRestored: true, zipOpened: true, dutySolved: true })),
+    ).toBe("ch2-duty");
+    // 排班表刚解开、故障转场尚未完成：仍在 ch2-duty
+    expect(
+      deriveCh2Stage(
+        ch2Progress({ memoRestored: true, zipOpened: true, logGapSolved: true, dutySolved: true }),
+      ),
     ).toBe("ch2-duty");
     expect(deriveCh2Stage(ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(2) }))).toBe("ch2-2026-search");
     expect(deriveCh2Stage(ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS }))).toBe("ch2-2026-source");
@@ -223,20 +268,95 @@ describe("第二章进度判定 deriveCh2Stage / buildStageGuidance", () => {
       deriveCh2Stage(ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS, passphraseAccepted: true })),
     ).toBe("ch2-2026-return");
     expect(deriveCh2Stage(ch2Progress(RETURNED_FLAGS))).toBe("ch2-shadow");
-    expect(
-      deriveCh2Stage(
-        ch2Progress({
-          ...RETURNED_FLAGS,
-          "downloaded:handover.part1": true,
-        }),
-      ),
-    ).toBe("ch2-merge");
-    expect(
-      deriveCh2Stage(ch2Progress({ ...RETURNED_FLAGS, "downloaded:handover.part1": true, handoverMerged: true })),
-    ).toBe("ch2-complete");
+    // 影子账号完成（下载 handover.part1）后、未确认卡号归属 → ch2-access-card
+    expect(deriveCh2Stage(ch2Progress(PART1_FLAGS))).toBe("ch2-access-card");
+    expect(deriveCh2Stage(ch2Progress(CARD_FLAGS))).toBe("ch2-merge");
+    expect(deriveCh2Stage(ch2Progress(MERGE_READY_FLAGS))).toBe("ch2-merge");
+    // 合并后、反转前：仍在 ch2-cleanup（指引听白猫）；反转后：清理倒计时指引
+    expect(deriveCh2Stage(ch2Progress(MERGED_FLAGS))).toBe("ch2-cleanup");
+    expect(deriveCh2Stage(ch2Progress(TWISTED_FLAGS))).toBe("ch2-cleanup");
+    expect(deriveCh2Stage(ch2Progress(RESCUED_FLAGS))).toBe("ch2-end");
+    expect(deriveCh2Stage(ch2Progress(CLUE_SENT_FLAGS))).toBe("ch2-complete");
   });
 
-  it("solvedPuzzles 与 flags 等价（回收站/压缩包/排班表/影子账号）", () => {
+  it("v0.3 阶段指引：log-gap / access-card / 软盘恢复 / 合并 / 清理 / 结尾", () => {
+    // log-gap：引导按日期打开，不出现禁用字样
+    const logGap = buildCh2StageGuidance(ch2Progress({ memoRestored: true, zipOpened: true }));
+    expect(logGap).toContain("按日期打开");
+    assertSafeGuidance(logGap, "log-gap");
+
+    // access-card：卡号不是她的，新闻和代码站有线索
+    const card = buildCh2StageGuidance(ch2Progress(PART1_FLAGS));
+    expect(card).toContain("门禁记录");
+    expect(card).toContain("代码站");
+    assertSafeGuidance(card, "access-card");
+
+    // merge：未恢复软盘时提示 A: 软盘 / 0 字节文件 / 右键
+    const mergeNoPart1NoFloppy = buildCh2StageGuidance(
+      ch2Progress({ ...RETURNED_FLAGS, "downloaded:handover.part1": true, cardIdentified: true }),
+    );
+    expect(mergeNoPart1NoFloppy).toContain("A: 软盘");
+    expect(mergeNoPart1NoFloppy).toContain("0 字节");
+    expect(mergeNoPart1NoFloppy).toContain("右键");
+    assertSafeGuidance(mergeNoPart1NoFloppy, "merge-floppy");
+    const mergeReady = buildCh2StageGuidance(ch2Progress(MERGE_READY_FLAGS));
+    expect(mergeReady).toContain("拖到另一个上面");
+    assertSafeGuidance(mergeReady, "merge-ready");
+
+    // 合并后未看反转：听白猫；看反转后：拖到 A: 软盘
+    const merged = buildCh2StageGuidance(ch2Progress(MERGED_FLAGS));
+    expect(merged).toContain("白猫");
+    assertSafeGuidance(merged, "merged");
+    const cleanup = buildCh2StageGuidance(ch2Progress(TWISTED_FLAGS));
+    expect(cleanup).toContain("A: 软盘");
+    expect(cleanup).toContain("删");
+    assertSafeGuidance(cleanup, "cleanup");
+
+    // 结尾：邮件客户端；完成后完成态
+    const end = buildCh2StageGuidance(ch2Progress(RESCUED_FLAGS));
+    expect(end).toContain("邮件客户端");
+    assertSafeGuidance(end, "end");
+    const complete = buildCh2StageGuidance(ch2Progress(CLUE_SENT_FLAGS));
+    assertSafeGuidance(complete, "complete");
+  });
+
+  it("旧存档容错：缺少 v0.3 flags 不回退、不崩溃，已过关按完成态", () => {
+    // 旧存档在 2026（无 logGapSolved）不回退到 ch2-log-gap
+    const oldOn2026 = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      dutySolved: true,
+      glitchedTo2026: true,
+      on2026: true,
+      activeScene: "2026",
+      newsClues: {},
+    });
+    expect(deriveCh2Stage(oldOn2026)).toBe("ch2-2026-search");
+    // 旧存档：已合并/已看反转但没有 filesRescued → 进入 ch2-cleanup 引导抢救
+    const oldMerged = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      dutySolved: true,
+      glitchedTo2026: true,
+      returnedToZhou: true,
+      "downloaded:handover.part1": true,
+      handoverMerged: true,
+      twistSeen: true,
+    });
+    expect(deriveCh2Stage(oldMerged)).toBe("ch2-cleanup");
+    // 旧存档：已通关（clueEmailSent=true，但无 filesRescued）→ 直接完成态
+    const oldComplete = ch2Progress({
+      ...oldMerged.flags,
+      clueEmailSent: true,
+    });
+    expect(deriveCh2Stage(oldComplete)).toBe("ch2-complete");
+    // 字段类型异常也不崩溃
+    const weird = ch2Progress({ memoRestored: "yes", zipOpened: 1, logGapSolved: "true" });
+    expect(deriveCh2Stage(weird)).toBe("ch2-recycle");
+    expect(buildCh2StageGuidance(weird).length).toBeGreaterThan(0);
+  });
+
+  it("solvedPuzzles 与 flags 等价（回收站/压缩包/日志/排班表/影子账号/门禁卡）", () => {
     expect(
       deriveCh2Stage(
         ch2Progress(
@@ -245,6 +365,21 @@ describe("第二章进度判定 deriveCh2Stage / buildStageGuidance", () => {
         ),
       ),
     ).toBe("ch2-duty"); // 仍缺故障转场 flag
+    // pz2-log-gap 计入后进入 ch2-duty（不再停在 log-gap）
+    expect(
+      deriveCh2Stage(
+        ch2Progress(
+          {},
+          { solvedPuzzles: ["pz2-recycle-name", "pz2-zip-password", "pz2-log-gap"] },
+        ),
+      ),
+    ).toBe("ch2-duty");
+    // pz2-access-card 计入后跳过 access-card 阶段
+    const withCardPuzzle = ch2Progress(
+      { ...RETURNED_FLAGS, "downloaded:handover.part1": true },
+      { solvedPuzzles: ["pz2-access-card"] },
+    );
+    expect(deriveCh2Stage(withCardPuzzle)).toBe("ch2-merge");
     const p = ch2Progress(
       { glitchedTo2026: true, on2026: true, passphraseAccepted: true, newsClues: ALL_NEWS },
       { solvedPuzzles: ["pz2-recycle-name", "pz2-zip-password", "pz2-duty-table"] },
@@ -285,24 +420,29 @@ describe("第二章进度判定 deriveCh2Stage / buildStageGuidance", () => {
     expect(readNewsTotal({ webSearch: { gate: { requiresCollected: "bad" } } })).toBe(4);
   });
 
-  it("每个阶段都有非空指引，且不含任何答案明文", () => {
+  it("每个阶段都有非空指引，且不含任何答案明文与 v0.3 禁用字样", () => {
     const samples: Record<string, AgentProgress> = {
       "ch2-recycle": ch2Progress(),
       "ch2-zip": ch2Progress({ memoRestored: true }),
-      "ch2-duty": ch2Progress({ memoRestored: true, zipOpened: true }),
+      "ch2-log-gap": ch2Progress({ memoRestored: true, zipOpened: true }),
+      "ch2-duty": ch2Progress({ memoRestored: true, zipOpened: true, logGapSolved: true }),
       "ch2-2026-search": ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(1) }),
       "ch2-2026-source": ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS }),
       "ch2-2026-return": ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS, passphraseAccepted: true }),
       "ch2-shadow": ch2Progress(RETURNED_FLAGS),
-      "ch2-merge": ch2Progress({ ...RETURNED_FLAGS, "downloaded:handover.part1": true }),
-      "ch2-complete": ch2Progress({ ...RETURNED_FLAGS, "downloaded:handover.part1": true, handoverMerged: true }),
+      "ch2-access-card": ch2Progress(PART1_FLAGS),
+      "ch2-merge": ch2Progress(MERGE_READY_FLAGS),
+      "ch2-cleanup": ch2Progress(TWISTED_FLAGS),
+      "ch2-end": ch2Progress(RESCUED_FLAGS),
+      "ch2-complete": ch2Progress(CLUE_SENT_FLAGS),
     };
+    expect(Object.keys(samples).sort()).toEqual([...CH2_STAGE_ORDER].sort());
     for (const stage of CH2_STAGE_ORDER) {
       const p = samples[stage];
       expect(p, stage).toBeDefined();
       const guidance = buildStageGuidance(p!);
       expect(guidance, stage).toBe(buildCh2StageGuidance(p!));
-      assertSafeCh2(guidance, stage);
+      assertSafeGuidance(guidance, stage);
     }
     // 排班表已解但故障未完成：指引提示等待，不催促后续谜题
     expect(buildCh2StageGuidance(ch2Progress({ memoRestored: true, zipOpened: true, dutySolved: true }))).toContain(
@@ -328,6 +468,17 @@ describe("第二章进度判定 deriveCh2Stage / buildStageGuidance", () => {
     expect(progressSignature(ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(1) }))).not.toBe(
       progressSignature(ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(4) })),
     );
+    // v0.3 flags 变化同样产生新签名
+    const zipFlags = { memoRestored: true, zipOpened: true };
+    expect(progressSignature(ch2Progress({ ...zipFlags, logGapSolved: true }))).not.toBe(
+      progressSignature(ch2Progress(zipFlags)),
+    );
+    const chain = [PART1_FLAGS, CARD_FLAGS, { ...CARD_FLAGS, floppyRecovered: true }, MERGED_FLAGS, TWISTED_FLAGS, RESCUED_FLAGS, CLUE_SENT_FLAGS];
+    for (let i = 1; i < chain.length; i += 1) {
+      expect(progressSignature(ch2Progress(chain[i]!)), `chain#${i}`).not.toBe(
+        progressSignature(ch2Progress(chain[i - 1]!)),
+      );
+    }
     // activeScene 单独为 "zhou" 时不产生多余变化
     expect(progressSignature(ch2Progress({ activeScene: "zhou" }))).toBe(base);
   });
@@ -357,13 +508,49 @@ describe("第二章进度判定 deriveCh2Stage / buildStageGuidance", () => {
 });
 
 describe("第二章提示选择（hints 数据驱动）", () => {
-  it("周工笔记本阶段按顺序给出 hint-recycle → hint-zip → hint-duty", () => {
+  it("HINT_ORDER 含 v0.3 三条新提示且顺序正确", () => {
+    expect(HINT_ORDER.slice(9)).toEqual([...CH2_HINT_ORDER]);
+    const expectedOrder: string[] = [
+      "hint-recycle",
+      "hint-zip",
+      "hint-log-gap",
+      "hint-duty",
+      "hint-2026-search",
+      "hint-2026-source",
+      "hint-passphrase",
+      "hint-shadow",
+      "hint-access-card",
+      "hint-merge",
+      "hint-cleanup",
+    ];
+    expect([...CH2_HINT_ORDER]).toEqual(expectedOrder);
+    for (let i = 0; i < expectedOrder.length; i += 1) {
+      expect(HINT_ORDER.indexOf(expectedOrder[i] as (typeof HINT_ORDER)[number])).toBe(i + 9);
+    }
+  });
+
+  it("周工笔记本阶段按顺序给出 hint-recycle → hint-zip → hint-log-gap → hint-duty", () => {
     expect(chooseNextHint(ch2Progress(), CH2_HINTS).hint?.id).toBe("hint-recycle");
     expect(chooseNextHint(ch2Progress({ memoRestored: true }), CH2_HINTS).hint?.id).toBe("hint-zip");
+    // v0.3：zip 后先给 hint-log-gap
+    expect(getActiveHints(ch2Progress({ memoRestored: true, zipOpened: true }), CH2_HINTS).map((h) => h.id)).toEqual([
+      "hint-log-gap",
+      "hint-duty",
+    ]);
     expect(
       chooseNextHint(ch2Progress({ memoRestored: true, zipOpened: true }), CH2_HINTS).hint?.id,
+    ).toBe("hint-log-gap");
+    // log-gap 看完仍未解出 → 顺延到 hint-duty（不阻塞）
+    const logGapExhausted = ch2Progress(
+      { memoRestored: true, zipOpened: true },
+      { hintLevels: { "hint-log-gap": 3 } },
+    );
+    expect(chooseNextHint(logGapExhausted, CH2_HINTS).hint?.id).toBe("hint-duty");
+    // 解出 log-gap → 只剩 hint-duty
+    expect(
+      chooseNextHint(ch2Progress({ memoRestored: true, zipOpened: true, logGapSolved: true }), CH2_HINTS).hint?.id,
     ).toBe("hint-duty");
-    // 排班表已解、故障未完成：没有待办提示
+    // 排班表已解、故障未完成：没有待办提示（即使旧存档缺 logGapSolved）
     expect(
       chooseNextHint(
         ch2Progress({ memoRestored: true, zipOpened: true, dutySolved: true }),
@@ -399,10 +586,26 @@ describe("第二章提示选择（hints 数据驱动）", () => {
     expect(getActiveHints(accepted, CH2_HINTS)).toEqual([]);
   });
 
-  it("2026 场景下不显示周工桌面的提示；回到周工后不显示 2026 提示", () => {
+  it("2026 场景下只挂 2026 提示（不挂 log-gap/access-card/cleanup）；回到周工后不显示 2026 提示", () => {
     const on2026 = ch2Progress({ memoRestored: true, on2026: true, glitchedTo2026: true });
     expect(isCh2HintPending("hint-recycle", on2026)).toBe(false);
+    expect(isCh2HintPending("hint-log-gap", on2026)).toBe(false);
+    expect(isCh2HintPending("hint-access-card", on2026)).toBe(false);
+    expect(isCh2HintPending("hint-cleanup", on2026)).toBe(false);
     expect(isCh2HintPending("hint-2026-search", on2026)).toBe(true);
+    // 即使已合并/已反转且未存活，2026 场景也只挂 2026 提示、不挂 cleanup
+    const on2026Later = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      dutySolved: true,
+      glitchedTo2026: true,
+      on2026: true,
+      activeScene: "2026",
+      returnedToZhou: true,
+      handoverMerged: true,
+      twistSeen: true,
+    });
+    expect(getActiveHints(on2026Later, CH2_HINTS).map((h) => h.id)).toEqual(["hint-2026-search"]);
 
     const returned = ch2Progress({ ...RETURNED_FLAGS, memoRestored: false });
     expect(isCh2HintPending("hint-2026-search", returned)).toBe(false);
@@ -410,17 +613,53 @@ describe("第二章提示选择（hints 数据驱动）", () => {
     expect(isCh2HintPending("hint-shadow", returned)).toBe(true);
   });
 
-  it("回到周工后：hint-shadow → hint-merge → 无提示", () => {
+  it("回到周工后：hint-shadow → hint-access-card → hint-merge → hint-cleanup → 无提示", () => {
     expect(chooseNextHint(ch2Progress(RETURNED_FLAGS), CH2_HINTS).hint?.id).toBe("hint-shadow");
+    // 影子账号完成后：先 access-card（其后仍有 merge）
+    expect(getActiveHints(ch2Progress(PART1_FLAGS), CH2_HINTS).map((h) => h.id)).toEqual([
+      "hint-access-card",
+      "hint-merge",
+    ]);
+    expect(chooseNextHint(ch2Progress(PART1_FLAGS), CH2_HINTS).hint?.id).toBe("hint-access-card");
+    // 卡号确认后：access-card 不再待办
+    expect(getActiveHints(ch2Progress(CARD_FLAGS), CH2_HINTS).map((h) => h.id)).toEqual(["hint-merge"]);
+    expect(chooseNextHint(ch2Progress(CARD_FLAGS), CH2_HINTS).hint?.id).toBe("hint-merge");
+    // 合并后（未存活）：hint-cleanup
+    expect(getActiveHints(ch2Progress(MERGED_FLAGS), CH2_HINTS).map((h) => h.id)).toEqual(["hint-cleanup"]);
+    expect(chooseNextHint(ch2Progress(MERGED_FLAGS), CH2_HINTS).hint?.id).toBe("hint-cleanup");
+    expect(chooseNextHint(ch2Progress(TWISTED_FLAGS), CH2_HINTS).hint?.id).toBe("hint-cleanup");
+    // 存活后：无待办
+    expect(chooseNextHint(ch2Progress(RESCUED_FLAGS), CH2_HINTS).hint).toBeNull();
+  });
+
+  it("旧存档/跳过路径：未确认卡号但已合并时不串 access-card；已通关旧存档不催 cleanup", () => {
+    // 跳过 access-card 直接合并：access-card 不再待办，cleanup 优先
+    const mergedNoCard = ch2Progress({ ...PART1_FLAGS, floppyRecovered: true, handoverMerged: true });
+    expect(isCh2HintPending("hint-access-card", mergedNoCard)).toBe(false);
+    expect(chooseNextHint(mergedNoCard, CH2_HINTS).hint?.id).toBe("hint-cleanup");
+    // 已通关旧存档（clueEmailSent=true，缺 filesRescued）：不催 cleanup
+    const oldComplete = ch2Progress({ ...MERGED_FLAGS, twistSeen: true, clueEmailSent: true });
+    expect(isCh2HintPending("hint-cleanup", oldComplete)).toBe(false);
+    expect(chooseNextHint(oldComplete, CH2_HINTS).hint).toBeNull();
+    // 旧存档在 2026（无 logGapSolved）：不挂 hint-log-gap
+    const oldOn2026 = ch2Progress({ ...AFTER_DUTY, logGapSolved: false, newsClues: {} });
+    expect(isCh2HintPending("hint-log-gap", oldOn2026)).toBe(false);
+    expect(chooseNextHint(oldOn2026, CH2_HINTS).hint?.id).toBe("hint-2026-search");
+  });
+
+  it("content.hints 缺少新提示时安全跳过、不崩溃", () => {
+    const oldHints = CH2_HINTS.filter(
+      (h) => !["hint-log-gap", "hint-access-card", "hint-cleanup"].includes(h.id),
+    );
+    // log-gap 阶段没有 hint-log-gap 内容 → 直接顺延到 hint-duty，不崩
     expect(
-      chooseNextHint(ch2Progress({ ...RETURNED_FLAGS, "downloaded:handover.part1": true }), CH2_HINTS).hint?.id,
-    ).toBe("hint-merge");
-    expect(
-      chooseNextHint(
-        ch2Progress({ ...RETURNED_FLAGS, "downloaded:handover.part1": true, handoverMerged: true }),
-        CH2_HINTS,
-      ).hint,
-    ).toBeNull();
+      chooseNextHint(ch2Progress({ memoRestored: true, zipOpened: true }), oldHints).hint?.id,
+    ).toBe("hint-duty");
+    // access-card 阶段 → 顺延到 merge（需要 shape：CARD_FLAGS 已卡号但缺内容仍不崩？用 PART1 无 card 内容）
+    expect(chooseNextHint(ch2Progress(PART1_FLAGS), oldHints, 4).hint?.id).toBe("hint-merge");
+    // cleanup 阶段 → 无内容时返回 null（进入“换个方向”指引路径）
+    expect(chooseNextHint(ch2Progress(TWISTED_FLAGS), oldHints, 4).hint).toBeNull();
+    expect(chooseNextHint(ch2Progress(), [], 4).hint).toBeNull();
   });
 
   it("第一章进度不会命中第二章提示（防止跨章串提示），第二章不命中第一章提示", () => {
@@ -456,6 +695,26 @@ describe("第二章提示选择（hints 数据驱动）", () => {
     expect(second.revealedHint).toEqual({ hintId: "hint-2026-search", level: 2, total: 3 });
     expect(storeStats().hintsUsed).toBe(2);
     expect(storeHintLevels()).toEqual({ "hint-2026-search": 2 });
+  });
+
+  it("v0.3 新提示（hint-access-card / hint-cleanup）同样走 revealHint 计数并持久化", () => {
+    setupCh2Store(PART1_FLAGS);
+    const cardReply = handleQuickAction("hint", storeProgress(), CH2_HINTS, { revealHint: storeReveal }, 0, {
+      newsTotal: 4,
+    });
+    expect(cardReply.revealedHint).toEqual({ hintId: "hint-access-card", level: 1, total: 3 });
+    expect(cardReply.messages[0]).toContain("第一级");
+    expect(storeStats().hintsUsed).toBe(1);
+    expect(storeHintLevels()).toEqual({ "hint-access-card": 1 });
+
+    setupCh2Store(TWISTED_FLAGS);
+    const cleanupReply = handleFreeInput("卡住了，给点提示", storeProgress(), CH2_HINTS, {
+      revealHint: storeReveal,
+    }, 0, { newsTotal: 4 });
+    expect(cleanupReply.intent).toBe("hint");
+    expect(cleanupReply.revealedHint).toEqual({ hintId: "hint-cleanup", level: 1, total: 3 });
+    expect(storeStats().hintsUsed).toBe(1);
+    expect(storeHintLevels()).toEqual({ "hint-cleanup": 1 });
   });
 
   it("提示全部看完后不再计数，改给当前目标指引（不直接给答案）", () => {
@@ -549,25 +808,94 @@ describe("第二章 / 2026 主动台词（proactive）", () => {
     expect(evaluateProactive(reenter, tracker, { now: 6_000 }).messages).toEqual([]);
   });
 
-  it("集齐 4 篇旧闻（2026 且未接受口令）后主动弹一次源代码启发台词，不出现口令原文", () => {
+  it("集齐 4 篇旧闻但尚未打开周工日志页：不主动弹源代码启发台词，指引/提示门控不变", () => {
     let tracker = evaluateProactive(ch2Progress(), createProactiveTracker(), { now: 1_000 }).tracker;
     const three = ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(3) });
     tracker = evaluateProactive(three, tracker, { now: 2_000 }).tracker;
 
     const all = ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS });
     const first = evaluateProactive(all, tracker, { now: 3_000 });
+    expect(first.messages).toEqual([]);
+    tracker = first.tracker;
+
+    // 同一状态再次评估仍不弹（未打开周工日志页）
+    expect(evaluateProactive(all, tracker, { now: 3_500 }).messages).toEqual([]);
+
+    // 指引与提示按钮逻辑保持原样：指向去搜周工页，源代码/口令提示仍待办
+    expect(buildCh2StageGuidance(all)).toContain("旧网页");
+    expect(isCh2HintPending("hint-2026-source", all)).toBe(true);
+    expect(isCh2HintPending("hint-passphrase", all)).toBe(true);
+  });
+
+  it("打开周工日志页（viewedZhouyiLog=true）且未接受口令：主动弹一次源代码启发台词，不出现口令原文", () => {
+    let tracker = evaluateProactive(ch2Progress(), createProactiveTracker(), { now: 1_000 }).tracker;
+    const three = ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(3) });
+    tracker = evaluateProactive(three, tracker, { now: 2_000 }).tracker;
+
+    // 集齐 4 篇 → 未打开周工页：不弹
+    const all = ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS });
+    tracker = evaluateProactive(all, tracker, { now: 2_500 }).tracker;
+
+    // 打开周工日志页（前端写入 viewedZhouyiLog = true）→ 弹一次
+    const viewed = ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS, viewedZhouyiLog: true });
+    const first = evaluateProactive(viewed, tracker, { now: 3_000 });
     expect(first.messages.map((m) => m.key)).toEqual(["ch2:source-hint"]);
     expect(first.messages[0]?.text).toBe(CH2_SOURCE_HINT_LINE);
     assertSafeCh2(first.messages[0]?.text ?? "", "source-hint");
     tracker = first.tracker;
 
-    const again = evaluateProactive(all, tracker, { now: 4_000 });
+    const again = evaluateProactive(viewed, tracker, { now: 4_000 });
     expect(again.messages).toEqual([]);
     tracker = again.tracker;
 
     // 接受口令后不重复
-    const accepted = ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS, passphraseAccepted: true });
+    const accepted = ch2Progress({
+      ...AFTER_DUTY,
+      newsClues: ALL_NEWS,
+      viewedZhouyiLog: true,
+      passphraseAccepted: true,
+    });
     expect(evaluateProactive(accepted, tracker, { now: 5_000 }).messages).toEqual([]);
+  });
+
+  it("已接受口令后即使已打开周工日志页也不弹源代码启发台词", () => {
+    let tracker = evaluateProactive(ch2Progress(), createProactiveTracker(), { now: 1_000 }).tracker;
+    const three = ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(3) });
+    tracker = evaluateProactive(three, tracker, { now: 2_000 }).tracker;
+
+    const accepted = ch2Progress({
+      ...AFTER_DUTY,
+      newsClues: ALL_NEWS,
+      viewedZhouyiLog: true,
+      passphraseAccepted: true,
+    });
+    expect(evaluateProactive(accepted, tracker, { now: 3_000 }).messages).toEqual([]);
+  });
+
+  it("源代码启发台词：刷新后（seenKeys 已持久化）不重复；重置后可重新触发", () => {
+    const viewed = ch2Progress({ ...AFTER_DUTY, newsClues: ALL_NEWS, viewedZhouyiLog: true });
+    // 先进入第二章，再到 2026 并打开周工日志页
+    let tracker = evaluateProactive(ch2Progress(), createProactiveTracker(), { now: 1_000 }).tracker;
+    const first = evaluateProactive(viewed, tracker, { now: 2_000 });
+    const keys = first.messages.map((m) => m.key);
+    expect(keys).toContain("ch2:source-hint");
+    expect(keys.filter((key) => key === "ch2:source-hint")).toHaveLength(1);
+    tracker = first.tracker;
+
+    // 模拟刷新：新会话带入持久化的 ch2: seenKeys → 不重复
+    const refreshed = createProactiveTracker();
+    refreshed.seenKeys = first.tracker.seenKeys;
+    expect(evaluateProactive(viewed, refreshed, { now: 3_000 }).messages).toEqual([]);
+
+    // 刚打开周工页就刷新（ch2:source-hint 尚未持久化）：新会话首次评估仍会补发一次
+    const unseen = evaluateProactive(viewed, createProactiveTracker(), { now: 3_500 });
+    expect(unseen.messages.map((m) => m.key)).toContain("ch2:source-hint");
+
+    // 模拟重置：进度全部归零后重新到达 2026 并打开周工日志页 → 再次触发
+    const resetResult = evaluateProactive(ch2Progress(), tracker, { now: 4_000 });
+    expect(resetResult.messages.map((m) => m.key)).toEqual(["ch2:enter"]);
+    const retriggered = evaluateProactive(viewed, resetResult.tracker, { now: 5_000 });
+    expect(retriggered.messages.map((m) => m.key)).toContain("ch2:source-hint");
   });
 
   it("回到周工后合并：只播合并台词（跳过过时的“你回来了”），反转完成后补一句", () => {
@@ -592,9 +920,11 @@ describe("第二章 / 2026 主动台词（proactive）", () => {
     const twist = evaluateProactive({ ...mergedFlags, flags: { ...mergedFlags.flags, twistSeen: true } }, tracker, {
       now: 4_000,
     });
-    expect(twist.messages.map((m) => m.key)).toEqual(["ch2:after-twist"]);
+    expect(twist.messages.map((m) => m.key)).toEqual(["ch2:after-twist", "ch2:understood"]);
     expect(twist.messages[0]?.text).toBe(CH2_AFTER_TWIST_LINE);
+    expect(twist.messages[1]?.text).toBe(CH2_UNDERSTOOD_LINE);
     assertSafeCh2(twist.messages[0]?.text ?? "", "after-twist");
+    assertSafeCh2(twist.messages[1]?.text ?? "", "understood");
   });
 
   it("合并发生时的台词与白猫预置台词不冲突（黑猫不提及 Claude）", () => {
@@ -610,6 +940,37 @@ describe("第二章 / 2026 主动台词（proactive）", () => {
     assertSafeCh2(merged.messages[0]?.text ?? "", "merged");
     // 只发黑猫自己的一句短台词，不包含白猫的预置长台词
     expect((merged.messages[0]?.text ?? "").length).toBeLessThan(40);
+  });
+
+  it("v0.3：合并后 → 反转 → 清理存活，台词不重复刷屏且与指引/提示一致", () => {
+    let tracker = evaluateProactive(ch2Progress(), createProactiveTracker(), { now: 1_000 }).tracker;
+    tracker = evaluateProactive(ch2Progress(RETURNED_FLAGS), tracker, { now: 2_000 }).tracker;
+    tracker = evaluateProactive(ch2Progress(PART1_FLAGS), tracker, { now: 2_500 }).tracker;
+
+    const merged = evaluateProactive(ch2Progress(MERGED_FLAGS), tracker, { now: 3_000 });
+    expect(merged.messages.map((m) => m.key)).toEqual(["ch2:merged"]);
+    tracker = merged.tracker;
+    // 合并后、反转前：指引听白猫；cleanup 提示已待办
+    expect(deriveCh2Stage(ch2Progress(MERGED_FLAGS))).toBe("ch2-cleanup");
+    expect(buildCh2StageGuidance(ch2Progress(MERGED_FLAGS))).toContain("白猫");
+    expect(isCh2HintPending("hint-cleanup", ch2Progress(MERGED_FLAGS))).toBe(true);
+
+    const twisted = evaluateProactive(ch2Progress(TWISTED_FLAGS), tracker, { now: 4_000 });
+    expect(twisted.messages.map((m) => m.key)).toEqual(["ch2:after-twist", "ch2:understood"]);
+    expect(twisted.messages.map((m) => m.text)).toEqual([CH2_AFTER_TWIST_LINE, CH2_UNDERSTOOD_LINE]);
+    tracker = twisted.tracker;
+    // 清理倒计时阶段同一进度不重复刷屏；指引给出拖 A: 软盘方向
+    expect(evaluateProactive(ch2Progress(TWISTED_FLAGS), tracker, { now: 4_500 }).messages).toEqual([]);
+    expect(buildCh2StageGuidance(ch2Progress(TWISTED_FLAGS))).toContain("A: 软盘");
+
+    // 存活后：无新增清理台词，提示不再待办，指引转为 ch2-end
+    const rescued = evaluateProactive(ch2Progress(RESCUED_FLAGS), tracker, { now: 5_000 });
+    expect(rescued.messages).toEqual([]);
+    tracker = rescued.tracker;
+    expect(deriveCh2Stage(ch2Progress(RESCUED_FLAGS))).toBe("ch2-end");
+    expect(isCh2HintPending("hint-cleanup", ch2Progress(RESCUED_FLAGS))).toBe(false);
+    // 已发线索邮件（完成态）仍不刷屏
+    expect(evaluateProactive(ch2Progress(CLUE_SENT_FLAGS), tracker, { now: 6_000 }).messages).toEqual([]);
   });
 
   it("刷新后（seenKeys 带入持久化记录）不重复；重置后可重新触发", () => {
@@ -759,6 +1120,7 @@ describe("第二章文案安全扫描", () => {
       ["CH2_RETURNED_LINE", CH2_RETURNED_LINE],
       ["CH2_MERGED_LINE", CH2_MERGED_LINE],
       ["CH2_AFTER_TWIST_LINE", CH2_AFTER_TWIST_LINE],
+      ["CH2_UNDERSTOOD_LINE", CH2_UNDERSTOOD_LINE],
       ["DEFAULT_PASSPHRASE_SUCCESS_TEXT", DEFAULT_PASSPHRASE_SUCCESS_TEXT],
       ["DEFAULT_PASSPHRASE_WRONG_TEXT", DEFAULT_PASSPHRASE_WRONG_TEXT],
       ["DEFAULT_PASSPHRASE_NOT_NOW_TEXT", DEFAULT_PASSPHRASE_NOT_NOW_TEXT],

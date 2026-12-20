@@ -307,7 +307,7 @@ function makeChapter02(): Record<string, unknown> {
         ],
         zhouProjects: [],
         chapterEnd: {
-          flag: "handoverMerged",
+          flag: "filesRescued",
           repoId: "wk-01",
           branch: "for-chen",
           commit: { author: "zhouyi", message: "still here", timeLabel: "今天 03:12" },
@@ -423,7 +423,7 @@ function makeChapter02(): Record<string, unknown> {
     clueEmail: {
       subject: "名单上第二个人",
       text: "名单上第二个人，他的机器还在。\n开机密码是他女儿的生日。他没有女儿。\n\n——老K",
-      requiredFlag: "handoverMerged",
+      requiredFlag: "filesRescued",
     },
     triggers: [],
   };
@@ -527,6 +527,8 @@ async function createHttpContext(contentDir: string): Promise<TestContext> {
     playerService,
     clueMailLogService,
     mailService,
+    // 本文件聚焦存档/邮件业务逻辑，同一 IP 会连发多次 clue-email：禁用应用级限流
+    rateLimit: { disabled: true },
   });
   const server = createServer(app);
   await new Promise<void>((resolve) => {
@@ -746,7 +748,7 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
       ctx,
       makeMultiState({
         "chapter-01": { keyInfoFound: true },
-        "chapter-02": { handoverMerged: true },
+        "chapter-02": { filesRescued: true },
       }),
     );
     const url = `/api/players/${playerId}/clue-email`;
@@ -809,7 +811,7 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
     }
   });
 
-  it("第二章 requiredFlag（handoverMerged）：未满足 403 KEY_INFO_NOT_FOUND；缺省 flag 仍为 keyInfoFound", async () => {
+  it("第二章 requiredFlag（filesRescued）：未满足 403 KEY_INFO_NOT_FOUND；缺省 flag 仍为 keyInfoFound", async () => {
     const content = createTempContentDir({
       "chapter-01": makeChapter01(),
       "chapter-02": makeChapter02(),
@@ -817,7 +819,7 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
     cleanups.push(content.cleanup);
     const ctx = await createHttpContext(content.dir);
 
-    // chapter-02：只设 keyInfoFound 不算（第二章 requiredFlag=handoverMerged）
+    // chapter-02：只设 keyInfoFound 不算（第二章 requiredFlag=filesRescued）
     const wrongFlag = await createPlayerWithState(
       ctx,
       makeMultiState({ "chapter-02": { keyInfoFound: true } }),
@@ -830,10 +832,10 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
     expect(resWrong.status).toBe(403);
     expect(errorCode(resWrong.body)).toBe("KEY_INFO_NOT_FOUND");
 
-    // handoverMerged 非布尔 true（字符串 "true"）也不算
+    // filesRescued 非布尔 true（字符串 "true"）也不算
     const stringFlag = await createPlayerWithState(
       ctx,
-      makeMultiState({ "chapter-02": { handoverMerged: "true" } }),
+      makeMultiState({ "chapter-02": { filesRescued: "true" } }),
     );
     const resString = await ctx.request(
       "POST",
@@ -846,7 +848,7 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
     // 用于校验顺序：即使已发送过，前置条件不满足仍先返回 403（403 先于 409）
     const okPlayer = await createPlayerWithState(
       ctx,
-      makeMultiState({ "chapter-02": { handoverMerged: true } }),
+      makeMultiState({ "chapter-02": { filesRescued: true } }),
     );
     const okUrl = `/api/players/${okPlayer.playerId}/clue-email`;
     const ok = await ctx.request("POST", okUrl, {
@@ -857,7 +859,7 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
 
     const stateReset = await ctx.request("PUT", `/api/players/${okPlayer.playerId}/state`, {
       token: okPlayer.token,
-      body: { state: makeMultiState({ "chapter-02": { handoverMerged: false } }) },
+      body: { state: makeMultiState({ "chapter-02": { filesRescued: false } }) },
     });
     expect(stateReset.status).toBe(200);
     const afterReset = await ctx.request("POST", okUrl, {
@@ -867,10 +869,10 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
     expect(afterReset.status).toBe(403);
     expect(errorCode(afterReset.body)).toBe("KEY_INFO_NOT_FOUND");
 
-    // chapter-01 缺省 requiredFlag=keyInfoFound：只有 handoverMerged 不够
+    // chapter-01 缺省 requiredFlag=keyInfoFound：只有 filesRescued 不够
     const onlyMerged = await createPlayerWithState(
       ctx,
-      makeMultiState({ "chapter-01": { handoverMerged: true }, "chapter-02": { handoverMerged: true } }),
+      makeMultiState({ "chapter-01": { filesRescued: true }, "chapter-02": { filesRescued: true } }),
     );
     const resCh1 = await ctx.request("POST", `/api/players/${onlyMerged.playerId}/clue-email`, {
       token: onlyMerged.token,
@@ -978,7 +980,7 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
       ctx,
       makeMultiState({
         "chapter-01": { keyInfoFound: true },
-        "chapter-02": { handoverMerged: true },
+        "chapter-02": { filesRescued: true },
       }),
     );
     const url = `/api/players/${playerId}/clue-email`;
@@ -1028,7 +1030,7 @@ describe("POST /api/players/:playerId/clue-email（多章节 / 每章一次）",
       ctx,
       makeMultiState({
         "chapter-01": { keyInfoFound: true },
-        "chapter-02": { handoverMerged: true },
+        "chapter-02": { filesRescued: true },
       }),
     );
     const url = `/api/players/${playerId}/clue-email`;
@@ -1142,7 +1144,7 @@ describe("多章节：GET /api/chapters、GET /api/chapters/:id/content 与脱�
     expect(public02.jumpPc).toBeDefined();
     expect(public02.webSearch).toBeDefined();
     expect(public02.passphrase).toBeDefined();
-    expect(asObject(public02.clueEmail).requiredFlag).toBe("handoverMerged");
+    expect(asObject(public02.clueEmail).requiredFlag).toBe("filesRescued");
     const firstAccount = (public02.accounts as Array<Record<string, unknown>>)[0];
     expect(firstAccount.autoLogin).toBe(true);
     expect(firstAccount.desktop).toBeUndefined();
@@ -1217,7 +1219,7 @@ describe("validateChapterContent：8.3 新字段接受与第二章基本结构�
 
   it("scenes 内置特殊图标全部允许；引用不存在的图标/文件报错", () => {
     expect([...BUILTIN_SCENE_ICONS].sort()).toEqual(
-      ["browser-2026", "jump-pc", "jump-pc-reenter", "mail", "recycle-bin"].sort(),
+      ["browser-2026", "floppy-a", "jump-pc", "jump-pc-reenter", "mail", "recycle-bin"].sort(),
     );
 
     const withBuiltins = makeChapter02();
@@ -1228,6 +1230,7 @@ describe("validateChapterContent：8.3 新字段接受与第二章基本结构�
       "jump-pc",
       "jump-pc-reenter",
       "mail",
+      "floppy-a",
       "cat-exe",
     ];
     expect(validateChapterContent(withBuiltins, "chapter-02").errors).toEqual([]);

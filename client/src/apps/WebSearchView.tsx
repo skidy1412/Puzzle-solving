@@ -14,6 +14,8 @@ import {
   isClueCollected,
   nextNewsClues,
   searchWebPages,
+  shouldMarkUnlockPageViewed,
+  ZHOUYI_LOG_VIEWED_FLAG,
 } from "../lib/webSearch";
 import { useGameStore } from "../state/gameStore";
 
@@ -81,6 +83,13 @@ export function WebSearchView({ config }: WebSearchViewProps): ReactElement {
   const openArticle = (pageId: string, from: "results" | "clipping" | "home", query: string): void => {
     setShowSource(false);
     setView({ kind: "article", pageId, from, query });
+    // BUG-002：打开解锁页（周工日志，取自 gate.unlockPageId）后写一次性标记，黑猫据此知道玩家看过了。
+    // 该组件仅在 2026 旧闻检索场景渲染，不影响其他页面；已写过则跳过（幂等、立即保存、刷新后保留）。
+    const game = useGameStore.getState();
+    const currentFlags = game.state?.chapters[game.chapterId]?.flags ?? {};
+    if (shouldMarkUnlockPageViewed(config, currentFlags, pageId)) {
+      game.setFlag(ZHOUYI_LOG_VIEWED_FLAG, true, { immediate: true });
+    }
   };
 
   const collect = (pageId: string): void => {

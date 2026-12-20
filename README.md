@@ -26,7 +26,7 @@
 
 ## 环境要求
 
-- Node.js ≥ 20（本机 Node 25；后端使用内置 `node:sqlite`）
+- Node.js ≥ 22.5（推荐 22.13+ LTS 或 24 LTS；本机 Node 25；后端使用内置 `node:sqlite`，22.5–22.12 需加 `--experimental-sqlite`）
 - npm（workspaces）
 
 ## 安装
@@ -116,6 +116,8 @@ npm start           # 等价于 npm run start -w server → node server/dist/ind
 ```
 
 后端检测到 `client/dist/index.html` 时，会静态托管前端构建产物，且非 `/api`、非 `/content-assets` 的 GET 请求回退到 `index.html`。访问 http://localhost:3001 即可打开完整游戏。`/content-assets/:chapterId/*` 由后端直接托管章节 `assets/`，不存在的素材返回 404（不会回退到 index.html）。
+
+> Linux 云服务器（Nginx + systemd + HTTPS + 限流 + 备份）完整部署指南见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。
 
 ## API 概要
 

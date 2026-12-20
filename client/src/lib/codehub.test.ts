@@ -26,7 +26,14 @@ const website: Website = {
       owner: "shadow-user",
       files: [{ path: "note.txt", content: "unit" }],
     },
-    { id: "public-one", name: "public-one", description: "公开", collaborators: [] },
+    {
+      id: "public-one",
+      name: "public-one",
+      description: "公开",
+      collaborators: [],
+      visibility: "public",
+    },
+    { id: "legacy-undefined", name: "legacy-undefined", description: "未声明可见性", collaborators: [] },
     {
       id: "private-other",
       name: "private-other",
@@ -69,13 +76,28 @@ describe("CodeHub 项目可见性（M2 8.3.5）", () => {
     expect(canViewProject({ visibility: "private" }, "shadow-user")).toBe(false);
   });
 
+  it("BUG-306-01：未声明 visibility 的项目仅对已登录账号可见，未登录访客不可见", () => {
+    expect(canViewProject({}, null)).toBe(false);
+    expect(canViewProject(undefined, null)).toBe(false);
+    expect(canViewProject({}, "alpha")).toBe(true);
+    expect(canViewProject({ visibility: "public" }, "alpha")).toBe(true);
+  });
+
   it("按角色用户名过滤 projects[]", () => {
     expect(viewerUsernameForRole(website, "worker")).toBe("shadow-user");
     expect(viewerUsernameForRole(website, "missing")).toBeNull();
     expect(viewerUsernameForRole(website, null)).toBeNull();
+    // 未登录访客只看见显式 public，未声明 visibility 的 legacy 项目不可见
     expect(getVisibleWebsiteProjects(website, null).map((p) => p.id)).toEqual(["public-one"]);
-    expect(getVisibleWebsiteProjects(website, "worker").map((p) => p.id)).toEqual(["private-own", "public-one"]);
-    expect(getVisibleWebsiteProjects(website, "admin").map((p) => p.id)).toEqual(["public-one"]);
+    expect(getVisibleWebsiteProjects(website, "worker").map((p) => p.id)).toEqual([
+      "private-own",
+      "public-one",
+      "legacy-undefined",
+    ]);
+    expect(getVisibleWebsiteProjects(website, "admin").map((p) => p.id)).toEqual([
+      "public-one",
+      "legacy-undefined",
+    ]);
     expect(getVisibleWebsiteProjects(null, "worker")).toEqual([]);
   });
 });

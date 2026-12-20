@@ -108,6 +108,25 @@ export interface RestoreConfig {
   [key: string]: unknown;
 }
 
+/** M2 v0.3（10.2）：文件夹“按日期打开”输入框配置（pz2-log-gap） */
+export interface DateLookupConfig {
+  puzzleId: string;
+  label: string;
+  placeholder?: string;
+  notFoundText?: string;
+  successFlag: string;
+  extension?: string;
+  [key: string]: unknown;
+}
+
+/** M2 v0.3（10.2）：A: 软盘内文件“取消删除”恢复配置（handover.part2） */
+export interface FloppyRestoreConfig {
+  menuLabel: string;
+  resultName: string;
+  flag: string;
+  [key: string]: unknown;
+}
+
 export interface GameFile {
   id: string;
   accountId: string;
@@ -125,6 +144,10 @@ export interface GameFile {
   archive?: ArchiveConfig;
   worksheet?: WorksheetConfig;
   restore?: RestoreConfig;
+  /** M2 v0.3（10.2）：folder 上的“按日期打开”配置 */
+  dateLookup?: DateLookupConfig;
+  /** M2 v0.3（10.2）：A: 软盘内文件右键“取消删除”恢复配置 */
+  floppyRestore?: FloppyRestoreConfig;
   /** M2（8.3.1）：type=program 的程序标识（如 "white-cat" | "return-exe"） */
   programId?: string;
 }
@@ -431,6 +454,25 @@ export interface HackerConsoleConfig {
   [key: string]: unknown;
 }
 
+/** M2 v0.3（10.2）：章末清理倒计时抢救配置 */
+export interface CleanupConfig {
+  triggerFlag: string;
+  flag: string;
+  requiredFileIds: string[];
+  targetIconId: string;
+  durationSec: number;
+  wrongOnTimeout?: number;
+  title?: string;
+  runningLines?: string[];
+  stopPercent?: number;
+  successText?: string;
+  stoppedText?: string;
+  timeoutText?: string;
+  retryLabel?: string;
+  failCleanLogLine?: string;
+  [key: string]: unknown;
+}
+
 export interface Chapter {
   schemaVersion: number;
   id: string;
@@ -457,6 +499,8 @@ export interface Chapter {
   webSearch?: WebSearchConfig;
   passphrase?: PassphraseConfig;
   hackerConsole?: HackerConsoleConfig;
+  /** M2 v0.3（10.2）：章末清理倒计时 */
+  cleanup?: CleanupConfig;
 }
 
 /** GET /api/chapters/:chapterId/content 的响应类型（已脱敏） */

@@ -4,8 +4,10 @@ import { setupBgm } from "./audio/bgm";
 import { bgmConfig } from "./config/audio";
 import { Wallpaper } from "./components/Wallpaper";
 import { Desktop } from "./desktop/Desktop";
+import { useActiveTimeTracker } from "./hooks/useActiveTimeTracker";
 import { useGameStore } from "./state/gameStore";
 import { useUiStore } from "./state/uiStore";
+import { AuthScreen } from "./system/AuthScreen";
 import { BootScreen } from "./system/BootScreen";
 import { DdosAttackOverlay } from "./system/DdosAttackOverlay";
 import { GlitchTransition } from "./system/GlitchTransition";
@@ -13,6 +15,7 @@ import { HackerConsole } from "./system/HackerConsole";
 import { LoginScreen } from "./system/LoginScreen";
 import { ReenterTransition } from "./system/ReenterTransition";
 import { ReturnTransition } from "./system/ReturnTransition";
+import { SettlementOverlays } from "./system/SettlementOverlays";
 
 function LoadingScreen(): ReactElement {
   return (
@@ -49,7 +52,7 @@ function ErrorScreen({ message, onRetry }: { message: string | null; onRetry: ()
   );
 }
 
-/** 顶层状态机：loading → error / boot → login → desktop。 */
+/** 顶层状态机：loading → error / auth → boot → login → desktop。 */
 export function App(): ReactElement {
   const phase = useGameStore((s) => s.phase);
   const errorMessage = useGameStore((s) => s.errorMessage);
@@ -58,6 +61,9 @@ export function App(): ReactElement {
   const glitchActive = useUiStore((s) => s.glitchActive);
   const returnTransitionActive = useUiStore((s) => s.returnTransitionActive);
   const reenterTransition = useUiStore((s) => s.reenterTransition);
+
+  // M3（9.2）：活跃游戏计时（仅前台激活的 boot/login/desktop 阶段累计）
+  useActiveTimeTracker();
 
   useEffect(() => {
     void bootstrap();
@@ -82,6 +88,7 @@ export function App(): ReactElement {
         />
       );
     }
+    if (phase === "auth") return <AuthScreen />;
     if (phase === "boot") return <BootScreen />;
     if (phase === "login") return <LoginScreen />;
     return <Desktop />;
@@ -100,6 +107,8 @@ export function App(): ReactElement {
       {/* M2（8.3.7）：回程程序连接进度覆盖层 / 再次前往 2026 的短过渡（低于 DDoS 覆盖层） */}
       {phase === "desktop" && returnTransitionActive && <ReturnTransition />}
       {phase === "desktop" && reenterTransition && <ReenterTransition />}
+      {/* M3（9.3.2）：章节结算 / 通关总结算（Modal 层 z-index 1000，低于 DDoS 覆盖层） */}
+      {phase === "desktop" && <SettlementOverlays />}
       <DdosAttackOverlay />
     </>
   );

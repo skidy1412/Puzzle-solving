@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { GameFile } from "../api/types";
 import { UNREADABLE_FILENAME_MESSAGE, isFileRestored } from "../lib/restore";
 import { canRunReturnProgram, isReturnProgramFile } from "../lib/returnFlow";
+import { resolveWhiteCatOpenMode } from "../lib/whiteCat";
 import { currentFlags, useGameStore } from "./gameStore";
 
 /**
@@ -86,6 +87,8 @@ interface UiStore {
   returnTransitionActive: boolean;
   /** M2（8.3.7）：周工场景“跳转电脑”前往 2026 的短过渡（null 表示未播放）。 */
   reenterTransition: ReenterTransitionState | null;
+  /** M3（9.3.2）：开始菜单“结算与排行榜”模态是否打开（不持久化）。 */
+  settlementBoardOpen: boolean;
 
   openAppWindow: (options: OpenWindowOptions) => void;
   openHackerConsole: () => void;
@@ -106,6 +109,8 @@ interface UiStore {
   finishReturnTransition: () => void;
   openReenterTransition: (text: string, toScene: string) => void;
   finishReenterTransition: () => void;
+  openSettlementBoard: () => void;
+  closeSettlementBoard: () => void;
   closeWindow: (id: string) => void;
   focusWindow: (id: string) => void;
   restoreWindow: (id: string) => void;
@@ -178,6 +183,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   glitchActive: false,
   returnTransitionActive: false,
   reenterTransition: null,
+  settlementBoardOpen: false,
 
   openHackerConsole: () => set({ hackerConsoleOpen: true }),
 
@@ -295,13 +301,33 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   },
 
   openWhiteCat: (mode) => {
+    // BUG-003：玩家主动打开小猫.exe（请求 idle）时写一次性标记 catExeOpened，供黑猫感知；
+    // 合并完成后的自动反转（请求 twist）不是主动打开，不写该标记。幂等、立即保存。
+    const userInitiated = mode === "idle";
+    if (userInitiated && currentFlags().catExeOpened !== true) {
+      useGameStore.getState().setFlag("catExeOpened", true, { immediate: true });
+    }
+    const content = useGameStore.getState().content;
+    // BUG-306-02：反转尚未看完时（shouldAutoPlayTwist 为真），即使玩家双击小猫.exe（请求 idle）
+    // 也必须进入/继续 twist 播放，避免把自动反转中的窗口切回 idle 导致 twistSeen 永不写入。
+    const effectiveMode: WhiteCatWindowMode =
+      mode === "replay"
+        ? "replay"
+        : mode === "twist"
+          ? "twist"
+          : resolveWhiteCatOpenMode(content?.whiteCat, currentFlags());
     const { windows, nextZ } = get();
     const existing = windows.find((win) => win.dedupeKey === "white-cat");
     if (existing) {
+      if (existing.payload.whiteCatMode === effectiveMode) {
+        // 同模式：仅恢复/置顶，不重写 payload，避免重复启动播放
+        get().restoreWindow(existing.id);
+        return;
+      }
       set({
         windows: windows.map((win) =>
           win.id === existing.id
-            ? { ...win, minimized: false, z: nextZ, payload: { ...win.payload, whiteCatMode: mode } }
+            ? { ...win, minimized: false, z: nextZ, payload: { ...win.payload, whiteCatMode: effectiveMode } }
             : win,
         ),
         nextZ: nextZ + 1,
@@ -309,12 +335,11 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       });
       return;
     }
-    const content = useGameStore.getState().content;
     get().openAppWindow({
       app: "white-cat",
       title: content?.whiteCat?.name ?? "小猫.exe",
       icon: "cat",
-      payload: { whiteCatMode: mode },
+      payload: { whiteCatMode: effectiveMode },
       dedupeKey: "white-cat",
       width: 520,
       height: 560,
@@ -365,6 +390,10 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     set({ reenterTransition: { text: typeof text === "string" ? text : "", toScene }, returnTransitionActive: false }),
 
   finishReenterTransition: () => set({ reenterTransition: null }),
+
+  openSettlementBoard: () => set({ settlementBoardOpen: true }),
+
+  closeSettlementBoard: () => set({ settlementBoardOpen: false }),
 
   openFileUnlocked: (file) => {
     if (file.type === "image") {
@@ -466,6 +495,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       glitchActive: false,
       returnTransitionActive: false,
       reenterTransition: null,
+      settlementBoardOpen: false,
     });
   },
 

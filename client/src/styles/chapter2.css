@@ -285,10 +285,12 @@
 
 /* ---------- 拖拽合并动画 ---------- */
 
+/* 层级（BUG-005）：高于轻提示（960）、黑猫/气泡（900）与黑猫面板（950），避免黑猫面板浮在合并遮罩之上仍可交互；
+   低于模态弹窗（Modal = 1000），更高层 hacker(1100) / return(1400) / glitch(1500) / DDoS 不受影响。 */
 .xp-merge-overlay {
   position: fixed;
   inset: 0;
-  z-index: 950;
+  z-index: 970;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1115,4 +1117,242 @@
   .xp-reenter-bar-fill {
     animation: none;
   }
+}
+
+/* ---------- M2 v0.3（T-304）：按日期打开 / A: 软盘 / 清理倒计时 ---------- */
+
+/* 工作文件夹底部「按日期打开」输入区（不起眼，不抢文件列表） */
+.xp-explorer-dateform {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 10px 4px;
+  font-size: 11.5px;
+  color: #555555;
+}
+
+.xp-explorer-dateform-label {
+  color: #555555;
+}
+
+.xp-explorer-date-input {
+  width: 96px;
+  height: 22px;
+  padding: 1px 5px;
+  font-size: 12px;
+}
+
+.xp-explorer-datebtn {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+
+.xp-explorer-date-error {
+  flex: 1 1 100%;
+  color: #a11b1b;
+  font-size: 11.5px;
+}
+
+/* A: 软盘未恢复的 0 字节文件（TextViewer） */
+.xp-textviewer-content.is-empty-file {
+  color: #6a6a6a;
+  font-family: var(--xp-font);
+  font-size: 12.5px;
+}
+
+/* 清理倒计时中被复制到软盘的桌面图标：置灰 + “已复制”角标 */
+.xp-desktop-icon.is-collected {
+  opacity: 0.62;
+}
+
+.xp-desktop-icon.is-collected .xp-desktop-icon-glyph {
+  filter: grayscale(0.85) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.35));
+}
+
+.xp-desktop-icon-badge {
+  display: inline-block;
+  margin-top: -2px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 15px;
+  color: #0c2a12;
+  background: #9df0a8;
+  border: 1px solid #2f7a3d;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 清理倒计时浮窗：非阻塞 —— 容器 pointer-events:none，仅浮窗本体可交互；
+   层级 965：高于黑猫面板（950）与轻提示（960），低于 Modal（1000）/右键菜单/DDoS。
+   位置右上角，不遮挡左侧桌面图标。 */
+.xp-cleanup-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 965;
+  pointer-events: none;
+}
+
+.xp-cleanup-window {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 320px;
+  max-width: calc(100vw - 28px);
+  pointer-events: auto;
+  padding: 3px;
+  background: #1b1e26;
+  color: #d8f5dc;
+  font-family: var(--xp-mono);
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #4a5568,
+    4px 4px 0 rgba(0, 0, 0, 0.42);
+}
+
+.xp-cleanup-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: linear-gradient(90deg, #5a0f0f, #8f1a1a);
+  color: #ffe9e9;
+  font-family: var(--xp-font);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.xp-cleanup-title-dot {
+  width: 7px;
+  height: 7px;
+  background: #ff5252;
+  box-shadow: 0 0 4px #ff5252;
+  animation: xp-cleanup-blink 0.9s steps(2, start) infinite;
+}
+
+.xp-cleanup-window.is-success .xp-cleanup-title {
+  background: linear-gradient(90deg, #123a1c, #1d6b32);
+  color: #e9ffe9;
+}
+
+.xp-cleanup-window.is-success .xp-cleanup-title-dot {
+  background: #67ff86;
+  box-shadow: 0 0 4px #67ff86;
+  animation: none;
+}
+
+@keyframes xp-cleanup-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.xp-cleanup-body {
+  padding: 10px 10px 11px;
+}
+
+.xp-cleanup-progress {
+  height: 16px;
+  padding: 2px;
+  background: #0b0d12;
+  box-shadow:
+    inset 1px 1px 0 #000000,
+    inset -1px -1px 0 #394152;
+  overflow: hidden;
+}
+
+.xp-cleanup-progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    #d93636 0 8px,
+    #f15b5b 8px 16px
+  );
+  transition: width 120ms linear;
+}
+
+.xp-cleanup-window.is-success .xp-cleanup-progress-fill {
+  background: repeating-linear-gradient(
+    90deg,
+    #2f9a4a 0 8px,
+    #55c470 8px 16px
+  );
+}
+
+.xp-cleanup-percent {
+  margin-top: 4px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #ffb0b0;
+}
+
+.xp-cleanup-window.is-success .xp-cleanup-percent {
+  color: #a9f5b9;
+}
+
+.xp-cleanup-line {
+  margin-top: 6px;
+  min-height: 17px;
+  font-size: 12px;
+  color: #e8eef5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xp-cleanup-success {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.xp-cleanup-success-text {
+  font-size: 13px;
+  font-weight: bold;
+  color: #b6ffc4;
+}
+
+.xp-cleanup-stopped-text {
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  color: #ff6b6b;
+}
+
+.xp-cleanup-timeout-text {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-cleanup-title-dot {
+    animation: none;
+  }
+  .xp-cleanup-progress-fill {
+    transition: none;
+  }
+}
+
+/* CodeHub 登录页公开项目列表（无需登录） */
+.xp-codehub-login {
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+}
+
+.xp-codehub-public {
+  width: 520px;
+  max-width: 100%;
+}
+
+.xp-codehub-public-title {
+  margin: 0 0 8px;
+  font-family: var(--xp-mono);
+  font-size: 14px;
+  color: #1c2540;
 }

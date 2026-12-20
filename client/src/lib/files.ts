@@ -7,7 +7,7 @@ import type {
   ShowIfCondition,
 } from "../api/types";
 import { utf8ByteLength } from "./format";
-import { applyRestoreOverlay } from "./restore";
+import { applyFloppyRestoreOverlay, applyRestoreOverlay } from "./restore";
 
 /**
  * 虚拟文件系统辅助函数：按账户过滤文件、桌面图标排序、动态 capture.txt。
@@ -57,9 +57,12 @@ export function getAccountFiles(
 ): GameFile[] {
   // NOTE(T-204)：场景（scenes）渲染可复用本函数按 accountId + showIf 计算可见文件，再按 scene 分组。
   // 回收站文件还原成功后（restore.flag 为 true）通过 applyRestoreOverlay 回到桌面根并用 flag 中保存的名字显示。
+  // M2 v0.3（10.2）：A: 软盘文件“取消删除”恢复后经 applyFloppyRestoreOverlay 回到桌面根（resultName）；
+  // 尚未恢复时内容按 0 字节空文件处理。
   const own = (content.files ?? [])
     .filter((file) => file.accountId === accountId)
     .map((file) => applyRestoreOverlay(file, flags))
+    .map((file) => applyFloppyRestoreOverlay(file, flags))
     .filter((file) => isShowIfSatisfied(file.showIf, flags));
   const virtual = getVirtualFiles(content, flags).map((file) => ({ ...file, accountId }));
   return [...own, ...virtual];

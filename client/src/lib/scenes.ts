@@ -7,7 +7,10 @@ import { getAccountFiles } from "./files";
  * flags.on2026 与“当前场景是否为 2026 场景”同步维护（以 activeScene 为准修正）。
  */
 
-export const SPECIAL_ICON_IDS = ["recycle-bin", "mail", "browser-2026", "jump-pc", "jump-pc-reenter"] as const;
+export const SPECIAL_ICON_IDS = ["recycle-bin", "mail", "browser-2026", "jump-pc", "jump-pc-reenter", "floppy-a"] as const;
+
+/** M2 v0.3（10.2）：A: 软盘虚拟目录 id（其内文件 parentId === "floppy-a"）。 */
+export const FLOPPY_ROOT_ID = "floppy-a";
 
 export type SpecialIconId = (typeof SPECIAL_ICON_IDS)[number];
 
@@ -41,10 +44,18 @@ export function getRealSceneId(content: ChapterContent | null | undefined): stri
   return null;
 }
 
-/** 章末“时钟跳到当前时间”的触发 flag（合并/反转/章末配置中首个非空 flag）。 */
+/**
+ * 章末“时钟跳到当前时间”的触发 flag：
+ * M2 v0.3（10.3）：优先取清理/章末配置（filesRescued），其次才回退到合并/反转 flag（兼容未配置 cleanup/chapterEnd 的章节）。
+ */
 export function getSceneEndFlag(content: ChapterContent | null | undefined): string | null {
   if (!content) return null;
-  const candidates = [content.merge?.flag, content.whiteCat?.twistTriggerFlag, content.chapterEnd?.flag];
+  const candidates = [
+    content.cleanup?.flag,
+    content.chapterEnd?.flag,
+    content.merge?.flag,
+    content.whiteCat?.twistTriggerFlag,
+  ];
   for (const candidate of candidates) {
     if (typeof candidate === "string" && candidate.trim().length > 0) return candidate;
   }
@@ -116,7 +127,7 @@ export interface SceneClockInfo {
  * 场景时钟：
  * - clock.mode === "fixed" → 显示 clock.text；
  * - clock.mode === "real"（或未配置）→ 现实当前时间；
- * - 默认场景（周工笔记本）在章末 flag（handoverMerged）为 true 后改为现实当前时间。
+ * - 默认场景（周工笔记本）在章末 flag（M2 v0.3：filesRescued，见 getSceneEndFlag）为 true 后改为现实当前时间。
  */
 export function getSceneClock(
   scene: SceneConfig | null,
@@ -156,6 +167,8 @@ export function specialIconLabel(id: SpecialIconId, content: ChapterContent | nu
       return content?.jumpPc?.title?.trim() || content?.jumpPc?.reenter?.name?.trim() || "跳转电脑";
     case "jump-pc-reenter":
       return content?.jumpPc?.reenter?.name?.trim() || content?.jumpPc?.title?.trim() || "跳转电脑";
+    case "floppy-a":
+      return "A: 软盘";
     default:
       return id;
   }
@@ -173,6 +186,8 @@ export function specialIconKey(id: SpecialIconId): string {
     case "jump-pc":
     case "jump-pc-reenter":
       return "computer";
+    case "floppy-a":
+      return "floppy";
     default:
       return "text";
   }
@@ -275,6 +290,18 @@ export function getRecycleBinFiles(
   flags: Flags | undefined | null,
 ): GameFile[] {
   const all = getAccountFiles(content, accountId, flags).filter((file) => file.parentId === "recycle-bin");
+  const filtered = scene ? all.filter((file) => fileScene(content, file) === scene.id) : all;
+  return filtered.slice().sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
+}
+
+/** M2 v0.3（10.2）：A: 软盘内文件（parentId === "floppy-a"；已恢复文件 parentId 视为 null，不再列出）。 */
+export function getFloppyFiles(
+  content: ChapterContent,
+  scene: SceneConfig | null,
+  accountId: string,
+  flags: Flags | undefined | null,
+): GameFile[] {
+  const all = getAccountFiles(content, accountId, flags).filter((file) => file.parentId === FLOPPY_ROOT_ID);
   const filtered = scene ? all.filter((file) => fileScene(content, file) === scene.id) : all;
   return filtered.slice().sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
 }

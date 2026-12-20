@@ -273,21 +273,38 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
       return false;
     }
     set({ realEmailStatus: "sending", realEmailError: null });
+    // M2（8.4）：带上当前章节 id（每章一次线索邮件；第一章行为不变）
+    const sentChapterId = useGameStore.getState().chapterId || undefined;
     try {
-      // M2（8.4）：带上当前章节 id（每章一次线索邮件；第一章行为不变）
-      const chapterId = useGameStore.getState().chapterId || undefined;
-      const res = await api.sendClueEmail(player.playerId, player.token, email, chapterId);
+      const res = await api.sendClueEmail(player.playerId, player.token, email, sentChapterId);
       if (res?.sent !== true) {
         set({ realEmailStatus: "idle", realEmailError: clueEmailErrorMessage("MAIL_SEND_FAILED") });
         return false;
       }
-      useGameStore.getState().setFlag("mailFormFilled", true, { immediate: true });
+      // M3（9.3.2）：发送成功立即写入 clueEmailSent（章节通关判定 / 章节结算触发），immediate 保存
+      const game = useGameStore.getState();
+      const targetChapterId = sentChapterId ?? game.chapterId;
+      if (game.state?.chapters[targetChapterId]) {
+        game.setChapterFlags(targetChapterId, { mailFormFilled: true, clueEmailSent: true }, { immediate: true });
+      } else {
+        game.setFlags({ mailFormFilled: true, clueEmailSent: true }, { immediate: true });
+      }
       // 发送成功：仅在内存中保留邮箱用于弹窗展示，不写入任何持久化存储/日志
       set({ realEmailStatus: "idle", realEmailError: null, realEmailSentTo: email });
       return true;
     } catch (error) {
       // 隐私红线：失败时不记录/不打印任何包含邮箱的内容，仅按错误码给出提示
       const code = error instanceof ApiError ? error.code : null;
+      if (code === "CLUE_ALREADY_SENT") {
+        // M3（9.3.2）：409 CLUE_ALREADY_SENT 也视为该章已通关（立即写 clueEmailSent，保留原有错误提示）
+        const game = useGameStore.getState();
+        const targetChapterId = sentChapterId ?? game.chapterId;
+        if (game.state?.chapters[targetChapterId]) {
+          game.setChapterFlag(targetChapterId, "clueEmailSent", true, { immediate: true });
+        } else {
+          game.setFlag("clueEmailSent", true, { immediate: true });
+        }
+      }
       set({ realEmailStatus: "idle", realEmailError: clueEmailErrorMessage(code) });
       return false;
     }

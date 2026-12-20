@@ -2,7 +2,8 @@
  * 2026 段口令交互（ARCHITECTURE 8.3.10 / 8.3.11 + 文案草案 §7.4）。
  * - 口令答案只存在于服务端 puzzles[].answer；前端/本模块不包含任何答案明文；
  * - 2026 场景（on2026 === true）且未接受过口令：非空自由输入先走后端 validate；
- *   成功 → 用 setFlag(..., { immediate: true }) 写 successFlag + programFlag，回 successText；
+ *   成功 → 再次确认当前仍在第二章 / 2026 / 未接受过口令后，用 setFlag(..., { immediate: true })
+ *          写 successFlag + programFlag，回 successText；若在途期间切章/重置/离开 2026 则不写任何 flag；
  *   失败 → 回 wrongText，并保证 wrongAttempts 只 +1（store.validate 已自增时不再补调 recordWrongAttempt）；
  *   网络错误 → 不计数、不写 flag，回普通网络提示；
  * - 非 2026（第二章周工场景）只做“无副作用探测”（原始 validatePuzzle，不写 solvedPuzzles、不计数、不写 flag），
@@ -101,6 +102,11 @@ export interface PassphraseStoreDeps {
   getWrongAttempts: () => number;
   /** 非 2026 场景的无副作用探测（直接调用 api.validatePuzzle，不改存档、不计数）。 */
   probe?: (puzzleId: string, input: string) => Promise<boolean>;
+  /**
+   * 读取当前最新进度（防御性二次确认：await validate 期间可能切章/重置/离开 2026）。
+   * 未提供时跳过二次确认（兼容既有调用方/测试）。
+   */
+  getProgress?: () => AgentProgress;
 }
 
 export type PassphraseDecisionKind = "success" | "wrong" | "not-now" | "network";
@@ -125,6 +131,25 @@ function safeWrongCount(deps: PassphraseStoreDeps): number {
 
 function networkDecision(): PassphraseDecision {
   return { handled: true, kind: "network", messages: [PASSPHRASE_NETWORK_LINE] };
+}
+
+/**
+ * 口令校验成功后的防御性二次确认：当前必须仍在第二章、仍在 2026 场景、且尚未接受过口令。
+ * 若在请求在途期间切章/重置（store.validate 丢弃写入并返回 error: "request"），或状态已不满足，
+ * 则不得写任何 flag（也不补计错误）。
+ */
+function canCommitPassphraseSuccess(deps: PassphraseStoreDeps, config: PassphraseConfig): boolean {
+  if (!deps.getProgress) return true;
+  let latest: AgentProgress;
+  try {
+    latest = deps.getProgress();
+  } catch {
+    return false;
+  }
+  if (!latest || typeof latest !== "object") return false;
+  if (!isChapter02Progress(latest) || !isOn2026(latest)) return false;
+  // 只按 flag 判断“是否尚未接受”：store.validate 成功时会先写入 solvedPuzzles，不能用 solvedPuzzles 判定
+  return latest.flags[config.successFlag] !== true && latest.flags[DEFAULT_PASSPHRASE_SUCCESS_FLAG] !== true;
 }
 
 /**
@@ -155,6 +180,8 @@ export async function resolvePassphraseFreeInput(
     if (!result) return networkDecision();
 
     if (result.ok === true) {
+      // 在途期间切章/重置/离开 2026：不写任何 flag，回中性提示（不回 successText、不补计错误）
+      if (!canCommitPassphraseSuccess(deps, config)) return networkDecision();
       deps.setFlag(config.successFlag, true, { immediate: true });
       if (config.programFlag && config.programFlag !== config.successFlag) {
         deps.setFlag(config.programFlag, true, { immediate: true });

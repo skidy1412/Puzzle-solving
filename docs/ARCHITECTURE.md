@@ -763,8 +763,238 @@
 
 ### 8.5 第二章 flags 汇总（前端维护，键名固定）
 
-`hackCompleted`（第一章）、`imageMounted`（第一章）、`wkBackupDownloaded`（第一章）、`memoRestored`、`zipOpened`、`dutySolved`、`glitchedTo2026`、`on2026`、`activeScene`、`newsClues`（对象 `{ "news-1": true, ... }`）、`passphraseAccepted`、`returnProgramGiven`、`returnedToZhou`、`downloaded:handover.part1`、`handoverMerged`、`twistSeen`、`hintLevels`（沿用）。第二章 `stats` 同第一章结构。
+`hackCompleted`（第一章）、`imageMounted`（第一章）、`wkBackupDownloaded`（第一章）、`memoRestored`、`zipOpened`、`dutySolved`、`glitchedTo2026`、`on2026`、`activeScene`、`newsClues`（对象 `{ "news-1": true, ... }`）、`passphraseAccepted`、`returnProgramGiven`、`returnedToZhou`、`downloaded:handover.part1`、`handoverMerged`、`twistSeen`、`hintLevels`（沿用）、`viewedZhouyiLog`（已在 2026 打开周工日志页，供黑猫启发台词触发）、`catExeOpened`（已打开 `小猫.exe`，供黑猫“它不认识我”台词触发）、`restoredName:<fileId>`（玩家通过校验后输入的还原文件名，用于持久化显示，不硬编码答案）。第二章 `stats` 同第一章结构。
 
 ### 8.6 验收命令
 
 - `npm run typecheck`、`npm test`（server + client）、`npm run build` 全通过；新增测试覆盖：多章节切换/重置、黑客小游戏成功进第二章、第二章各谜题校验、2026 门控与源码线索、黑猫口令、回程、合并、每章一次线索邮件、脱敏不含答案。
+
+---
+
+## 9. M3 契约：注册账号、活跃计时、章节/通关结算成就与排行榜（2026-12-20，用户确认）
+
+> 用户需求：“结束后增加结算成就，通关总用时，错误次数；在最初开始的时候注册账号，结算后排名。”
+> 已确认：账号 = **用户名+密码注册/登录**；结算 = **每章结算 + 通关总结算**；排名 = **多榜（总用时 / 成就分 / 错误次数）**；用时 = **仅计页面在前台且激活的活跃游戏时长**（切后台/失焦暂停；每章单独计时，总计 = 各章之和）。
+
+### 9.1 账号（后端）
+
+#### 9.1.1 数据库
+
+保留 `players(id, token, created_at)` 与 `saves`。新增：
+
+```sql
+CREATE TABLE IF NOT EXISTS accounts (
+  player_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,            -- 显示名（保留原始大小写/字符）
+  username_lower TEXT NOT NULL UNIQUE, -- 小写规范化后唯一（登录与查重使用）
+  password_hash TEXT NOT NULL,       -- scrypt(password, salt, 64) 十六进制
+  password_salt TEXT NOT NULL,       -- 随机 16 字节十六进制
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+);
+```
+
+- 密码只存 scrypt 派生值与盐；任何响应、日志、错误信息不得回显密码/哈希/盐。
+- 旧匿名玩家（只有 `players` 行、无 `accounts` 行）保持可继续使用（本地 token 已存则直接进入）；不强制迁移。
+
+#### 9.1.2 API
+
+- `POST /api/accounts/register`
+  - 请求：`{ "username": "...", "password": "..." }`
+  - 规则：`username` 字符串，trim 后长度 2–20（允许中文、字母、数字、下划线；不含空白/控制字符；正则建议 `^[\p{L}\p{N}_]{2,20}$/u`），否则 `400 INVALID_USERNAME`；`password` 字符串长度 6–64，否则 `400 INVALID_PASSWORD`；`username_lower = username.trim().toLowerCase()` 已存在 → `409 USERNAME_TAKEN`（不区分大小写）。
+  - 成功 `201`：`{ "playerId": "...", "token": "...", "username": "显示名" }`（新建 player + account；无初始存档）。
+  - 其他非法 body → `400 INVALID_REQUEST`。
+- `POST /api/accounts/login`
+  - 请求：`{ "username": "...", "password": "..." }`
+  - 成功 `200`：`{ "playerId": "...", "token": "...", "username": "显示名" }`（返回该玩家的既有 token，沿用鉴权体系）。
+  - 用户不存在或密码错误统一 `401 INVALID_CREDENTIALS`（相同错误信息，不区分，避免枚举；比较使用 timingSafeEqual）。
+  - 缺字段/类型错误 → `400 INVALID_REQUEST`。
+- 既有 `POST /api/players`（匿名创建）保留兼容，但前端首次进入不再自动调用，改为注册/登录。
+
+#### 9.1.3 前端流程
+
+- 本地存储 `localStorage["puzzle-computer:player"]` 扩展为 `{ playerId, token, username? }`（向后兼容仅含 playerId/token 的旧记录；旧记录视为已登录可直接进入）。
+- 新增 `phase: "auth"`：bootstrap 时若无本地玩家凭证 → 进入认证界面（不自动创建匿名玩家），提供【注册】【登录】两个页签：
+  - 注册：用户名、密码、确认密码；客户端先做基本校验（两次密码一致、长度）再调 `POST /api/accounts/register`；成功后写入本地凭证并继续 bootstrap（进入章节 boot）。
+  - 登录：用户名、密码；调 `POST /api/accounts/login`；成功后写本地凭证并继续 bootstrap（恢复该账号云端存档）。
+  - 错误提示：`USERNAME_TAKEN`→“用户名已被使用”；`INVALID_USERNAME`/`INVALID_PASSWORD`→规则提示；`INVALID_CREDENTIALS`→“用户名或密码错误”；网络错误可重试；全程不回显密码。
+- 开始菜单新增“切换账号/退出登录”：清除本地凭证 → 回到 `auth` 界面（需确认弹窗，提示进度已保存在云端，登录可恢复；不影响服务端数据）。
+- 旧匿名凭证（无 username）：仍可直接进入；结算/排行榜显示用户名时显示“匿名玩家”（或通过响应返回的 username；匿名玩家不允许提交总榜 — 见 9.3.2）。
+
+### 9.2 活跃计时（前端）
+
+- state 扩展：`chapters[chapterId].stats` 增加可选 `activeTimeMs: number`（毫秒，整数 ≥ 0，缺省 0；`normalizeChapterState` 兼容旧存档补齐 0）。`wrongAttempts`/`hintsUsed` 语义不变。
+- 计时口径：仅当已认证进入游戏且页面处于前台激活时累计（`document.visibilityState === "visible"` 且窗口聚焦；`visibilitychange` / `focus` / `blur` 事件切换计时；后台/失焦/关闭页面暂停），累计到**当前章节**的 `stats.activeTimeMs`。
+- 落库：内存中按秒累计；每 ≥10 秒或 `visibilitychange→hidden` / `pagehide` / `beforeunload` / `saveNow` 时随 state 保存（immediate/flush，不绕过现有保存队列）；刷新后从 state 恢复继续累计。
+- `resetCurrentChapter` 清零当前章 `activeTimeMs`；`resetAllProgress` 清零全部章节计时。
+- 总用时 = 所有章节 `chapters[*].stats.activeTimeMs` 之和（仅统计 state 中存在的章节）。
+
+### 9.3 结算与成就
+
+#### 9.3.1 成就/评分规则（前后端一致的纯规则；以后端计算为准用于排行榜）
+
+对任一范围（单章或全程汇总）统计 `wrong = wrongAttempts 合计`、`hints = hintsUsed 合计`、`timeMs = activeTimeMs 合计`：
+
+- **成就值**：`score = max(0, 100 - 2 * wrong - 1 * hints)`（整数 0–100）。
+- **称号 `title`**（按顺序取第一个命中）：
+  1. `wrong === 0 && hints === 0` → `零失误`
+  2. `wrong <= 3 && hints <= 3` → `独立思考`
+  3. `score >= 70` → `福尔摩斯再世`
+  4. 其他 → `真相追寻者`
+- **成就徽章 `achievements[]`**（`{ id, name, description }`，按顺序）：
+  1. `zero-mistake` 零失误 — `wrong === 0`：“全程没有提交过错误答案”
+  2. `no-hint` 独立通关 — `hints === 0`：“没有使用任何提示”
+  3. `speedrun` 速战速决 — 单章 `timeMs <= 20 * 60 * 1000`（20 分钟）/ 全程 `timeMs <= 45 * 60 * 1000`（45 分钟）：“用时不超过 {20/45} 分钟”
+  4. `truth-seeker` 真相追寻者 — 恒得（通关/完成本章）：“完成了本章（全程通关）的调查”
+
+> 规则常量集中在后端 `settlementRules` 模块与前端 `lib/settlement.ts`，两边实现一致并由测试保证。
+
+#### 9.3.2 章节结算与通关总结算（前端）
+
+- **章节通关判定**：该章 `flags.clueEmailSent === true`。前端在 `POST /api/players/:playerId/clue-email` 成功（`200 sent:true`）或返回 `409 CLUE_ALREADY_SENT` 时立即写入 `flags.clueEmailSent = true`（immediate 保存；第一章、第二章通用）。
+- **章节结算**：某章首次 `clueEmailSent === true` 且 `flags["settlementSeen:" + chapterId] !== true` 时，显示全屏/模态结算面板：章节标题、本章活跃用时（格式化 mm:ss / hh:mm:ss）、错误次数、提示次数、成就值、称号、成就徽章列表、按钮【继续】；关闭时写 `flags["settlementSeen:" + chapterId] = true`（immediate 保存，刷新不重复自动弹出；可通过开始菜单“结算/排行榜”重看）。
+- **通关总结算**：当 `/api/chapters` 中**全部章节**的 `flags.clueEmailSent === true` 时触发（顺序：先展示最后一章的章节结算，关闭后再进入总结算；若之前已全通则进入桌面后补触发）：
+  - 前端调用 `POST /api/players/:playerId/settlement`（Bearer，无请求体或 `{}`）提交/刷新成绩（幂等 upsert）；成功后展示总结算面板：总用时（各章之和）、总错误次数、总提示次数、成就值、称号、成就徽章、章节明细（每章用时/错误/提示/成就值/称号）、**排行榜**（三个榜单页签：用时榜/成就榜/错误榜，Top 50，标出“我”），按钮【继续/关闭】；关闭写 `flags.finalSettlementSeen = true`；失败时显示可重试（不阻塞游戏，可稍后从开始菜单“结算/排行榜”再次提交/查看）。
+  - 开始菜单新增“结算/排行榜”：查看已通关章节的结算（重算展示）与总榜（调用 `GET /api/leaderboards`）；若已全通可重新提交/刷新自己的成绩。
+  - 匿名玩家（无账号）章节结算正常展示；通关总结算仍展示个人成绩，但排行榜提交返回 `403 ACCOUNT_REQUIRED`（前端提示“注册账号后才会进入排行榜”，可回顾榜单）。
+
+### 9.4 排行榜（后端）
+
+#### 9.4.1 数据表
+
+```sql
+CREATE TABLE IF NOT EXISTS leaderboard (
+  player_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  total_time_ms INTEGER NOT NULL,
+  wrong_attempts INTEGER NOT NULL,
+  hints_used INTEGER NOT NULL,
+  achievement_score INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  chapters_json TEXT NOT NULL DEFAULT '[]',
+  finalized_at TEXT NOT NULL,
+  FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+);
+```
+
+#### 9.4.2 API
+
+- `POST /api/players/:playerId/settlement`（Bearer 鉴权，错误同 state 接口 401/404）
+  - 前置校验：玩家必须已有账号（`accounts` 行），否则 `403 ACCOUNT_REQUIRED`；读取该玩家存档 state，必须 `chapters` 中存在 `chapters` 清单（`GET /api/chapters` 拉取顺序）里的**每一个章节**且 `chapters[id].flags.clueEmailSent === true`，否则 `403 NOT_ALL_CLEARED`；无存档同 `403 NOT_ALL_CLEARED`。
+  - 服务端从存档统计：`totalTimeMs = Σ max(0, floor(stats.activeTimeMs ?? 0))`、`wrongAttempts = Σ max(0, floor(stats.wrongAttempts ?? 0))`、`hintsUsed = Σ ...`；按 §9.3.1 计算 score/title/achievements 与各章明细（章节标题来自 content 元数据/chapters 列表）。
+  - Upsert `leaderboard`（同一玩家覆盖更新，`finalized_at` 更新为当前 ISO 时间）。
+  - 响应 `200`：
+    ```jsonc
+    {
+      "settlement": {
+        "username": "…", "totalTimeMs": 123000, "wrongAttempts": 1, "hintsUsed": 0,
+        "achievementScore": 98, "title": "独立思考",
+        "achievements": [{ "id": "speedrun", "name": "速战速决", "description": "…" }],
+        "chapters": [{ "chapterId": "chapter-01", "title": "第一章：…", "chapterTitle": "第一章：…", "achievementTitle": "独立思考", "activeTimeMs": 60000, "wrongAttempts": 1, "hintsUsed": 0, "achievementScore": 98 }],  // 注：章节明细中 title/chapterTitle 为章节标题，称号在 achievementTitle（2026-12-20 裁决，避免与章节标题键名冲突）
+        "finalizedAt": "ISO"
+      },
+      "leaderboards": { "time": [Row…], "achievement": [Row…], "mistakes": [Row…] }
+    }
+    ```
+    其中 `Row = { rank, username, totalTimeMs, wrongAttempts, hintsUsed, achievementScore, title, isMe }`（排行榜 Top 50；`isMe` 仅在该玩家的 settlement 响应中按 playerId 标记；不返回 playerId/token/邮箱）。
+- `GET /api/leaderboards`（公开，无鉴权）→ `200 { "leaderboards": { "time": [PublicRow…], "achievement": […], "mistakes": […] } }`，`PublicRow = { rank, username, totalTimeMs, wrongAttempts, hintsUsed, achievementScore, title }`，各榜 Top 50。
+- 排序（并列时依次比较，均唯一化）：
+  - `time`（总用时榜）：`total_time_ms ASC, wrong_attempts ASC, hints_used ASC, finalized_at ASC`
+  - `achievement`（成就榜）：`achievement_score DESC, total_time_ms ASC, wrong_attempts ASC, finalized_at ASC`
+  - `mistakes`（错误榜）：`wrong_attempts ASC, hints_used ASC, total_time_ms ASC, finalized_at ASC`
+  - `rank` 从 1 开始连续编号。
+- 隐私：排行榜只存/只返回用户名与成绩统计；不含邮箱、token、密码哈希、存档原文；日志不打印密码/哈希/存档。
+
+### 9.5 前端 API 客户端（增量）
+
+- `registerAccount(username, password)` → `POST /api/accounts/register`
+- `loginAccount(username, password)` → `POST /api/accounts/login`
+- `submitSettlement(playerId, token)` → `POST /api/players/:playerId/settlement`
+- `getLeaderboards()` → `GET /api/leaderboards`
+
+### 9.6 验收命令（M3 增量）
+
+- `npm run typecheck`、`npm test`（server+client）、`npm run build` 全通过。
+- 后端测试：注册校验/重名/大小写唯一/密码哈希不落明文/登录成败/错误码；结算规则（score/title/achievements 边界）；未全通 403、匿名 403、全通后 200 与 upsert、三榜排序与并列规则、Top 50 截断、响应不含敏感字段。
+- 前端测试：auth 流程与本地凭证读写、计时累加/可见性暂停/落库/重置、章节结算与总结算触发条件/只弹一次、成就规则与后端一致、排行榜渲染数据、旧存档兼容（缺 activeTimeMs → 0）。
+
+---
+
+## 10. M2 v0.3 结构增强（2026-12-20 用户追加，见 `第二章周工的秘密.md` §14；已确认项）
+
+> 用户确认：company 名统一为“宏远科技”（§14.4 的“宏业科技”为笔误）；清理倒计时超时后弹窗【再试一次】立即重开（不限次数，文件留在桌面，每次超时 wrongAttempts +1、clean.log 多一条“未完成”）；`pz2-log-gap` 输入入口 =「工作」文件夹窗口的“按日期打开”输入框；`票根.png` / `card_0203.jpg` 由程序生成像素风占位图。本节为 §8 的增量，冲突处以本节为准。
+
+### 10.1 新增谜题
+
+| puzzleId | 名称 | 答案 | 校验 |
+|---|---|---|---|
+| `pz2-log-gap` | 缺失的那一天 | `10-13`（`ci-exact`） | 服务端 validate；前端「按日期打开」直接调 `POST /validate`（不经过 store.validate），失败不写 flag、不计 `wrongAttempts` |
+| `pz2-access-card` | 门禁卡归属 | `oneOf ["陈浩","小陈"]`（ignoreCase true） | `门禁记录.txt` worksheet 提交走 store.validate（错误计一次） |
+
+### 10.2 内容增量（`chapter-02/chapter.json` + `assets/` + `chapter-01/chapter.json`）
+
+- `clean.log`：zhou 桌面初始可见文本文件；内容三行（§14.1）：
+  `[SYSTEM] 远程维护客户端 v1.2 — 操作日志`、`2003-10-22 04:10  DELETE  1204 files  (user: admin)`、`2003-10-23 03:52  DELETE   318 files  (user: admin)`、`2003-11-02 03:05  DELETE    97 files  (user: admin)  ... 中断`（注意：文档“三条记录”对应三个 DELETE 行）。
+- `我的文档/工作/`：初始 23 份日志（`10-01`…`10-12`、`10-14`…`10-24`，**无 `10-13`**）；`10-13.txt` 作为隐藏文件 `showIf: { "flag": "logGapSolved" }`，内容 `10-13\n（今天不记）`（两行）。
+- 工作文件夹 `work`（folder 文件）新增 `dateLookup`：
+  ```jsonc
+  "dateLookup": { "puzzleId": "pz2-log-gap", "label": "按日期打开", "placeholder": "如 10-01",
+    "notFoundText": "没有找到这一天的日志。", "successFlag": "logGapSolved", "extension": ".txt" }
+  ```
+  前端：查看该文件夹时在窗口底部显示输入框；输入 trim 后若非空：若匹配现有子文件（`name` 等于 `输入 + extension` 或 `输入` 去掉扩展名后相等，大小写不敏感）→ 直接打开该文件；否则调用 `POST /api/chapters/chapter-02/validate { puzzleId: dateLookup.puzzleId, input }`（**直接用 api.validatePuzzle，不经 gameStore.validate，不计 wrongAttempts**）：成功 → `setFlag(successFlag, true, { immediate: true })` 并打开/显示 `10-13.txt`；失败或请求错误 → 显示 `notFoundText`（任何文案不得出现“缺失/少了一天”）。
+- `门禁记录.txt`：`wk_private.zip` 解出（`showIf flag:zipOpened`），`type: "worksheet"`，内容按 §14.4（`01:58 卡号 0203 入 机房（刷卡成功） / 02:47 卡号 0203 出 机房 / 02:49 卡号 0203 入 机房（未成功）`，不标注归属）；`worksheet`: `{ puzzleId:"pz2-access-card", puzzleTitle:"卡号 0203 的登记人", promptLabel:"卡号 0203 的登记人是：", wrongText:"不对。再看看别处有没有提到这张卡。", solvedFlag:"cardIdentified", unlockedContent:"卡号 0203 登记人：陈浩（已离职）", glitchTrigger:false }`。
+- `交接清单.txt`：`wk_private.zip` 解出（`showIf flag:zipOpened`）文本，第一行收件人为周工的地址（文案 §14.9）。
+- **`A:` 软盘**：内置特殊图标 id `"floppy-a"`（显示名 `A: 软盘`，加入 zhou `scenes[].icons`）。其内文件 `parentId: "floppy-a"`：
+  - `README.txt`（text）；
+  - `handover.part2`：`type:"text"`、`name:"~$temp"`、`parentId:"floppy-a"`、`content` = handover.part2 正文（含新增末行“他的卡在我这儿。”），`floppyRestore: { "menuLabel": "取消删除", "resultName": "handover.part2", "flag": "floppyRecovered" }`。`wk_private.zip` 不再释放 `handover.part2`（去掉其 `showIf zipOpened`；archive 释放文件为 `logs` 已初始可见、`duty-table.xls`、`keys.txt`、`门禁记录.txt`、`交接清单.txt`）。
+  - 前端：打开 `A: 软盘` 窗口列出其内文件可打开；对带 `floppyRestore` 的文件右键菜单显示 `menuLabel`（取消删除）→ `setFlag(flag, true, { immediate: true })`；之后该文件显示在 zhou 桌面根（`parentId` 视为 null、显示名 `resultName`），可拖拽合并、刷新恢复；在此之前桌面不显示它（`showIf`/可见性由恢复状态决定）。
+- `票根.png`：`parentId:"recycle-bin"`（回收站初始可见，唯一未删除项），`type:"image"`、`name:"票根.png"`、`src:"/content-assets/chapter-02/ticket_stub.png"`、`meta.description:"2003-02-15 · 老特拉福德 · 东看台"`；资产 `content/chapters/chapter-02/assets/ticket_stub.png`（程序生成像素风占位：2003-02-15 球票、两个座位号、一侧未撕）。
+- `card_0203.jpg`：zhou 场景桌面根，`type:"image"`、`name:"card_0203.jpg"`、`src:"/content-assets/chapter-02/card_0203.jpg"`、`showIf:{"flag":"handoverMerged"}`、`meta.description:"工牌复印件 · 卡号 0203"`；资产 `content/chapters/chapter-02/assets/card_0203.jpg`（占位图只显示卡号 0203 与人像剪影，**不得出现“陈浩/小陈”姓名**）；加入 zhou icons。
+- 合并：`merge.resultFileId` 仍为 `roster.md`，`card_0203.jpg` 同步因 `showIf handoverMerged` 出现（均可拖拽）。
+- 新闻 ③：正文补充“该卡登记人为已离职员工”（不出现姓名）；公司名统一“宏远科技”。
+- CodeHub：第二章内嵌 `websites` 增加只读公开项目 `sys-audit`（`visibility:"public"`，无需登录可见；含最少文件 + commits，其中至少一条作者为 `chenhao (0203)`）；第一章 `sys-audit` 的 commits 同样至少一条作者显示 `chenhao (0203)`（§14.14）；第一章项目周报不加卡号。
+- `chapterEnd.flag` 改为 `"filesRescued"`；`clueEmail.requiredFlag` 改为 `"filesRescued"`；`whiteCat.twistTriggerFlag` 仍 `"handoverMerged"`、`twistSeenFlag` 仍 `"twistSeen"`。
+- 顶层新增 `cleanup`：
+  ```jsonc
+  "cleanup": {
+    "triggerFlag": "twistSeen", "flag": "filesRescued",
+    "requiredFileIds": ["roster.md", "card_0203.jpg"], "targetIconId": "floppy-a",
+    "durationSec": 30, "wrongOnTimeout": 1,
+    "title": "远程清理程序正在运行",
+    "runningLines": ["正在删除：我的文档/工作/…", "正在删除：我的文档/公司资料/…"],
+    "stopPercent": 87, "successText": "已复制 2 个文件", "stoppedText": "CONNECTION LOST",
+    "timeoutText": "清理未完成。东西还在——再试一次。", "retryLabel": "再试一次",
+    "failCleanLogLine": "[SYSTEM] 2003-11-02 03:12  RESCUE 未完成  (user: admin)"
+  }
+  ```
+
+### 10.3 前端行为（周工场景 / 章末）
+
+- **日期查找**：见 10.2 `dateLookup`。
+- **A: 软盘**：内置图标 `floppy-a`（`lib/scenes.ts` 特殊图标集合新增）→ 打开文件浏览窗口（虚拟目录 `floppy-a`，类似回收站）；`floppyRestore` 右键“取消删除”恢复（见 10.2）。
+- **清理倒计时**：当 `flags[cleanup.triggerFlag（twistSeen）] === true` 且 `flags[cleanup.flag（filesRescued）] !== true` 时（白猫 twist 播放结束回调后立即；刷新后若满足同样条件在桌面挂载时自动重开一次 30s 倒计时）：
+  - 显示**非阻塞的系统级窗口**（如右上角浮窗，标题 `cleanup.title`）：进度条随 `durationSec`（30s）推进、显示百分比（最大到 `stopPercent` 前正常递增）、轮播 `runningLines`；窗口自身可接收指针但不得用全屏遮罩拦截桌面拖拽（玩家需要拖桌面图标）。
+  - 玩家把 `requiredFileIds` 中每个桌面文件图标依次拖到桌面 `floppy-a` 图标上（拖到即可，不需打开窗口）：每个文件被“收集”（可保留桌面图标但标记已复制/置灰）；全部收集完成（时间未到）→ 成功：显示 `successText`、`stoppedText`（停在 87% 处），`setFlags({ [cleanup.flag]: true, cleanupFailed: false }, { immediate: true })`，关闭清理窗口；随后桌面时钟跳到现实时间、CodeHub `chapterEnd` 提交（`still here` + `for-chen`）出现、邮件客户端“来自老K的后续线索”表单解锁（均以 `filesRescued` 为条件）。
+  - 超时：`recordWrongAttempt()` × `wrongOnTimeout`（1），`setFlag("cleanupFailed", true, { immediate: true })`（`clean.log` 打开视图在 `flags.cleanupFailed === true` 时追加显示 `failCleanLogLine` 一行），关闭清理窗口并弹出提示窗（`timeoutText` + 【`retryLabel`】按钮）；点击【再试一次】→ 重新开始 30s 倒计时（收集进度清零，文件仍在桌面；不限次数，无死局）。
+  - 清理窗口 z-index 高于普通窗口/黑猫面板，低于 DDoS；不调用 requestFullscreen；计时器卸载清理。
+- **时钟跳转**：zhou 场景 fixed 时钟 → 现实时间，条件从 `handoverMerged/twistSeen` 改为 `flags.filesRescued === true`。
+- **线索邮件表单**：显示条件 `flags[clueEmail.requiredFlag]`（第二章为 `filesRescued`），逻辑不变。
+- **章节通关/结算**：仍以 `flags.clueEmailSent === true` 为准（第三章入口邮件发送成功后）。
+
+### 10.4 黑猫（agent）
+
+- **沉默**：第二章中，玩家自由输入规范化后（去除空白与标点符号）等于 `周一是谁`，且本会话（`sessionStorage` key 如 `ch2:silence-asked`，`resetAgentSession` 清空）尚未问过 → **不生成任何回复**：不追加助手消息、不弹气泡、不进入“正在输入”、不调用 LLM/规则；记录已问（全章仅此一次）。之后再问按普通对话/提示处理。第一章不触发。判断必须在口令校验等逻辑之前或之后均可，但不得被当作口令校验计错。
+- **白猫之后**：`chapter-02` 且 `flags.twistSeen === true` 且非 2026 时，黑猫主动一次（key 如 `ch2:understood`）：`……原来是这样。`（不重复、刷新不重复、重置后可重触发；不点破 Claude）。
+
+### 10.5 flags 增量（§8.5 追加）
+
+`logGapSolved`、`cardIdentified`、`floppyRecovered`、`filesRescued`、`cleanupFailed`。（`cleanupFailed` 用于 clean.log 追加与状态，不阻塞重试。）
+
+### 10.6 验收增量（叠加 §14.13）
+
+1. 初始 `工作/` 无 `10-13.txt`；在工作文件夹输入 `10-13` 前不出现任何“缺失/少了一天”提示文案；输入 10-13 校验通过后 `10-13.txt` 出现且内容为两行；输入不存在日期仅提示“没有找到这一天的日志。”且不计 `wrongAttempts`；输入已有日期直接打开对应日志。
+2. `clean.log` 初始可见（三条 DELETE 记录）；`cleanupFailed` 后追加一行 `failCleanLogLine`。
+3. `门禁记录.txt`（zip 解出）不含归属姓名；`pz2-access-card` 支持 陈浩/小陈；成功后显示 `unlockedContent`。
+4. `A: 软盘` 初始含 `README.txt` 与 `~$temp`；右键取消删除后桌面出现 `handover.part2`（显示名正确、可拖拽合并），刷新保持；`wk_private.zip` 不再直接给 `handover.part2`。
+5. 合并后桌面出现 `名单.md` 与 `card_0203.jpg`；卡号图不含姓名；白猫台词结束后进入清理倒计时：30s 内把两文件拖到 `A: 软盘` 成功 → `filesRescued=true`、停在 87%、显示 `CONNECTION LOST`、时钟跳现实时间、CodeHub 出现 `still here`/`for-chen`、线索邮件表单出现；超时 → wrongAttempts+1、clean.log 追加未完成、提示【再试一次】并立即重开计时，可无限重试；刷新在倒计时期间会重新开始一轮，不出死局。
+6. 黑猫：第二章首次问“周一是谁”（含问号/空格）无任何回复且仅一次；白猫台词后黑猫说一次“……原来是这样。”；第一章与既有测试不回归。

@@ -9,6 +9,7 @@ import { StartMenu } from "./StartMenu";
 
 interface TaskbarProps {
   onRequestReset: () => void;
+  onRequestSwitchAccount: () => void;
 }
 
 const EMPTY_FLAGS: Record<string, unknown> = {};
@@ -54,7 +55,7 @@ function VolumePanel(): ReactElement {
 }
 
 /** 底部任务栏：开始菜单、运行中的窗口按钮、系统托盘（音量面板）、时钟。 */
-export function Taskbar({ onRequestReset }: TaskbarProps): ReactElement {
+export function Taskbar({ onRequestReset, onRequestSwitchAccount }: TaskbarProps): ReactElement {
   const windows = useUiStore((s) => s.windows);
   const activeWindowId = useUiStore((s) => s.activeWindowId);
   const focusWindow = useUiStore((s) => s.focusWindow);
@@ -124,6 +125,10 @@ export function Taskbar({ onRequestReset }: TaskbarProps): ReactElement {
             onRequestReset={() => {
               setStartMenuOpen(false);
               onRequestReset();
+            }}
+            onRequestSwitchAccount={() => {
+              setStartMenuOpen(false);
+              onRequestSwitchAccount();
             }}
           />
         )}

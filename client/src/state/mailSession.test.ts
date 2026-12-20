@@ -614,3 +614,84 @@ describe("mail session 现实邮箱发信（clue-email）", () => {
     expect(useMailSession.getState().realEmailError).toBeNull();
   });
 });
+
+describe("M3：线索邮件触发章节通关 flag（clueEmailSent）", () => {
+  function setupRealEmailStore(flags: Flags = { keyInfoFound: true }) {
+    setupStore(flags, async () => ({ ok: true }));
+    useGameStore.setState({ player: { playerId: "player-1", token: "token-1" } });
+    useMailSession.getState().init(currentFlags());
+  }
+
+  it("发送成功（200 sent:true）：写 mailFormFilled 与 clueEmailSent=true 并立即保存到存档", async () => {
+    setupRealEmailStore();
+    mockedSendClueEmail.mockResolvedValueOnce({ sent: true });
+
+    const ok = await useMailSession.getState().submitRealEmail("demo@example.com");
+
+    expect(ok).toBe(true);
+    expect(currentFlags().mailFormFilled).toBe(true);
+    expect(currentFlags().clueEmailSent).toBe(true);
+    expect(mockedPutState).toHaveBeenCalled();
+    const payload = mockedPutState.mock.calls[mockedPutState.mock.calls.length - 1]![2];
+    expect(payload.chapters["chapter-01"]?.flags.clueEmailSent).toBe(true);
+    expect(payload.chapters["chapter-01"]?.flags.mailFormFilled).toBe(true);
+  });
+
+  it("409 CLUE_ALREADY_SENT：视为已通关写 clueEmailSent=true 并立即保存，不写 mailFormFilled、保留原错误提示", async () => {
+    setupRealEmailStore();
+    mockedSendClueEmail.mockRejectedValueOnce(new ApiError("已发送过", 409, "CLUE_ALREADY_SENT"));
+
+    const ok = await useMailSession.getState().submitRealEmail("demo@example.com");
+
+    expect(ok).toBe(false);
+    expect(useMailSession.getState().realEmailError).toBe(CLUE_EMAIL_ERROR_TEXT.CLUE_ALREADY_SENT);
+    expect(currentFlags().clueEmailSent).toBe(true);
+    expect(currentFlags().mailFormFilled).toBeUndefined();
+    expect(mockedPutState).toHaveBeenCalled();
+    const payload = mockedPutState.mock.calls[mockedPutState.mock.calls.length - 1]![2];
+    expect(payload.chapters["chapter-01"]?.flags.clueEmailSent).toBe(true);
+  });
+
+  it("第二章同样适用：clueEmailSent 只写入当前章节（chapter-02），不污染 chapter-01", async () => {
+    setupRealEmailStore({ keyInfoFound: true });
+    const state = useGameStore.getState().state!;
+    const nextState: PlayerState = {
+      ...state,
+      currentChapterId: "chapter-02",
+      chapters: {
+        ...state.chapters,
+        "chapter-02": {
+          unlockedAccounts: [],
+          solvedPuzzles: [],
+          currentAccountId: null,
+          readEmails: [],
+          flags: { keyInfoFound: true },
+          notes: "",
+          stats: { wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 },
+        },
+      },
+    };
+    useGameStore.setState({ state: nextState, chapterId: "chapter-02" });
+    useMailSession.getState().reset();
+    useMailSession.getState().init({ keyInfoFound: true });
+    mockedSendClueEmail.mockResolvedValueOnce({ sent: true });
+
+    const ok = await useMailSession.getState().submitRealEmail("demo@example.com");
+
+    expect(ok).toBe(true);
+    expect(mockedSendClueEmail).toHaveBeenCalledWith("player-1", "token-1", "demo@example.com", "chapter-02");
+    const after = useGameStore.getState().state!;
+    expect(after.chapters["chapter-02"]?.flags.clueEmailSent).toBe(true);
+    expect(after.chapters["chapter-02"]?.flags.mailFormFilled).toBe(true);
+    expect(after.chapters["chapter-01"]?.flags.clueEmailSent).toBeUndefined();
+  });
+
+  it("其它错误（如 KEY_INFO_NOT_FOUND）不写 clueEmailSent", async () => {
+    setupRealEmailStore({ keyInfoFound: false });
+    mockedSendClueEmail.mockRejectedValueOnce(new ApiError("no key info", 403, "KEY_INFO_NOT_FOUND"));
+    const ok = await useMailSession.getState().submitRealEmail("demo@example.com");
+    expect(ok).toBe(false);
+    expect(currentFlags().clueEmailSent).toBeUndefined();
+    expect(currentFlags().mailFormFilled).toBeUndefined();
+  });
+});

@@ -261,6 +261,7 @@ export function Browser({ payload }: AppProps): ReactElement {
     return (
       <span className="xp-repo-cardmeta">
         {visibility === "private" && <span className="xp-repo-tag xp-repo-tag-private">私有</span>}
+        {visibility === "public" && <span className="xp-repo-tag">公开</span>}
         {collaborators.length > 0 && (
           <span className="xp-repo-badge">协作者：{collaboratorsLabel(collaborators)}</span>
         )}
@@ -325,6 +326,8 @@ export function Browser({ payload }: AppProps): ReactElement {
     }
 
     if (page.type === "codehub-login") {
+      // M2 v0.3（10.2）：未登录也能查看公开项目（public），无需影子账号登录
+      const publicProjects = getVisibleWebsiteProjects(website, null);
       return (
         <div className="xp-codehub">
           {renderSiteHeader()}
@@ -376,6 +379,25 @@ export function Browser({ payload }: AppProps): ReactElement {
                 </div>
               </form>
             </div>
+            {publicProjects.length > 0 && (
+              <div className="xp-codehub-public">
+                <h3 className="xp-codehub-public-title">公开项目（{publicProjects.length}）</h3>
+                <div className="xp-repo-list">
+                  {publicProjects.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="xp-repo-card"
+                      onClick={() => openProject(item.id)}
+                    >
+                      <span className="xp-repo-name">{item.name}</span>
+                      <span className="xp-repo-desc">{item.description}</span>
+                      {renderProjectSummary(item)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       );
@@ -479,7 +501,7 @@ export function Browser({ payload }: AppProps): ReactElement {
           {renderSiteHeader()}
           <div className="xp-codehub-body">
             <h2 className="xp-codehub-h2">
-              {account ? `${account.displayName} 的仓库` : "仓库"}（{visibleProjects.length}）
+              {account ? `${account.displayName} 的仓库` : role ? "仓库" : "公开项目"}（{visibleProjects.length}）
             </h2>
             {visibleProjects.length === 0 ? (
               <div className="xp-app-empty">暂无可见项目。</div>

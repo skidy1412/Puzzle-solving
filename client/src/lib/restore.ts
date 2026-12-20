@@ -52,6 +52,29 @@ export function applyRestoreOverlay(file: GameFile, flags: Flags | undefined | n
   return { ...file, parentId: null, name };
 }
 
+/** M2 v0.3（10.2）：A: 软盘内文件是否已“取消删除”恢复（floppyRestore.flag 严格为 true）。 */
+export function isFloppyFileRestored(file: GameFile, flags: Flags | undefined | null): boolean {
+  const flag = file.floppyRestore?.flag;
+  if (typeof flag !== "string" || flag.trim().length === 0) return false;
+  return flags?.[flag] === true;
+}
+
+/**
+ * M2 v0.3（10.2）：A: 软盘文件覆盖：
+ * - 已恢复：视为回到场景桌面根（parentId=null），显示名改为 floppyRestore.resultName，正文可读；
+ * - 未恢复：按 0 字节空文件处理（content 置空），界面层拿不到原文，避免泄露未恢复内容。
+ * 无 floppyRestore 配置的文件原样返回。
+ */
+export function applyFloppyRestoreOverlay(file: GameFile, flags: Flags | undefined | null): GameFile {
+  const restore = file.floppyRestore;
+  if (!restore) return file;
+  if (isFloppyFileRestored(file, flags)) {
+    const resultName = typeof restore.resultName === "string" && restore.resultName.trim().length > 0 ? restore.resultName : file.name;
+    return { ...file, parentId: null, name: resultName };
+  }
+  return { ...file, content: "", meta: file.meta ? { ...file.meta, size: 0 } : file.meta };
+}
+
 /** 字符串按 Latin-1 取字节（0x00–0xFF 的低字节；超出范围的字符以 '?' 兜底）。 */
 export function stringToLatin1Bytes(text: string): Uint8Array {
   const bytes = new Uint8Array(text.length);

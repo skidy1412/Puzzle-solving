@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, ChapterContent, ChapterStats, ChapterSummary, PlayerState } from "../api/types";
 import {
   createPlayer,
@@ -98,7 +98,28 @@ function hintLevels(): Record<string, number> {
   return (raw as Record<string, number> | undefined) ?? {};
 }
 
+function stubStoredPlayer(player: { playerId: string; token: string; username?: string } | null): void {
+  const store = new Map<string, string>();
+  if (player) store.set("puzzle-computer:player", JSON.stringify(player));
+  vi.stubGlobal("window", {
+    localStorage: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    },
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 beforeEach(() => {
+  stubStoredPlayer({ playerId: "p1", token: "t1" });
   mockedValidate.mockReset();
   mockedValidate.mockResolvedValue({ success: true });
   mockedPut.mockReset();
@@ -234,7 +255,7 @@ describe("stats.wrongAttempts 计数与持久化", () => {
     useGameStore.getState().recordWrongAttempt();
     expect(stats().wrongAttempts).toBe(1);
     await useGameStore.getState().resetAllProgress();
-    expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
   });
 });
 
@@ -280,7 +301,7 @@ describe("stats.hintsUsed 计数与提示进度", () => {
     useGameStore.getState().revealHint("hint-a", 2);
     expect(stats().hintsUsed).toBe(1);
     await useGameStore.getState().resetAllProgress();
-    expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
     expect(hintLevels()).toEqual({});
   });
 });
@@ -303,7 +324,7 @@ describe("bootstrap 载入旧存档时规范化回写", () => {
         readEmails: ["mail-1"],
         flags: { biosSeen: true },
         notes: "我的推理",
-        stats: { wrongAttempts: 2, hintsUsed: 1 },
+        stats: { wrongAttempts: 2, hintsUsed: 1, activeTimeMs: 0 },
       },
     },
   };
@@ -335,12 +356,12 @@ describe("bootstrap 载入旧存档时规范化回写", () => {
 
     await useGameStore.getState().bootstrap();
 
-    expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
     expect(mockedPut).toHaveBeenCalledTimes(1);
     const [playerId, token, payload] = mockedPut.mock.calls[0]!;
     expect(playerId).toBe("p1");
     expect(token).toBe("t1");
-    expect(payload.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(payload.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
     expect(payload.chapters["chapter-01"]?.notes).toBe("我的推理");
   });
 
@@ -352,7 +373,7 @@ describe("bootstrap 载入旧存档时规范化回写", () => {
 
     await useGameStore.getState().bootstrap();
 
-    expect(stats()).toEqual({ wrongAttempts: 2, hintsUsed: 1 });
+    expect(stats()).toEqual({ wrongAttempts: 2, hintsUsed: 1, activeTimeMs: 0 });
     expect(mockedPut).not.toHaveBeenCalled();
   });
 
@@ -363,6 +384,6 @@ describe("bootstrap 载入旧存档时规范化回写", () => {
 
     expect(mockedPut).toHaveBeenCalledTimes(1);
     const [, , payload] = mockedPut.mock.calls[0]!;
-    expect(payload.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
+    expect(payload.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
   });
 });

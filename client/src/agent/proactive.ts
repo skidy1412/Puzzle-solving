@@ -21,8 +21,9 @@ import {
   CH2_RETURNED_LINE,
   CH2_SOURCE_HINT_KEY,
   CH2_SOURCE_HINT_LINE,
+  CH2_UNDERSTOOD_KEY,
+  CH2_UNDERSTOOD_LINE,
   CH2_WELCOME_2026_LINES,
-  allNewsCollected,
   ch2WelcomeLineKey,
   hasCh2ProgressActivity,
   hasWhiteCatOpenSignal,
@@ -33,6 +34,7 @@ import {
   isPassphraseAccepted,
   isReturnedToZhou,
   isTwistSeen,
+  isZhouyiLogViewed,
 } from "./chapter02";
 import { buildGreetingText } from "./engine";
 import { PROACTIVE_EVENT_MESSAGES, PROACTIVE_IDLE_OFFERS, PROACTIVE_WRONG_OFFERS, pickLine } from "./persona";
@@ -206,23 +208,46 @@ function emitCh2Welcome(seen: Set<string>, pushOnce: PushOnceFn): void {
   });
 }
 
+/**
+ * 玩家真正打开周工日志页（viewedZhouyiLog === true，且未接受口令）后的一次性启发台词：不出现口令原文。
+ * 仅集齐 4 篇旧闻但还没打开那页时不主动弹，避免在玩家还没看到页面时抢白。
+ */
+function emitCh2SourceHintIfViewed(p: AgentProgress, pushOnce: PushOnceFn): void {
+  if (!isOn2026(p) || isPassphraseAccepted(p) || !isZhouyiLogViewed(p)) return;
+  pushOnce(CH2_SOURCE_HINT_KEY, "event", CH2_SOURCE_HINT_LINE);
+}
+
+/**
+ * 白猫反转台词播放结束（flags.twistSeen === true）后，黑猫只说一句“……原来是这样。”：
+ * 仅在第二章且非 2026 场景触发；key 以 ch2: 开头，随会话 seenKeys 持久化到 sessionStorage
+ * （刷新不重复、重置后可重触发）；在 2026 场景时先不说，等回到非 2026 再补发。
+ */
+function emitCh2UnderstoodIfTwisted(p: AgentProgress, pushOnce: PushOnceFn): void {
+  if (isOn2026(p) || !isTwistSeen(p)) return;
+  pushOnce(CH2_UNDERSTOOD_KEY, "event", CH2_UNDERSTOOD_LINE);
+}
+
 /** 首次进入第二章（或重置后）：只播当前场景最需要的一句/一组欢迎台词（已说过则跳过）。 */
 function emitCh2InitialMessages(p: AgentProgress, seen: Set<string>, pushOnce: PushOnceFn): void {
   if (isOn2026(p)) {
     if (!isPassphraseAccepted(p)) emitCh2Welcome(seen, pushOnce);
+    emitCh2SourceHintIfViewed(p, pushOnce);
     return;
   }
   if (!isReturnedToZhou(p)) {
     pushOnce(CH2_ENTER_KEY, "greeting", CH2_ENTER_LINE);
+    emitCh2UnderstoodIfTwisted(p, pushOnce);
     return;
   }
   if (isHandoverMerged(p)) {
     seen.add(CH2_RETURNED_KEY); // 已合并：跳过“你回来了”，只补合并台词
     pushOnce(CH2_MERGED_KEY, "event", CH2_MERGED_LINE);
     if (isTwistSeen(p)) pushOnce(CH2_AFTER_TWIST_KEY, "event", CH2_AFTER_TWIST_LINE);
+    emitCh2UnderstoodIfTwisted(p, pushOnce);
     return;
   }
   pushOnce(CH2_RETURNED_KEY, "event", CH2_RETURNED_LINE);
+  emitCh2UnderstoodIfTwisted(p, pushOnce);
 }
 
 /** 第二章进度变化时的主动台词（每条通过 seenKeys 一次性触发；不重复、不抢白猫台词）。 */
@@ -238,10 +263,9 @@ function emitCh2TransitionMessages(p: AgentProgress, seen: Set<string>, pushOnce
     pushOnce(CH2_ENTER_KEY, "greeting", CH2_ENTER_LINE);
   }
 
-  // 集齐 4 篇旧闻（且未接受口令）后的一次性启发台词：不出现口令原文
-  if (on2026 && !accepted && allNewsCollected(p)) {
-    pushOnce(CH2_SOURCE_HINT_KEY, "event", CH2_SOURCE_HINT_LINE);
-  }
+  // 玩家真正打开周工日志页（viewedZhouyiLog === true，且未接受口令）后的一次性启发台词：不出现口令原文。
+  // 仅集齐 4 篇旧闻但还没打开那页时不主动弹，避免在玩家还没看到页面时抢白。
+  emitCh2SourceHintIfViewed(p, pushOnce);
 
   // 第二章早期：小猫.exe 台词（有打开信号则立即触发；否则在早期有进展时一次性触发）
   if (!on2026 && !isGlitchedTo2026(p) && !merged && !isTwistSeen(p) && !seen.has(CH2_CAT_EXE_KEY)) {
@@ -260,6 +284,8 @@ function emitCh2TransitionMessages(p: AgentProgress, seen: Set<string>, pushOnce
 
   if (merged) pushOnce(CH2_MERGED_KEY, "event", CH2_MERGED_LINE);
   if (isTwistSeen(p)) pushOnce(CH2_AFTER_TWIST_KEY, "event", CH2_AFTER_TWIST_LINE);
+  // 白猫台词之后补一句“……原来是这样。”（放在最后，气泡展示的正是这一句；非 2026 才说）
+  emitCh2UnderstoodIfTwisted(p, pushOnce);
 }
 
 interface Ch2EvalContext {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, ChapterContent, ChapterState, ChapterSummary, PlayerState } from "../api/types";
 import {
   createPlayer,
@@ -90,7 +90,7 @@ function makeChapterState(partial: Partial<ChapterState> = {}): ChapterState {
     readEmails: [],
     flags: {},
     notes: "",
-    stats: { wrongAttempts: 0, hintsUsed: 0 },
+    stats: { wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 },
     ...partial,
   };
 }
@@ -144,12 +144,33 @@ function setStoreCh1(state: PlayerState, phase: "boot" | "login" | "desktop" = "
   });
 }
 
+function stubStoredPlayer(player: { playerId: string; token: string; username?: string } | null): void {
+  const storage = new Map<string, string>();
+  if (player) storage.set("puzzle-computer:player", JSON.stringify(player));
+  vi.stubGlobal("window", {
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.delete(key);
+      },
+    },
+  });
+}
+
 function lastPutState(): PlayerState {
   const calls = mockedPut.mock.calls;
   return calls[calls.length - 1]![2];
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 beforeEach(() => {
+  stubStoredPlayer({ playerId: "p1", token: "t1" });
   mockedPut.mockReset().mockResolvedValue({ updatedAt: "2026-01-01T00:00:00.000Z" });
   mockedGetChapters.mockReset().mockResolvedValue({ chapters });
   mockedGetContent.mockReset().mockImplementation(async (id: string) => {
@@ -470,5 +491,258 @@ describe("finishBoot 自动登录（契约 8.1.1）", () => {
     expect(s.phase).toBe("desktop");
     expect(s.state?.chapters["chapter-02"]?.currentAccountId).toBe("demo-user");
     expect(s.bootReturnTo).toBe("login");
+  });
+});
+
+describe("BUG-001：在途 validate 响应过期（切章/重置后不污染存档）", () => {
+  function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((res) => {
+      resolve = res;
+    });
+    return { promise, resolve };
+  }
+
+  it("resetCurrentChapter 期间在途的成功响应被丢弃：不写 solvedPuzzles、不保存，返回 request 错误", async () => {
+    setStoreCh1(makeState({ chapters: { "chapter-01": makeChapterState() } }));
+    const pending = deferred<{ success: boolean }>();
+    mockedValidate.mockImplementationOnce(() => pending.promise);
+
+    const validating = useGameStore.getState().validate("pz-demo-a", "dummy-input");
+    useGameStore.getState().resetCurrentChapter();
+    mockedPut.mockClear();
+
+    pending.resolve({ success: true });
+    const result = await validating;
+
+    expect(result).toEqual({ ok: false, error: "request" });
+    const ch1 = useGameStore.getState().state?.chapters["chapter-01"];
+    expect(ch1?.solvedPuzzles).toEqual([]);
+    expect(ch1?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(ch1?.flags).toEqual({});
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("resetCurrentChapter 期间在途的失败响应被丢弃：不增加 wrongAttempts", async () => {
+    setStoreCh1(makeState({ chapters: { "chapter-01": makeChapterState() } }));
+    const pending = deferred<{ success: boolean }>();
+    mockedValidate.mockImplementationOnce(() => pending.promise);
+
+    const validating = useGameStore.getState().validate("pz-demo-a", "dummy-wrong");
+    useGameStore.getState().resetCurrentChapter();
+    mockedPut.mockClear();
+
+    pending.resolve({ success: false });
+    const result = await validating;
+
+    expect(result).toEqual({ ok: false, error: "request" });
+    const ch1 = useGameStore.getState().state?.chapters["chapter-01"];
+    expect(ch1?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("switchChapter 期间在途响应被丢弃：既不污染旧章节也不污染新章节", async () => {
+    setStoreCh1(
+      makeState({
+        chapters: {
+          "chapter-01": makeChapterState(),
+          "chapter-02": makeChapterState({ unlockedAccounts: ["demo-user"] }),
+        },
+      }),
+    );
+    const pending = deferred<{ success: boolean }>();
+    mockedValidate.mockImplementationOnce(() => pending.promise);
+
+    const validating = useGameStore.getState().validate("pz-demo-a", "dummy-input");
+    expect(await useGameStore.getState().switchChapter("chapter-02")).toBe(true);
+    expect(useGameStore.getState().chapterId).toBe("chapter-02");
+    mockedPut.mockClear();
+
+    pending.resolve({ success: true });
+    const result = await validating;
+
+    expect(result).toEqual({ ok: false, error: "request" });
+    const s = useGameStore.getState();
+    expect(s.state?.chapters["chapter-01"]?.solvedPuzzles).toEqual([]);
+    expect(s.state?.chapters["chapter-02"]?.solvedPuzzles).toEqual([]);
+    expect(s.state?.chapters["chapter-02"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(s.state?.chapters["chapter-01"]?.flags).toEqual({});
+    expect(s.state?.chapters["chapter-02"]?.flags).toEqual({});
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("resetAllProgress 期间在途响应被丢弃：新存档不写入 solvedPuzzles / wrongAttempts", async () => {
+    setStoreCh1(
+      makeState({
+        currentChapterId: "chapter-02",
+        chapters: {
+          "chapter-01": makeChapterState(),
+          "chapter-02": makeChapterState({ unlockedAccounts: ["demo-user"] }),
+        },
+      }),
+    );
+    useGameStore.setState({ content: contentCh2, chapterId: "chapter-02", phase: "desktop" });
+    mockedGetContent.mockImplementation(async (id: string) => (id === "chapter-02" ? contentCh2 : contentCh1));
+    const pending = deferred<{ success: boolean }>();
+    mockedValidate.mockImplementationOnce(() => pending.promise);
+
+    const validating = useGameStore.getState().validate("pz-demo-a", "dummy-input");
+    expect(await useGameStore.getState().resetAllProgress()).toBe(true);
+    expect(useGameStore.getState().chapterId).toBe("chapter-01");
+    mockedPut.mockClear();
+
+    pending.resolve({ success: false });
+    const result = await validating;
+
+    expect(result).toEqual({ ok: false, error: "request" });
+    const s = useGameStore.getState();
+    expect(s.state?.chapters["chapter-01"]?.solvedPuzzles).toEqual([]);
+    expect(s.state?.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(s.state?.chapters["chapter-02"]).toBeUndefined();
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("正常路径不受影响：未切章/重置时仍写入当前章节，切章后新校验写入新章节", async () => {
+    setStoreCh1(
+      makeState({
+        chapters: {
+          "chapter-01": makeChapterState(),
+          "chapter-02": makeChapterState({ unlockedAccounts: ["demo-user"] }),
+        },
+      }),
+    );
+    mockedValidate.mockResolvedValueOnce({ success: true });
+    expect(await useGameStore.getState().validate("pz-demo-a", "dummy-input")).toEqual({ ok: true });
+    expect(useGameStore.getState().state?.chapters["chapter-01"]?.solvedPuzzles).toEqual(["pz-demo-a"]);
+
+    expect(await useGameStore.getState().switchChapter("chapter-02")).toBe(true);
+    mockedValidate.mockResolvedValueOnce({ success: true });
+    expect(await useGameStore.getState().validate("pz-demo-b", "dummy-input")).toEqual({ ok: true });
+    const s = useGameStore.getState();
+    expect(s.state?.chapters["chapter-01"]?.solvedPuzzles).toEqual(["pz-demo-a"]);
+    expect(s.state?.chapters["chapter-02"]?.solvedPuzzles).toEqual(["pz-demo-b"]);
+  });
+});
+
+describe("BUG-306-04：validateDateLookup 代次保护（失败不计数、不写 flags/solvedPuzzles）", () => {
+  function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (reason?: unknown) => void } {
+    let resolve!: (value: T) => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it("正常成功：返回 ok=true，不写 solvedPuzzles/wrongAttempts/flags，不触发额外保存", async () => {
+    setStoreCh1(makeState({ chapters: { "chapter-01": makeChapterState() } }));
+    mockedValidate.mockResolvedValueOnce({ success: true });
+
+    const result = await useGameStore.getState().validateDateLookup("pz-date", "04-03");
+    expect(result).toEqual({ ok: true });
+    expect(mockedValidate).toHaveBeenCalledWith("chapter-01", "pz-date", "04-03");
+    const ch1 = useGameStore.getState().state?.chapters["chapter-01"];
+    expect(ch1?.solvedPuzzles).toEqual([]);
+    expect(ch1?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(ch1?.flags).toEqual({});
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("正常失败：返回 ok=false（无 stale/requestError），不增加 wrongAttempts", async () => {
+    setStoreCh1(makeState({ chapters: { "chapter-01": makeChapterState() } }));
+    mockedValidate.mockResolvedValueOnce({ success: false });
+
+    const result = await useGameStore.getState().validateDateLookup("pz-date", "04-99");
+    expect(result).toEqual({ ok: false });
+    const ch1 = useGameStore.getState().state?.chapters["chapter-01"];
+    expect(ch1?.solvedPuzzles).toEqual([]);
+    expect(ch1?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(ch1?.flags).toEqual({});
+  });
+
+  it("请求异常（未过期）：返回 requestError=true，不计数不写 flags", async () => {
+    setStoreCh1(makeState({ chapters: { "chapter-01": makeChapterState() } }));
+    mockedValidate.mockRejectedValueOnce(new Error("offline"));
+
+    const result = await useGameStore.getState().validateDateLookup("pz-date", "04-03");
+    expect(result).toEqual({ ok: false, requestError: true });
+    const ch1 = useGameStore.getState().state?.chapters["chapter-01"];
+    expect(ch1?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(ch1?.flags).toEqual({});
+  });
+
+  it("resetCurrentChapter 期间在途响应过期：返回 stale=true，新存档不写 flags/计数/不保存", async () => {
+    setStoreCh1(makeState({ chapters: { "chapter-01": makeChapterState() } }));
+    const pending = deferred<{ success: boolean }>();
+    mockedValidate.mockImplementationOnce(() => pending.promise);
+
+    const validating = useGameStore.getState().validateDateLookup("pz-date", "04-03");
+    useGameStore.getState().resetCurrentChapter();
+    mockedPut.mockClear();
+
+    pending.resolve({ success: true });
+    const result = await validating;
+    expect(result).toEqual({ ok: false, stale: true });
+    const ch1 = useGameStore.getState().state?.chapters["chapter-01"];
+    expect(ch1?.solvedPuzzles).toEqual([]);
+    expect(ch1?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(ch1?.flags).toEqual({});
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("switchChapter 期间在途响应过期：返回 stale=true，新旧章节均不被污染", async () => {
+    setStoreCh1(
+      makeState({
+        chapters: {
+          "chapter-01": makeChapterState(),
+          "chapter-02": makeChapterState({ unlockedAccounts: ["demo-user"] }),
+        },
+      }),
+    );
+    const pending = deferred<{ success: boolean }>();
+    mockedValidate.mockImplementationOnce(() => pending.promise);
+
+    const validating = useGameStore.getState().validateDateLookup("pz-date", "04-03");
+    expect(await useGameStore.getState().switchChapter("chapter-02")).toBe(true);
+    mockedPut.mockClear();
+
+    pending.resolve({ success: true });
+    const result = await validating;
+    expect(result).toEqual({ ok: false, stale: true });
+    const s = useGameStore.getState();
+    expect(s.state?.chapters["chapter-01"]?.flags).toEqual({});
+    expect(s.state?.chapters["chapter-02"]?.flags).toEqual({});
+    expect(s.state?.chapters["chapter-02"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("resetAllProgress 期间在途请求异常也按过期静默丢弃（stale 优先于 requestError）", async () => {
+    setStoreCh1(
+      makeState({
+        currentChapterId: "chapter-02",
+        chapters: {
+          "chapter-01": makeChapterState(),
+          "chapter-02": makeChapterState({ unlockedAccounts: ["demo-user"] }),
+        },
+      }),
+    );
+    useGameStore.setState({ content: contentCh2, chapterId: "chapter-02", phase: "desktop" });
+    mockedGetContent.mockImplementation(async (id: string) => (id === "chapter-02" ? contentCh2 : contentCh1));
+    const pending = deferred<{ success: boolean }>();
+    mockedValidate.mockImplementationOnce(() => pending.promise);
+
+    const validating = useGameStore.getState().validateDateLookup("pz-date", "04-03");
+    expect(await useGameStore.getState().resetAllProgress()).toBe(true);
+    mockedPut.mockClear();
+
+    pending.reject(new Error("offline"));
+    const result = await validating;
+    expect(result).toEqual({ ok: false, stale: true });
+    const s = useGameStore.getState();
+    expect(s.chapterId).toBe("chapter-01");
+    expect(s.state?.chapters["chapter-01"]?.flags).toEqual({});
+    expect(s.state?.chapters["chapter-01"]?.stats).toEqual({ wrongAttempts: 0, hintsUsed: 0, activeTimeMs: 0 });
+    expect(mockedPut).not.toHaveBeenCalled();
   });
 });

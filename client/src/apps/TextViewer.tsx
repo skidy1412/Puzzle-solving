@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
+import { buildCleanLogDisplayContent } from "../lib/cleanup";
 import { findAccountFile, isAdFlyerFile } from "../lib/files";
+import { isFloppyFileRestored } from "../lib/restore";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
 import type { AppProps } from "./types";
@@ -24,6 +26,12 @@ export function TextViewer({ payload }: AppProps): ReactElement {
   }
 
   const isAd = isAdFlyerFile(file);
+  // M2 v0.3（10.2）：A: 软盘中尚未“取消删除”恢复的文件按 0 字节空文件处理（getAccountFiles 已清除正文）
+  const isEmptyFloppy = file.floppyRestore !== undefined && !isFloppyFileRestored(file, chapter.flags);
+  // M2 v0.3（10.3）：clean.log 在 cleanupFailed 后于正文末尾追加 failCleanLogLine（不修改 content 原文）
+  const displayContent = isEmptyFloppy
+    ? "（空文件，0 字节）"
+    : buildCleanLogDisplayContent(file, chapter.flags, content.cleanup);
 
   return (
     <div className="xp-textviewer">
@@ -35,7 +43,7 @@ export function TextViewer({ payload }: AppProps): ReactElement {
           </button>
         )}
       </div>
-      <pre className="xp-textviewer-content">{file.content ?? ""}</pre>
+      <pre className={`xp-textviewer-content ${isEmptyFloppy ? "is-empty-file" : ""}`}>{displayContent}</pre>
     </div>
   );
 }

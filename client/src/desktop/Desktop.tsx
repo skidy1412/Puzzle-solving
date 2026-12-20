@@ -6,6 +6,7 @@ import { Modal } from "../components/Modal";
 import { Wallpaper } from "../components/Wallpaper";
 import { iconForFile } from "../components/PixelIcon";
 import { hasAutoShownAd, markAutoShownAd } from "../lib/adMarker";
+import { evaluateCleanupDrop, requiredCleanupFileIds } from "../lib/cleanup";
 import { getDesktopEntries } from "../lib/files";
 import { findPendingGlitch } from "../lib/glitch";
 import { evaluateMergeDrop, isMergeDone, mergeSuccessFlag } from "../lib/merge";
@@ -23,21 +24,26 @@ import {
   reconcileSceneFlags,
   resolveActiveScene,
   specialIconKey,
+  specialIconLabel,
   type SpecialIconId,
 } from "../lib/scenes";
 import { shouldAutoPlayTwist } from "../lib/whiteCat";
+import { LeaderboardView } from "../apps/LeaderboardView";
+import { useCleanupStore } from "../state/cleanupStore";
 import { useGameStore } from "../state/gameStore";
-import { resetAllProgress, resetCurrentChapter } from "../state/sessions";
+import { resetAllProgress, resetCurrentChapter, switchToAuth } from "../state/sessions";
 import { useUiStore } from "../state/uiStore";
 import { AdPopup } from "./AdPopup";
 import { ArchiveDialog } from "./ArchiveDialog";
 import { ConfirmResetDialog } from "./ConfirmResetDialog";
+import { ConfirmSwitchAccountDialog } from "./ConfirmSwitchAccountDialog";
 import { DesktopIcon } from "./DesktopIcon";
 import { EncodingToolDialog } from "./EncodingToolDialog";
 import { LockPromptDialog } from "./LockPromptDialog";
 import { MergeOverlay } from "./MergeOverlay";
 import { Taskbar } from "./Taskbar";
 import { WindowManager } from "./WindowManager";
+import { CleanupWindow } from "../system/CleanupWindow";
 
 const EMPTY_FLAGS: Record<string, unknown> = {};
 
@@ -76,9 +82,13 @@ export function Desktop(): ReactElement {
   const closeEncodingTool = useUiStore((s) => s.closeEncodingTool);
   const notice = useUiStore((s) => s.notice);
   const dismissNotice = useUiStore((s) => s.dismissNotice);
+  const settlementBoardOpen = useUiStore((s) => s.settlementBoardOpen);
+  const closeSettlementBoard = useUiStore((s) => s.closeSettlementBoard);
+  const cleanupRound = useCleanupStore((s) => s.round);
 
   const [selectedIconId, setSelectedIconId] = useState<string | null>(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [switchConfirmOpen, setSwitchConfirmOpen] = useState(false);
   const [iconMenu, setIconMenu] = useState<{ x: number; y: number; entry: DesktopEntryView } | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
@@ -161,6 +171,14 @@ export function Desktop(): ReactElement {
 
   // 仅第二章的非 2026 场景（周工笔记本）允许桌面拖拽合并
   const canDragDesktop = scene !== null && (realSceneId === null || scene.id !== realSceneId);
+  // M2 v0.3（10.3）：清理倒计时进行中，仅允许把待收集文件拖到 A: 软盘；已收集文件标记“已复制”且不再可拖
+  const cleanupRunning = content.cleanup !== undefined && cleanupRound.phase === "running";
+  const cleanupActive =
+    content.cleanup !== undefined && (cleanupRound.phase === "running" || cleanupRound.phase === "success");
+  const cleanupRequired = content.cleanup ? requiredCleanupFileIds(content.cleanup) : [];
+  const cleanupTargetId = content.cleanup?.targetIconId ?? null;
+  const draggingCleanupFile =
+    cleanupRunning && draggingId !== null && cleanupRequired.includes(draggingId);
 
   const openSpecial = (special: SpecialIconId): void => {
     switch (special) {
@@ -171,6 +189,18 @@ export function Desktop(): ReactElement {
           icon: "recycle-bin",
           payload: { folderId: "recycle-bin" },
           dedupeKey: "explorer:recycle-bin",
+          width: 640,
+          height: 420,
+        });
+        break;
+      case "floppy-a":
+        // M2 v0.3（10.2）：A: 软盘 → 文件浏览窗口（虚拟目录 floppy-a，类似回收站）
+        openAppWindow({
+          app: "explorer",
+          title: specialIconLabel("floppy-a", content),
+          icon: "floppy",
+          payload: { folderId: "floppy-a" },
+          dedupeKey: "explorer:floppy-a",
           width: 640,
           height: 420,
         });
@@ -240,6 +270,15 @@ export function Desktop(): ReactElement {
     setDraggingId(null);
     setDragOverId(null);
     if (!sourceId) return;
+    // M2 v0.3（10.3）：清理倒计时进行中，把 requiredFileIds 中的文件拖到 targetIconId（A: 软盘）即收集
+    const cleanup = content.cleanup;
+    if (cleanup) {
+      const roundNow = useCleanupStore.getState().round;
+      if (evaluateCleanupDrop(cleanup, roundNow, sourceId, targetId) === "collect") {
+        useCleanupStore.getState().collect(cleanup, sourceId);
+        return;
+      }
+    }
     const merge = content.merge;
     if (!merge) return;
     const flagsNow = useGameStore.getState().state?.chapters[chapterId]?.flags ?? flags;
@@ -284,8 +323,14 @@ export function Desktop(): ReactElement {
       <div className="xp-desktop-area">
         <div className="xp-desktop-icons" role="list" aria-label="桌面图标">
           {entries.map((entry) => {
-            const canDrag = canDragDesktop && entry.kind === "file" && !mergeOpen;
-            const canDropTarget = canDragDesktop && entry.kind === "file" && draggingId !== null && draggingId !== entry.id;
+            const collected = cleanupActive && entry.kind === "file" && cleanupRound.collected.includes(entry.id);
+            const canDrag = canDragDesktop && entry.kind === "file" && !mergeOpen && !collected;
+            const canDropTarget =
+              canDragDesktop &&
+              draggingId !== null &&
+              draggingId !== entry.id &&
+              (entry.kind === "file" ||
+                (draggingCleanupFile && entry.kind === "special" && entry.special === cleanupTargetId));
             return (
               <DesktopIcon
                 key={entry.id}
@@ -294,6 +339,7 @@ export function Desktop(): ReactElement {
                 icon={entry.icon}
                 selected={selectedIconId === entry.id}
                 draggable={canDrag}
+                collected={collected}
                 dragOver={dragOverId === entry.id && canDropTarget}
                 onSelect={setSelectedIconId}
                 onOpen={(id) => {
@@ -321,7 +367,10 @@ export function Desktop(): ReactElement {
         <WindowManager />
       </div>
 
-      <Taskbar onRequestReset={() => setResetConfirmOpen(true)} />
+      <Taskbar
+        onRequestReset={() => setResetConfirmOpen(true)}
+        onRequestSwitchAccount={() => setSwitchConfirmOpen(true)}
+      />
 
       {notice && (
         <div className="xp-notice-toast" role="status" aria-live="polite" onClick={dismissNotice}>
@@ -329,6 +378,8 @@ export function Desktop(): ReactElement {
         </div>
       )}
 
+      {/* M2 v0.3（10.3）：章末清理倒计时浮窗（非阻塞）+ 超时重试弹窗 */}
+      <CleanupWindow />
       {adPopupOpen && <AdPopup onClose={closeAdPopup} />}
       {lockPrompt && <LockPromptDialog file={lockPrompt} onClose={closeLockPrompt} />}
       {propertiesFile && <FilePropertiesDialog file={propertiesFile} onClose={closeProperties} />}
@@ -397,6 +448,22 @@ export function Desktop(): ReactElement {
             resetAllProgress();
           }}
         />
+      )}
+
+      {switchConfirmOpen && (
+        <ConfirmSwitchAccountDialog
+          onCancel={() => setSwitchConfirmOpen(false)}
+          onConfirm={() => {
+            setSwitchConfirmOpen(false);
+            void switchToAuth();
+          }}
+        />
+      )}
+
+      {settlementBoardOpen && (
+        <Modal title="结算与排行榜" width={840} onClose={closeSettlementBoard}>
+          <LeaderboardView onClose={closeSettlementBoard} />
+        </Modal>
       )}
 
       {saveStatus === "error" && (

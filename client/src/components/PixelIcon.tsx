@@ -279,6 +279,25 @@ function RecycleBinArt(): ReactElement {
   );
 }
 
+function FloppyArt(): ReactElement {
+  return (
+    <>
+      <rect x="1" y="2" width="14" height="12" fill="#3a4a5c" />
+      <rect x="2" y="3" width="12" height="10" fill="#2f6fa8" />
+      <rect x="2" y="3" width="12" height="1" fill="#5fa0d8" />
+      <rect x="2" y="12" width="12" height="1" fill="#1f4a74" />
+      <rect x="4" y="1" width="8" height="6" fill="#b8c2cc" />
+      <rect x="5" y="2" width="6" height="4" fill="#e6ecf1" />
+      <rect x="6" y="2" width="1" height="4" fill="#8f99a4" />
+      <rect x="8" y="2" width="1" height="4" fill="#8f99a4" />
+      <rect x="4" y="8" width="8" height="4" fill="#e9eef2" />
+      <rect x="4" y="8" width="8" height="1" fill="#ffffff" />
+      <rect x="5" y="10" width="4" height="1" fill="#7a8aa3" />
+      <rect x="10" y="10" width="1" height="1" fill="#c0563a" />
+    </>
+  );
+}
+
 function ArchiveArt(): ReactElement {
   return (
     <>
@@ -374,6 +393,8 @@ function renderArt(name: string): ReactElement {
       return <NotepadArt />;
     case "recycle-bin":
       return <RecycleBinArt />;
+    case "floppy":
+      return <FloppyArt />;
     case "archive":
       return <ArchiveArt />;
     case "worksheet":

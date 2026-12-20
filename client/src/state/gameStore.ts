@@ -4,6 +4,7 @@ import * as api from "../api/client";
 import { ApiError } from "../api/client";
 import type {
   Account,
+  AuthCredentials,
   ChapterContent,
   ChapterState,
   ChapterSummary,
@@ -13,6 +14,7 @@ import type {
 } from "../api/types";
 import { syncBgmSettings } from "../audio/bgm";
 import { clearAutoShownAd } from "../lib/adMarker";
+import { authErrorMessage } from "../lib/auth";
 import { canSwitchChapter, findAutoLoginAccount, resolveBootstrapChapterId, sortChapters } from "../lib/chapters";
 import { getHintLevel, withHintLevel } from "../lib/flags";
 import { clearCodehubSessionMarker, useBrowserSession } from "./browserSession";
@@ -29,21 +31,35 @@ import {
   normalizeState,
 } from "./initState";
 import { useMailSession } from "./mailSession";
+import { clearStoredPlayer, readStoredPlayer, writeStoredPlayer, type StoredPlayer } from "./playerStorage";
 import { useTerminalSession } from "./terminalSession";
 import { useUiStore } from "./uiStore";
 
-export type Phase = "loading" | "error" | "boot" | "login" | "desktop";
+export type { StoredPlayer } from "./playerStorage";
+
+/** M3：新增 "auth"（首次进入/切换账号后的注册/登录界面）。 */
+export type Phase = "loading" | "error" | "auth" | "boot" | "login" | "desktop";
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
 export type BootReturnTo = "login" | "desktop";
-
-export interface StoredPlayer {
-  playerId: string;
-  token: string;
-}
+export type AuthMode = "register" | "login";
 
 export interface ValidateResult {
   ok: boolean;
   error?: "request";
+}
+
+/** BUG-306-04：按日期打开的直接校验结果（不写 solvedPuzzles/wrongAttempts/flags）。 */
+export interface DateLookupValidateResult {
+  ok: boolean;
+  /** 在途期间切章/重置：调用方应静默丢弃结果。 */
+  stale?: boolean;
+  /** 网络/请求异常（未过期）：调用方显示网络提示。 */
+  requestError?: boolean;
+}
+
+export interface AuthActionResult {
+  ok: boolean;
+  error?: string;
 }
 
 interface GameStore {
@@ -56,8 +72,16 @@ interface GameStore {
   player: StoredPlayer | null;
   errorMessage: string | null;
   saveStatus: SaveStatus;
+  /** BUG-306-03：章节重置代次（仅内存，不持久化）；resetCurrentChapter / resetAllProgress 递增。 */
+  activeTimeResetSeq: number;
 
   bootstrap: () => Promise<void>;
+  /** M3：注册账号（成功后写入本地凭证并继续加载存档）。 */
+  registerAccount: (username: string, password: string) => Promise<AuthActionResult>;
+  /** M3：登录账号（成功后写入本地凭证并恢复云端存档）。 */
+  loginAccount: (username: string, password: string) => Promise<AuthActionResult>;
+  /** M3：切换账号/退出登录（先尽力保存当前进度，清除本地凭证并回到 auth 界面）。 */
+  switchAccount: () => Promise<void>;
   finishBoot: () => void;
   restartBoot: () => void;
   enterAccount: (account: Account) => void;
@@ -72,10 +96,17 @@ interface GameStore {
   /** M2（8.1）：重置全部进度（回到 chapter-01，仅保留 settings），进入第一章 boot。 */
   resetAllProgress: () => Promise<boolean>;
   validate: (puzzleId: string, input: string) => Promise<ValidateResult>;
+  /** BUG-306-04：「按日期打开」直接校验：自带代次保护，不写 solvedPuzzles/wrongAttempts/flags。 */
+  validateDateLookup: (puzzleId: string, input: string) => Promise<DateLookupValidateResult>;
   recordWrongAttempt: () => void;
   revealHint: (hintId: string, totalSteps: number) => boolean;
   setFlag: (key: string, value: unknown, opts?: { immediate?: boolean }) => void;
   setFlags: (partial: Record<string, unknown>, opts?: { immediate?: boolean }) => void;
+  /** M3：向指定章节写 flags（章节结算/总结算标记等需要定位具体章节时使用）。 */
+  setChapterFlags: (chapterId: string, partial: Record<string, unknown>, opts?: { immediate?: boolean }) => void;
+  setChapterFlag: (chapterId: string, key: string, value: unknown, opts?: { immediate?: boolean }) => void;
+  /** M3（9.2）：累加活跃用时到指定/当前章节 stats.activeTimeMs（不触发每 tick 的 PUT）。 */
+  addActiveTime: (ms: number, targetChapterId?: string) => void;
   addReadEmail: (emailId: string, opts?: { immediate?: boolean }) => void;
   setNotes: (notes: string) => void;
   updateSettings: (patch: Partial<PlayerSettings>) => void;
@@ -83,46 +114,9 @@ interface GameStore {
   retrySave: () => void;
 }
 
-const PLAYER_STORAGE_KEY = "puzzle-computer:player";
 const SAVE_DEBOUNCE_MS = 500;
 const SAVE_RETRY_MS = 3000;
 const MAX_AUTO_RETRIES = 5;
-
-function readStoredPlayer(): StoredPlayer | null {
-  try {
-    const raw = window.localStorage.getItem(PLAYER_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      typeof (parsed as Record<string, unknown>).playerId === "string" &&
-      typeof (parsed as Record<string, unknown>).token === "string"
-    ) {
-      const record = parsed as Record<string, unknown>;
-      return { playerId: record.playerId as string, token: record.token as string };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredPlayer(player: StoredPlayer): void {
-  try {
-    window.localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(player));
-  } catch {
-    // localStorage 不可用时忽略（仅影响刷新后的玩家标识复用）
-  }
-}
-
-function clearStoredPlayer(): void {
-  try {
-    window.localStorage.removeItem(PLAYER_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
 
 /** 深比较两个 JSON 值（忽略对象键顺序），用于判断规范化是否改变了存档。 */
 function jsonEqual(a: unknown, b: unknown): boolean {
@@ -266,117 +260,222 @@ function resetCrossChapterSessions(): void {
 /** 切换章节并发序号：防止快速连续切换时旧请求覆盖新选择。 */
 let switchSeq = 0;
 
-export const useGameStore = create<GameStore>()((set, get) => ({
-  phase: "loading",
-  bootReturnTo: "login",
-  chapters: [],
-  content: null,
-  state: null,
-  chapterId: "",
-  player: null,
-  errorMessage: null,
-  saveStatus: "idle",
+/**
+ * 章节代次（BUG-001）：切章 / 重置当前章 / 重置全部进度开始时递增（仅内存，不持久化）。
+ * validate 发起时捕获当前章节与代次；响应回来时二者任一变化即视为过期响应并丢弃，
+ * 避免在途校验结果写到错误章节或重置后的新存档。
+ */
+let stateEpoch = 0;
 
-  bootstrap: async () => {
-    set({ phase: "loading", errorMessage: null });
+function toErrorMessage(error: unknown): string {
+  return error instanceof ApiError
+    ? error.message
+    : error instanceof Error
+      ? error.message
+      : "加载失败，请稍后重试";
+}
+
+export const useGameStore = create<GameStore>()((set, get) => {
+  /** 进入认证界面：不创建匿名玩家，清空已加载的游戏运行态（保留 chapters 列表）。 */
+  const enterAuthPhase = (chapters: ChapterSummary[], clearCredentials: boolean): void => {
+    switchSeq += 1;
+    stateEpoch += 1;
+    clearScheduledSaves();
+    if (clearCredentials) clearStoredPlayer();
+    set({
+      chapters,
+      content: null,
+      state: null,
+      chapterId: "",
+      player: null,
+      phase: "auth",
+      bootReturnTo: "login",
+      errorMessage: null,
+      saveStatus: "idle",
+    });
+  };
+
+  /**
+   * 已持有玩家凭证后的加载流程（原 bootstrap 后半段）：
+   * 读存档 → 取当前章节内容 → 规范化/初始化 → 设置 phase（desktop 可恢复账户 / boot）。
+   * 凭证失效（401/404）返回 "invalid"，由调用方清除凭证并回到 auth。
+   */
+  async function resumeWithPlayer(
+    player: StoredPlayer,
+    chapters: ChapterSummary[],
+  ): Promise<Phase | "invalid"> {
+    let stateRes: StateResponse | null = null;
     try {
-      const chaptersRes = await api.getChapters();
-      const chapters = sortChapters(chaptersRes.chapters ?? []);
-      const firstChapter = chapters[0];
-      if (!firstChapter) throw new Error("服务器未提供可用章节");
+      stateRes = await api.getPlayerState(player.playerId, player.token);
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+        return "invalid";
+      }
+      throw error;
+    }
 
-      let player = readStoredPlayer();
-      let stateRes: StateResponse | null = null;
+    const rawState = stateRes.state;
+    const isNewState = rawState === null || rawState === undefined;
+    // M2（8.1）：按 state.currentChapterId 加载；缺失/非法时回退 chapter-01（否则首个章节）
+    const targetChapterId = resolveBootstrapChapterId(
+      chapters,
+      isNewState ? null : (rawState as PlayerState).currentChapterId,
+    );
+    const content = await api.getChapterContent(targetChapterId);
+    const chapterId = content.id || targetChapterId;
+    let state: PlayerState;
+    let normalizedChanged = false;
 
-      if (player) {
+    if (isNewState) {
+      const base = createInitialState(chapters, content);
+      const baseChapter = base.chapters[chapterId] ?? createChapterState(content);
+      state = {
+        ...base,
+        currentChapterId: chapterId,
+        chapters: { [chapterId]: baseChapter },
+      };
+    } else {
+      const normalized = normalizeState(rawState, chapters, content);
+      const chapterState = normalized.chapters[chapterId] ?? normalizeChapterState(undefined, content);
+      state = {
+        ...normalized,
+        currentChapterId: chapterId,
+        chapters: { ...normalized.chapters, [chapterId]: chapterState },
+      };
+      // 旧存档缺 stats 等被规范化为新结构：立即回写服务器（无变化不产生多余 PUT）
+      normalizedChanged = !jsonEqual(rawState, state);
+    }
+
+    const validAccountIds = (content.accounts ?? []).map((account) => account.id);
+    const restored = canRestoreAccount(state, chapterId, validAccountIds);
+    const phase: Phase = restored ? "desktop" : "boot";
+
+    switchSeq += 1;
+    set({
+      chapters,
+      content,
+      state,
+      chapterId,
+      player,
+      phase,
+      bootReturnTo: "login",
+      errorMessage: null,
+      saveStatus: "idle",
+    });
+    syncBgmSettings(state.settings);
+
+    if (isNewState || normalizedChanged) {
+      // 首次进入：把初始 state 保存到后端；旧存档规范化改变了内容（如补 stats/activeTimeMs）时立即回写
+      void saveNowInternal();
+    }
+    return phase;
+  }
+
+  /** M3：注册/登录统一流程；密码仅传给接口，不写入 state/localStorage/日志。 */
+  async function authenticate(
+    mode: AuthMode,
+    rawUsername: string,
+    password: string,
+  ): Promise<AuthActionResult> {
+    const username = typeof rawUsername === "string" ? rawUsername.trim() : "";
+    let creds: AuthCredentials;
+    try {
+      creds =
+        mode === "register"
+          ? await api.registerAccount(username, password)
+          : await api.loginAccount(username, password);
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : null;
+      const status = error instanceof ApiError ? error.status : undefined;
+      return { ok: false, error: authErrorMessage(code, status) };
+    }
+
+    const displayName =
+      typeof creds.username === "string" && creds.username.trim().length > 0
+        ? creds.username.trim()
+        : username;
+    const player: StoredPlayer = {
+      playerId: creds.playerId,
+      token: creds.token,
+      username: displayName,
+    };
+    writeStoredPlayer(player);
+    set({ phase: "loading", errorMessage: null });
+
+    try {
+      let chapters = get().chapters;
+      if (chapters.length === 0) {
+        const chaptersRes = await api.getChapters();
+        chapters = sortChapters(chaptersRes.chapters ?? []);
+        if (!chapters[0]) throw new Error("服务器未提供可用章节");
+      }
+      const result = await resumeWithPlayer(player, chapters);
+      if (result === "invalid") {
+        enterAuthPhase(chapters, true);
+        return { ok: false, error: "登录状态已失效，请重新登录" };
+      }
+      return { ok: true };
+    } catch (error) {
+      const message = toErrorMessage(error);
+      set({ phase: "error", errorMessage: message });
+      return { ok: false, error: message };
+    }
+  }
+
+  return {
+    phase: "loading",
+    bootReturnTo: "login",
+    chapters: [],
+    content: null,
+    state: null,
+    chapterId: "",
+    player: null,
+    errorMessage: null,
+    saveStatus: "idle",
+    activeTimeResetSeq: 0,
+
+    bootstrap: async () => {
+      set({ phase: "loading", errorMessage: null });
+      try {
+        const chaptersRes = await api.getChapters();
+        const chapters = sortChapters(chaptersRes.chapters ?? []);
+        const firstChapter = chapters[0];
+        if (!firstChapter) throw new Error("服务器未提供可用章节");
+
+        const storedPlayer = readStoredPlayer();
+        if (!storedPlayer) {
+          // M3（9.1.3）：无本地凭证 → 进入注册/登录界面，不再自动创建匿名玩家
+          enterAuthPhase(chapters, false);
+          return;
+        }
+
+        const result = await resumeWithPlayer(storedPlayer, chapters);
+        if (result === "invalid") {
+          // 本地凭证已失效（后端无此玩家/令牌）：清除本地凭证并回到认证界面
+          enterAuthPhase(chapters, true);
+        }
+      } catch (error) {
+        set({ phase: "error", errorMessage: toErrorMessage(error) });
+      }
+    },
+
+    registerAccount: (username, password) => authenticate("register", username, password),
+
+    loginAccount: (username, password) => authenticate("login", username, password),
+
+    switchAccount: async () => {
+      const { player, state } = get();
+      if (player && state) {
+        // 切换前尽力把当前进度（含活跃用时）保存到云端；失败不阻塞切换，服务端数据保持不变
         try {
-          stateRes = await api.getPlayerState(player.playerId, player.token);
-        } catch (error) {
-          if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
-            // 本地记录的玩家在后端不存在（例如后端数据被清空）：重新创建匿名玩家
-            clearStoredPlayer();
-            player = null;
-            stateRes = null;
-          } else {
-            throw error;
-          }
+          await saveNowInternal();
+        } catch {
+          // ignore
         }
       }
-
-      if (!player) {
-        const created = await api.createPlayer();
-        player = { playerId: created.playerId, token: created.token };
-        writeStoredPlayer(player);
-      }
-
-      if (!stateRes) {
-        stateRes = await api.getPlayerState(player.playerId, player.token);
-      }
-
-      const rawState = stateRes.state;
-      const isNewState = rawState === null || rawState === undefined;
-      // M2（8.1）：按 state.currentChapterId 加载；缺失/非法时回退 chapter-01（否则首个章节）
-      const targetChapterId = resolveBootstrapChapterId(
-        chapters,
-        isNewState ? null : (rawState as PlayerState).currentChapterId,
-      );
-      const content = await api.getChapterContent(targetChapterId);
-      const chapterId = content.id || targetChapterId;
-      let state: PlayerState;
-      let normalizedChanged = false;
-
-      if (isNewState) {
-        const base = createInitialState(chapters, content);
-        const baseChapter = base.chapters[chapterId] ?? createChapterState(content);
-        state = {
-          ...base,
-          currentChapterId: chapterId,
-          chapters: { [chapterId]: baseChapter },
-        };
-      } else {
-        const normalized = normalizeState(rawState, chapters, content);
-        const chapterState = normalized.chapters[chapterId] ?? normalizeChapterState(undefined, content);
-        state = {
-          ...normalized,
-          currentChapterId: chapterId,
-          chapters: { ...normalized.chapters, [chapterId]: chapterState },
-        };
-        // 旧存档缺 stats 等被规范化为新结构：立即回写服务器（无变化不产生多余 PUT）
-        normalizedChanged = !jsonEqual(rawState, state);
-      }
-
-      const validAccountIds = (content.accounts ?? []).map((account) => account.id);
-      const restored = canRestoreAccount(state, chapterId, validAccountIds);
-      const phase: Phase = restored ? "desktop" : "boot";
-
-      switchSeq += 1;
-      set({
-        chapters,
-        content,
-        state,
-        chapterId,
-        player,
-        phase,
-        bootReturnTo: "login",
-        errorMessage: null,
-        saveStatus: "idle",
-      });
-      syncBgmSettings(state.settings);
-
-      if (isNewState || normalizedChanged) {
-        // 首次进入：把初始 state 保存到后端；旧存档规范化改变了内容（如补 stats）时立即回写
-        void saveNowInternal();
-      }
-    } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : "加载失败，请稍后重试";
-      set({ phase: "error", errorMessage: message });
-    }
-  },
+      resetCrossChapterSessions();
+      enterAuthPhase(get().chapters, true);
+    },
 
   finishBoot: () => {
     const { state, chapterId, bootReturnTo, phase, content } = get();
@@ -473,6 +572,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (!canSwitchChapter(chapters, state, chapterId, currentId)) return false;
 
     const seq = ++switchSeq;
+    stateEpoch += 1;
     let content: ChapterContent;
     try {
       content = await api.getChapterContent(chapterId);
@@ -525,6 +625,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const { state, content, chapterId } = get();
     if (!state || !content) return;
     switchSeq += 1;
+    stateEpoch += 1;
     clearScheduledSaves();
     const freshChapter = createChapterState(content);
     const nextState: PlayerState = {
@@ -539,6 +640,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       bootReturnTo: "login",
       errorMessage: null,
       saveStatus: "idle",
+      activeTimeResetSeq: get().activeTimeResetSeq + 1,
     });
     syncBgmSettings(nextState.settings);
     void saveNowInternal();
@@ -547,6 +649,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   resetAllProgress: async () => {
     const { chapters, content } = get();
     if (!chapters.length || !content) return false;
+    stateEpoch += 1;
     const targetChapterId = chapters.some((chapter) => chapter.id === "chapter-01")
       ? "chapter-01"
       : (chapters[0] as ChapterSummary).id;
@@ -581,6 +684,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       bootReturnTo: "login",
       errorMessage: null,
       saveStatus: "idle",
+      activeTimeResetSeq: latest.activeTimeResetSeq + 1,
     });
     syncBgmSettings(fresh.settings);
     await saveNowInternal();
@@ -590,12 +694,19 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   validate: async (puzzleId, input) => {
     const { chapterId, content } = get();
     const id = content?.id ?? chapterId;
+    const startChapterId = chapterId;
+    const startEpoch = stateEpoch;
     try {
       const res = await api.validatePuzzle(id, puzzleId, input);
+      const latest = get();
+      // BUG-001：在途期间切章 / 重置 → 丢弃过期响应，不写任何 state/存档；
+      // 沿用 “request” 错误码，调用方按网络/请求错误处理（不判错、不显示错误答案、不写 flag）。
+      if (stateEpoch !== startEpoch || latest.chapterId !== startChapterId) {
+        return { ok: false, error: "request" };
+      }
       const ok = res.success === true;
       if (ok) {
         // 每次校验成功都记录该 puzzleId（去重），与 unlockAndEnter 共用同一列表
-        const latest = get();
         const chapter = latest.state?.chapters[latest.chapterId];
         if (latest.state && chapter && !chapter.solvedPuzzles.includes(puzzleId)) {
           const next = updateChapterState(latest.state, latest.chapterId, (current) => ({
@@ -607,7 +718,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         }
       } else if (input.trim().length > 0) {
         // 有效但错误的提交：wrongAttempts +1（空/纯空白提交不计数，见 8C.1）
-        const latest = get();
         if (latest.state) {
           set({ state: bumpWrongAttempts(latest.state, latest.chapterId) });
           // 即时保存，避免输错后立刻刷新丢失计数
@@ -618,6 +728,26 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     } catch {
       // 网络错误/服务器不可达不计数
       return { ok: false, error: "request" };
+    }
+  },
+
+  validateDateLookup: async (puzzleId, input) => {
+    const { chapterId, content } = get();
+    const id = content?.id ?? chapterId;
+    const startChapterId = chapterId;
+    const startEpoch = stateEpoch;
+    const isStale = (): boolean => {
+      const latest = get();
+      return stateEpoch !== startEpoch || latest.chapterId !== startChapterId;
+    };
+    try {
+      const res = await api.validatePuzzle(id, puzzleId, input);
+      // BUG-306-04：在途期间切章/重置 → 丢弃过期响应（不写 solvedPuzzles / wrongAttempts / flags）
+      if (isStale()) return { ok: false, stale: true };
+      return { ok: res.success === true };
+    } catch {
+      if (isStale()) return { ok: false, stale: true };
+      return { ok: false, requestError: true };
     }
   },
 
@@ -674,6 +804,43 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     else scheduleSave();
   },
 
+  setChapterFlags: (chapterId, partial, opts) => {
+    const { state } = get();
+    if (!state || !chapterId) return;
+    if (!state.chapters[chapterId]) return;
+    const next = updateChapterState(state, chapterId, (chapter) => ({
+      ...chapter,
+      flags: { ...chapter.flags, ...partial },
+    }));
+    set({ state: next });
+    if (opts?.immediate) void saveNowInternal();
+    else scheduleSave();
+  },
+
+  setChapterFlag: (chapterId, key, value, opts) => {
+    get().setChapterFlags(chapterId, { [key]: value }, opts);
+  },
+
+  addActiveTime: (ms, targetChapterId) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0) return;
+    const delta = Math.floor(ms);
+    if (delta <= 0) return;
+    const cid = targetChapterId && targetChapterId.length > 0 ? targetChapterId : chapterId;
+    if (!state.chapters[cid]) return;
+    const next = updateChapterState(state, cid, (current) => {
+      const stats = chapterStats(current);
+      const prevTime =
+        typeof stats.activeTimeMs === "number" && Number.isFinite(stats.activeTimeMs) && stats.activeTimeMs > 0
+          ? Math.floor(stats.activeTimeMs)
+          : 0;
+      return { ...current, stats: { ...stats, activeTimeMs: prevTime + delta } };
+    });
+    // 仅内存累计；每 ≥10 秒或切后台/隐藏/卸载时由计时控制器调用 saveNow 落库
+    set({ state: next });
+  },
+
   addReadEmail: (emailId, opts) => {
     const { state, chapterId } = get();
     if (!state) return;
@@ -723,10 +890,16 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
     void flushSave();
   },
-}));
+  };
+});
 
 /** 读取当前章节的 flags（无 state 时返回空对象）。 */
 export function currentFlags(): Record<string, unknown> {
   const { state, chapterId } = useGameStore.getState();
   return state?.chapters[chapterId]?.flags ?? {};
+}
+
+/** BUG-306-04：读取章节代次（仅内存），供组件在异步响应回来时校验是否已切章/重置。 */
+export function getStateEpoch(): number {
+  return stateEpoch;
 }

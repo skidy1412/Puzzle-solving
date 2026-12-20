@@ -11,6 +11,8 @@ interface DesktopIconProps {
   draggable?: boolean;
   /** 拖拽悬停高亮 */
   dragOver?: boolean;
+  /** M2 v0.3（10.3）：清理倒计时中已复制到软盘的文件（显示“已复制”角标并置灰） */
+  collected?: boolean;
   onSelect: (id: string) => void;
   onOpen: (id: string) => void;
   onContextMenu?: (event: MouseEvent, id: string) => void;
@@ -31,6 +33,7 @@ export function DesktopIcon({
   selected,
   draggable = false,
   dragOver = false,
+  collected = false,
   onSelect,
   onOpen,
   onContextMenu,
@@ -67,7 +70,7 @@ export function DesktopIcon({
   return (
     <button
       type="button"
-      className={`xp-desktop-icon ${selected ? "is-selected" : ""} ${dragOver ? "is-dragover" : ""}`}
+      className={`xp-desktop-icon ${selected ? "is-selected" : ""} ${dragOver ? "is-dragover" : ""} ${collected ? "is-collected" : ""}`}
       draggable={draggable}
       onClick={(event) => {
         event.stopPropagation();
@@ -92,13 +95,18 @@ export function DesktopIcon({
       onDragLeave={onDragLeave ? () => onDragLeave(id) : undefined}
       onDrop={onDrop ? handleDrop : undefined}
       onDragEnd={onDragEnd}
-      title={name}
-      aria-label={`${name}（双击打开）`}
+      title={collected ? `${name}（已复制到软盘）` : name}
+      aria-label={`${name}${collected ? "（已复制）" : ""}（双击打开）`}
     >
       <span className="xp-desktop-icon-glyph">
         <PixelIcon name={icon} size={42} />
       </span>
       <span className="xp-desktop-icon-label">{name}</span>
+      {collected && (
+        <span className="xp-desktop-icon-badge" aria-hidden="true">
+          已复制
+        </span>
+      )}
     </button>
   );
 }

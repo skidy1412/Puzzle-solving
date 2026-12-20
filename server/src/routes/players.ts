@@ -9,6 +9,7 @@ import type { ClueMailLogService } from "../services/clueMailService.js";
 import type { ContentStore } from "../services/contentService.js";
 import type { MailService } from "../services/mailService.js";
 import { tokensEqual, type PlayerService } from "../services/playerService.js";
+import type { SettlementService } from "../services/settlementService.js";
 import { validateStatePayload } from "../services/stateValidator.js";
 import type { PlayerRecord } from "../types.js";
 
@@ -43,6 +44,7 @@ export function createPlayersRouter(
   contentStore: ContentStore,
   clueMailLogService: ClueMailLogService,
   mailService: MailService,
+  settlementService?: SettlementService,
 ): Router {
   const router = Router();
 
@@ -146,6 +148,21 @@ export function createPlayersRouter(
         .catch(next);
     },
   );
+
+  // POST /api/players/:playerId/settlement — 提交/刷新通关总成绩（M3 契约 9.4.2）
+  if (settlementService) {
+    router.post("/:playerId/settlement", (req, res) => {
+      const player = authenticate(req, res, playerService);
+      if (!player) return;
+      const result = settlementService.submitSettlement(player.id);
+      if (!result.ok) {
+        // ACCOUNT_REQUIRED / NOT_ALL_CLEARED 均为 403
+        sendError(res, 403, result.code, result.message);
+        return;
+      }
+      res.json({ settlement: result.settlement, leaderboards: result.leaderboards });
+    });
+  }
 
   return router;
 }

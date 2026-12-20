@@ -93,14 +93,20 @@ export function viewerUsernameForRole(website: Website | null | undefined, role:
   return website.accounts?.find((account) => account.role === role)?.username ?? null;
 }
 
-/** M2（8.3.5）：项目可见性：private 仅 owner === 当前登录用户名时可见；其他可见。 */
+/**
+ * M2（8.3.5）：项目可见性。
+ * - 未登录访客（viewerUsername === null）：仅显式 visibility === "public" 的项目可见
+ *   （BUG-306-01：第一章旧项目未声明 visibility，不能当作公开项目泄露）；
+ * - 已登录：visibility !== "private" 或 owner === 当前登录用户名。
+ */
 export function canViewProject(
   project: Pick<WebsiteProject, "visibility" | "owner"> | null | undefined,
   viewerUsername: string | null,
 ): boolean {
   if (!project) return false;
+  if (viewerUsername === null) return project.visibility === "public";
   if (project.visibility !== "private") return true;
-  return viewerUsername !== null && project.owner === viewerUsername;
+  return project.owner === viewerUsername;
 }
 
 /** M2（8.3.5）：当前角色可见的 projects[]（保持原顺序）。 */

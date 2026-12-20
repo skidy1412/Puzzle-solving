@@ -9,6 +9,7 @@
  */
 import { CH2_SEEN_PREFIX } from "./chapter02";
 import { createProactiveTracker, noteActivity, type ProactiveTracker } from "./proactive";
+import { clearCh2SilenceAsked } from "./silence";
 
 export const AGENT_HEARD_STORAGE_KEY = "puzzle-computer:agent-heard";
 
@@ -83,6 +84,8 @@ export function resetAgentSession(): void {
   tracker = createProactiveTracker();
   generation += 1;
   savePersistedAgentKeys([]);
+  // 黑猫第二章“沉默”已问记录一并清空：重置后再问“周一是谁”重新沉默一次
+  clearCh2SilenceAsked();
 }
 
 /** 重置代数：每次 resetAgentSession() +1，供组件检测重置。 */

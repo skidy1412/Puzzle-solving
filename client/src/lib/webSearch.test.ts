@@ -15,15 +15,18 @@ import {
   hasSourceHtml,
   isAllCluesCollected,
   isClueCollected,
+  isUnlockPage,
   matchesLockedKeyword,
   nextNewsClues,
   normalizeSearchText,
   pageMatchesTerms,
   readNewsClues,
   searchWebPages,
+  shouldMarkUnlockPageViewed,
   shouldUseWebSearch,
   splitSearchTerms,
   totalRequiredClues,
+  ZHOUYI_LOG_VIEWED_FLAG,
 } from "./webSearch";
 
 /** 构造的测试数据（伪造页面与伪造口令注释，不含真实谜底）。 */
@@ -424,5 +427,27 @@ describe("真实 content/chapters/chapter-02/chapter.json 集成校验", () => {
       expect(text).not.toContain("<!--");
       expect(text).not.toContain("-->");
     }
+  });
+});
+
+describe("BUG-002：打开解锁页（周工日志）标记 viewedZhouyiLog", () => {
+  it("isUnlockPage 取自 gate.unlockPageId（不硬编码页面 id），其他页面/缺失配置为 false", () => {
+    expect(ZHOUYI_LOG_VIEWED_FLAG).toBe("viewedZhouyiLog");
+    expect(isUnlockPage(fakeSearch, "hidden-page")).toBe(true);
+    expect(isUnlockPage(fakeSearch, "a-1")).toBe(false);
+    expect(isUnlockPage({ pages: [] }, "hidden-page")).toBe(false);
+    expect(isUnlockPage({ gate: { unlockPageId: "" } }, "")).toBe(false);
+    expect(isUnlockPage(null, "hidden-page")).toBe(false);
+  });
+
+  it("shouldMarkUnlockPageViewed 仅在打开解锁页且尚未标记时为 true（幂等）", () => {
+    expect(shouldMarkUnlockPageViewed(fakeSearch, {}, "hidden-page")).toBe(true);
+    expect(shouldMarkUnlockPageViewed(fakeSearch, undefined, "hidden-page")).toBe(true);
+    // 其他页面不写标记
+    expect(shouldMarkUnlockPageViewed(fakeSearch, {}, "a-1")).toBe(false);
+    // 已写过则跳过
+    expect(shouldMarkUnlockPageViewed(fakeSearch, { viewedZhouyiLog: true }, "hidden-page")).toBe(false);
+    // 非 true 视为未写
+    expect(shouldMarkUnlockPageViewed(fakeSearch, { viewedZhouyiLog: false }, "hidden-page")).toBe(true);
   });
 });

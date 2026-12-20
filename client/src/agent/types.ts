@@ -20,12 +20,16 @@ export type AgentStage =
   // 第二章 + 2026 插曲（进度见 ./chapter02.ts）
   | "ch2-recycle"
   | "ch2-zip"
+  | "ch2-log-gap"
   | "ch2-duty"
   | "ch2-2026-search"
   | "ch2-2026-source"
   | "ch2-2026-return"
   | "ch2-shadow"
+  | "ch2-access-card"
   | "ch2-merge"
+  | "ch2-cleanup"
+  | "ch2-end"
   | "ch2-complete";
 
 /** 对话面板的三个快捷按钮。 */

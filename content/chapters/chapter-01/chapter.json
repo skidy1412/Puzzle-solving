@@ -773,6 +773,12 @@
               "time": "2003-10-16 11:20"
             },
             {
+              "hash": "f5c2e18",
+              "author": "chenhao (0203)",
+              "message": "fix: export permission check",
+              "time": "2003-10-17 15:40"
+            },
+            {
               "hash": "7d1b8e4",
               "author": "林工",
               "message": "docs: update changelog for 2003-10",

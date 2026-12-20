@@ -9,6 +9,7 @@ import { useUiStore, type OpenWindowOptions } from "../state/uiStore";
 interface StartMenuProps {
   onClose: () => void;
   onRequestReset: () => void;
+  onRequestSwitchAccount: () => void;
 }
 
 interface ProgramEntry {
@@ -45,8 +46,8 @@ const PROGRAM_ENTRIES: ProgramEntry[] = [
   },
 ];
 
-/** 开始菜单：程序列表、程序员工具子菜单（占位）、章节切换子菜单、重新启动、注销/切换用户、重置进度。 */
-export function StartMenu({ onClose, onRequestReset }: StartMenuProps): ReactElement {
+/** 开始菜单：程序列表、程序员工具子菜单（占位）、章节切换子菜单、结算与排行榜、重新启动、注销/切换用户、切换账号、重置进度。 */
+export function StartMenu({ onClose, onRequestReset, onRequestSwitchAccount }: StartMenuProps): ReactElement {
   const content = useGameStore((s) => s.content);
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
   const chapters = useGameStore((s) => s.chapters);
@@ -54,6 +55,7 @@ export function StartMenu({ onClose, onRequestReset }: StartMenuProps): ReactEle
   const playerState = useGameStore((s) => s.state);
   const restartBoot = useGameStore((s) => s.restartBoot);
   const openAppWindow = useUiStore((s) => s.openAppWindow);
+  const openSettlementBoard = useUiStore((s) => s.openSettlementBoard);
   const [programmerOpen, setProgrammerOpen] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const orderedChapters = sortChapters(chapters);
@@ -192,6 +194,21 @@ export function StartMenu({ onClose, onRequestReset }: StartMenuProps): ReactEle
           className="xp-startmenu-item"
           onClick={() => {
             onClose();
+            openSettlementBoard();
+          }}
+        >
+          <PixelIcon name="gift" size={18} />
+          <span>结算与排行榜</span>
+        </button>
+
+        <div className="xp-startmenu-sep" role="separator" />
+
+        <button
+          type="button"
+          role="menuitem"
+          className="xp-startmenu-item"
+          onClick={() => {
+            onClose();
             restartBoot();
           }}
         >
@@ -212,6 +229,18 @@ export function StartMenu({ onClose, onRequestReset }: StartMenuProps): ReactEle
         >
           <PixelIcon name="lock" size={18} />
           <span>注销 / 切换用户</span>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className="xp-startmenu-item"
+          onClick={() => {
+            onClose();
+            onRequestSwitchAccount();
+          }}
+        >
+          <PixelIcon name="lock" size={18} />
+          <span>切换账号 / 退出登录</span>
         </button>
         <button
           type="button"

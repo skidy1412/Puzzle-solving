@@ -15,35 +15,50 @@ export const CH2_DEFAULT_NEWS_TOTAL = 4;
 export type Ch2Stage =
   | "ch2-recycle"
   | "ch2-zip"
+  | "ch2-log-gap"
   | "ch2-duty"
   | "ch2-2026-search"
   | "ch2-2026-source"
   | "ch2-2026-return"
   | "ch2-shadow"
+  | "ch2-access-card"
   | "ch2-merge"
+  | "ch2-cleanup"
+  | "ch2-end"
   | "ch2-complete";
 
 export const CH2_STAGE_ORDER: Ch2Stage[] = [
   "ch2-recycle",
   "ch2-zip",
+  "ch2-log-gap",
   "ch2-duty",
   "ch2-2026-search",
   "ch2-2026-source",
   "ch2-2026-return",
   "ch2-shadow",
+  "ch2-access-card",
   "ch2-merge",
+  "ch2-cleanup",
+  "ch2-end",
   "ch2-complete",
 ];
 
+/**
+ * 第二章提示顺序（v0.3：hint-log-gap 在 zip 之后、duty 之前；hint-access-card 在 shadow 之后、
+ * merge 之前；hint-cleanup 在 merge 之后。具体文案仍来自 content.hints，缺失时自动跳过）。
+ */
 export const CH2_HINT_ORDER = [
   "hint-recycle",
   "hint-zip",
+  "hint-log-gap",
   "hint-duty",
   "hint-2026-search",
   "hint-2026-source",
   "hint-passphrase",
   "hint-shadow",
+  "hint-access-card",
   "hint-merge",
+  "hint-cleanup",
 ] as const;
 
 export type Ch2HintId = (typeof CH2_HINT_ORDER)[number];
@@ -62,6 +77,8 @@ export const CH2_SOURCE_HINT_LINE = "这页看着平平无奇……有些人写�
 export const CH2_RETURNED_LINE = "你回来了。那就接着把剩下的看完吧。";
 export const CH2_MERGED_LINE = "……你走到这里了。剩下的，听它说吧。";
 export const CH2_AFTER_TWIST_LINE = "她把最后一步留给下一个人了。我们去找他吧。";
+/** 白猫念完反转台词后，黑猫只说一句（不重复、不点破）。 */
+export const CH2_UNDERSTOOD_LINE = "……原来是这样。";
 
 /** 一次性主动台词的 seen key（全部以 ch2: 开头，会被会话层持久化到 sessionStorage）。 */
 export const CH2_ENTER_KEY = "ch2:enter";
@@ -71,6 +88,7 @@ export const CH2_SOURCE_HINT_KEY = "ch2:source-hint";
 export const CH2_RETURNED_KEY = "ch2:returned";
 export const CH2_MERGED_KEY = "ch2:merged";
 export const CH2_AFTER_TWIST_KEY = "ch2:after-twist";
+export const CH2_UNDERSTOOD_KEY = "ch2:understood";
 
 export function ch2WelcomeLineKey(index: number): string {
   return `${CH2_WELCOME_KEY_PREFIX}${index}`;
@@ -109,8 +127,46 @@ export function isDutySolved(p: AgentProgress): boolean {
   return flagIs(p, "dutySolved") || puzzleDone(p, "pz2-duty-table");
 }
 
+/** M2 v0.3（§10.5）：工作文件夹「按日期打开」谜题 pz2-log-gap。 */
+export function isLogGapSolved(p: AgentProgress): boolean {
+  return flagIs(p, "logGapSolved") || puzzleDone(p, "pz2-log-gap");
+}
+
+/** M2 v0.3（§10.5）：门禁卡归属谜题 pz2-access-card。 */
+export function isCardIdentified(p: AgentProgress): boolean {
+  return flagIs(p, "cardIdentified") || puzzleDone(p, "pz2-access-card");
+}
+
+/** M2 v0.3（§10.5 / §14.6）：A: 软盘内 0 字节文件右键“取消删除”恢复 handover.part2。 */
+export function isFloppyRecovered(p: AgentProgress): boolean {
+  return flagIs(p, "floppyRecovered");
+}
+
+/** M2 v0.3（§10.5 / §14.7）：清理倒计时内存活名单与工牌卡。 */
+export function isFilesRescued(p: AgentProgress): boolean {
+  return flagIs(p, "filesRescued");
+}
+
+/** M2 v0.3（§10.5）：清理倒计时超时过一次（不阻塞重试，仅状态/日志用）。 */
+export function isCleanupFailed(p: AgentProgress): boolean {
+  return flagIs(p, "cleanupFailed");
+}
+
+/** 线索邮件已发送（章节通关判定；§10.3 仍以该 flag 为准）。 */
+export function isClueEmailSent(p: AgentProgress): boolean {
+  return flagIs(p, "clueEmailSent");
+}
+
 export function isGlitchedTo2026(p: AgentProgress): boolean {
   return flagIs(p, "glitchedTo2026");
+}
+
+/**
+ * 玩家是否打开过 2026 浏览器里的周工日志页（前端打开 unlockPageId 页面时写入的一次性标志）。
+ * 用于“源代码启发”主动台词的触发门控：集齐旧闻但还没看那页时不抢白。
+ */
+export function isZhouyiLogViewed(p: AgentProgress): boolean {
+  return flagIs(p, "viewedZhouyiLog");
 }
 
 export function isNewsClueCollected(p: AgentProgress, pageId: string): boolean {
@@ -196,16 +252,23 @@ export function hasWhiteCatOpenSignal(p: AgentProgress): boolean {
 const CH2_ACTIVITY_FLAGS = [
   "memoRestored",
   "zipOpened",
+  "logGapSolved",
   "dutySolved",
   "glitchedTo2026",
   "on2026",
+  "viewedZhouyiLog",
   "passphraseAccepted",
   "returnProgramGiven",
   "returnedToZhou",
   "downloaded:handover.part1",
+  "shadowLoggedIn",
+  "cardIdentified",
+  "floppyRecovered",
   "handoverMerged",
   "twistSeen",
-  "shadowLoggedIn",
+  "filesRescued",
+  "cleanupFailed",
+  "clueEmailSent",
 ];
 
 /**
@@ -224,13 +287,23 @@ export function hasCh2ProgressActivity(p: AgentProgress): boolean {
   );
 }
 
-/** 第二章阶段推导（2026 段以当前场景优先；其余按主线顺序）。 */
+/**
+ * 第二章阶段推导（2026 段以当前场景优先；其余按主线顺序）。
+ * v0.3 增量：zip 后补 ch2-log-gap，shadow 后补 ch2-access-card，merge 后补 ch2-cleanup / ch2-end。
+ * 旧存档容错：已越过 2026 段（glitchedTo2026 / on2026 / returnedToZhou）时不会因缺少 logGapSolved 回退；
+ * 已发线索邮件（clueEmailSent）一律视为完成态；缺 filesRescued 的旧流程停在 ch2-cleanup 引导抢救。
+ */
 export function deriveCh2Stage(p: AgentProgress, newsTotal: number = CH2_DEFAULT_NEWS_TOTAL): Ch2Stage {
   if (!isMemoRestored(p)) return "ch2-recycle";
   if (!isZipOpened(p)) return "ch2-zip";
-  if (!isDutySolved(p)) return "ch2-duty";
+  // 故障转场已开始 / 已到 2026 / 已返回：说明已越过排班表（不再要求早期阶段的 logGap）
+  const pastDuty = isGlitchedTo2026(p) || isOn2026(p) || isReturnedToZhou(p);
+  if (!isDutySolved(p)) {
+    if (!pastDuty && !isLogGapSolved(p)) return "ch2-log-gap";
+    return "ch2-duty";
+  }
   // 排班表刚解开、故障转场尚未结束：停留在 ch2-duty（指引提示等待故障）
-  if (!isGlitchedTo2026(p) && !isOn2026(p) && !isReturnedToZhou(p)) return "ch2-duty";
+  if (!pastDuty) return "ch2-duty";
   if (isOn2026(p)) {
     if (isPassphraseAccepted(p) || isReturnProgramGiven(p)) return "ch2-2026-return";
     if (allNewsCollected(p, newsTotal)) return "ch2-2026-source";
@@ -238,8 +311,15 @@ export function deriveCh2Stage(p: AgentProgress, newsTotal: number = CH2_DEFAULT
   }
   if (!isReturnedToZhou(p)) return "ch2-2026-return";
   if (!isShadowAccountDone(p)) return "ch2-shadow";
-  if (!isHandoverMerged(p)) return "ch2-merge";
-  return "ch2-complete";
+  const merged = isHandoverMerged(p);
+  const twisted = isTwistSeen(p);
+  // 门禁卡归属：放在影子账号之后、合并之前；若玩家跳过它直接合并/看反转，则不再阻塞后续阶段
+  if (!isCardIdentified(p) && !merged && !twisted) return "ch2-access-card";
+  if (!merged && !twisted) return "ch2-merge";
+  // 旧存档已通关（clueEmailSent=true，可能缺 filesRescued）：直接完成态，不催促清理
+  if (isClueEmailSent(p)) return "ch2-complete";
+  if (!isFilesRescued(p)) return "ch2-cleanup";
+  return "ch2-end";
 }
 
 /** 第二章当前阶段目标指引（不消耗 hintsUsed、不泄露答案）。 */
@@ -249,6 +329,8 @@ export function buildCh2StageGuidance(p: AgentProgress, newsTotal: number = CH2_
       return "先翻翻「我的文档/工作」和「公司资料」，再去回收站看看那个名字乱码的文件——把它还原回桌面，弄清楚它本来的名字。";
     case "ch2-zip":
       return "备份里的压缩包还锁着。密码和足球有关，第一章的代码里也许留过线索；解开后看看新出现的东西。";
+    case "ch2-log-gap":
+      return "工作文件夹里的日志是一天一天记下来的。窗口底部有个「按日期打开」——顺着日期翻翻，看看能找回哪一天的记录。";
     case "ch2-duty":
       if (isDutySolved(p)) {
         return "批注已经揭开了。这台机器好像有点不对劲……先别动，看看接下来会发生什么。";
@@ -262,10 +344,31 @@ export function buildCh2StageGuidance(p: AgentProgress, newsTotal: number = CH2_
       return "回程程序已经在桌面上了。双击「回程.exe」（或跳转电脑），就能回到周工的笔记本。";
     case "ch2-shadow":
       return "回到周工的笔记本了。看看桌面上的 keys.txt 和代码网站——那个影子账号的密码，她留过线索。";
-    case "ch2-merge":
-      return "两份 handover 都在手里了吧？在桌面上把其中一个拖到另一个上面，把它们合起来。";
+    case "ch2-access-card":
+      return "门禁记录里的卡号不是她的。2026 的新闻和代码站的提交记录里都有线索——弄清楚这张卡是谁的，再回门禁记录里填上名字。";
+    case "ch2-merge": {
+      const part1 = isHandoverPart1Downloaded(p);
+      const floppy = isFloppyRecovered(p);
+      if (!floppy) {
+        if (!part1) {
+          return "名单还差两半：一份在 CodeHub 的私有仓库里，另一份在 A: 软盘里——那个 0 字节的文件，右键看看。两份到手后，把其中一个拖到另一个上面。";
+        }
+        return "还差一半名单：A: 软盘里有个 0 字节的文件，右键看看能不能恢复它，再和手里的那份合起来。";
+      }
+      if (!part1) {
+        return "还差一半名单：去 CodeHub 的私有仓库把另一半下载下来，再把两份拖到一起合并。";
+      }
+      return "两份 handover 都在手里了。在桌面上把其中一个拖到另一个上面，把它们合起来。";
+    }
+    case "ch2-cleanup":
+      if (!isTwistSeen(p)) {
+        return "名单已经拼好了。剩下的，听那只白猫说吧。";
+      }
+      return "它正在删东西——把名单和那张工牌卡拖进桌面上的 A: 软盘，快！";
+    case "ch2-end":
+      return "东西保住了。去邮件客户端留下邮箱，把消息带出去。";
     case "ch2-complete":
-      return "名单已经拼好了。剩下的，听那只白猫说吧。";
+      return "东西保住了，消息也带出去了。这台电脑的故事，到这里就先告一段落吧。";
     default:
       return "我还在想……你先随便翻翻这台电脑吧。";
   }
@@ -300,18 +403,30 @@ export function isCh2HintPending(
   const zip = isZipOpened(p);
   const duty = isDutySolved(p);
   const returned = isReturnedToZhou(p);
+  const merged = isHandoverMerged(p);
+  const twisted = isTwistSeen(p);
+  const glitched = isGlitchedTo2026(p);
 
   switch (hintId) {
     case "hint-recycle":
       return !memo;
     case "hint-zip":
       return memo && !zip;
+    case "hint-log-gap":
+      // 仅前期（zip 已解、尚未解出排班表、未进入故障转场/2026/返回）相关；旧存档跳过它不会在后期串提示
+      return memo && zip && !isLogGapSolved(p) && !duty && !glitched && !returned;
     case "hint-duty":
       return memo && zip && !duty;
     case "hint-shadow":
       return returned && !isShadowAccountDone(p);
+    case "hint-access-card":
+      // 回到周工后、尚未确认卡号归属、也未合并/看反转时相关
+      return returned && zip && !isCardIdentified(p) && !merged && !twisted;
     case "hint-merge":
-      return returned && isShadowAccountDone(p) && !isHandoverMerged(p);
+      return returned && isShadowAccountDone(p) && !merged;
+    case "hint-cleanup":
+      // 合并后 / 反转后清理倒计时阶段；存活或旧存档已通关后不再相关
+      return returned && (merged || twisted) && !isFilesRescued(p) && !isClueEmailSent(p);
     default:
       return false;
   }
@@ -324,17 +439,24 @@ export function ch2ProgressSignature(p: AgentProgress): string {
     chapterId: CHAPTER_02_ID,
     memo: isMemoRestored(p),
     zip: isZipOpened(p),
+    logGap: isLogGapSolved(p),
     duty: isDutySolved(p),
     glitched: isGlitchedTo2026(p),
     on2026: isOn2026(p),
+    zhouyiLogViewed: isZhouyiLogViewed(p),
     news: countNewsClues(p),
     accepted: isPassphraseAccepted(p),
     program: isReturnProgramGiven(p),
     returned: isReturnedToZhou(p),
     part1: isHandoverPart1Downloaded(p),
     shadow: isShadowAccountDone(p),
+    card: isCardIdentified(p),
+    floppy: isFloppyRecovered(p),
     merged: isHandoverMerged(p),
     twist: isTwistSeen(p),
+    rescued: isFilesRescued(p),
+    cleanupFailed: isCleanupFailed(p),
+    clueSent: isClueEmailSent(p),
     solved: p.solvedPuzzles,
     hints: hintEntries,
     wrong: p.wrongAttempts,

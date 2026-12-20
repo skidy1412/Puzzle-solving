@@ -1,6 +1,7 @@
 import { useBrowserSession } from "./browserSession";
 import { useGameStore } from "./gameStore";
 import { useMailSession } from "./mailSession";
+import { useSettlementStore } from "./settlementStore";
 import { useTerminalSession } from "./terminalSession";
 import { useUiStore } from "./uiStore";
 
@@ -34,4 +35,15 @@ export function resetCurrentChapter(): void {
  */
 export function resetAllProgress(): void {
   void useGameStore.getState().resetAllProgress();
+}
+
+/**
+ * M3：切换账号 / 退出登录。
+ * 先尽力保存当前进度（由 gameStore.switchAccount 处理），再清除本地凭证、清空会话/窗口/结算面板并回到 auth 界面；
+ * 不清除服务端数据，重新登录同一账号可恢复云端存档。
+ */
+export function switchToAuth(): Promise<void> {
+  useSettlementStore.getState().reset();
+  useUiStore.getState().closeAllWindows();
+  return useGameStore.getState().switchAccount();
 }

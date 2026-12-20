@@ -41,7 +41,7 @@ const FAKE_SUCCESS_TEXT = ["成功第一行。", "", "这是回程程序。收�
 const REAL_ANSWER_FRAGMENTS = [
   ["我在", "楼下"].join(""),
   ["记", "忆"].join(""),
-  ["1902"].join(""),
+  ["19", "02"].join(""),
   ["赵", "明"].join(""),
   ["matchday", "99"].join(""),
   "claude",
@@ -251,6 +251,69 @@ describe("2026 段口令校验（mock deps）", () => {
     expect(thrown.setFlag).not.toHaveBeenCalled();
   });
 
+  it("成功返回但等待期间已切章（chapterId 变为 chapter-01）：不写任何 flag、不计错、不回成功台词", async () => {
+    let current = ch2Progress(ON_2026);
+    const { deps, setFlag, recordWrongAttempt, validate } = makeMockDeps({
+      getProgress: () => current,
+    });
+    validate.mockImplementation(async () => {
+      current = { ...ch2Progress(ON_2026), chapterId: "chapter-01" };
+      return { ok: true };
+    });
+
+    const result = await resolvePassphraseFreeInput(FAKE_PASSPHRASE, ch2Progress(ON_2026), FAKE_CONTENT, deps);
+
+    expect(result.kind).not.toBe("success");
+    expect(result.messages.join("\n")).not.toContain("成功第一行");
+    expect(setFlag).not.toHaveBeenCalled();
+    expect(recordWrongAttempt).not.toHaveBeenCalled();
+  });
+
+  it("成功返回但等待期间已离开 2026（on2026/activeScene 变化）：不写任何 flag、不计错", async () => {
+    let current = ch2Progress(ON_2026);
+    const { deps, setFlag, recordWrongAttempt, validate } = makeMockDeps({
+      getProgress: () => current,
+    });
+    validate.mockImplementation(async () => {
+      current = ch2Progress({ ...ON_2026, on2026: false, activeScene: "zhou" });
+      return { ok: true };
+    });
+
+    const result = await resolvePassphraseFreeInput(FAKE_PASSPHRASE, ch2Progress(ON_2026), FAKE_CONTENT, deps);
+
+    expect(result.kind).not.toBe("success");
+    expect(setFlag).not.toHaveBeenCalled();
+    expect(recordWrongAttempt).not.toHaveBeenCalled();
+  });
+
+  it("成功返回但等待期间口令已接受：不重复写 flag、不计错", async () => {
+    let current = ch2Progress(ON_2026);
+    const { deps, setFlag, recordWrongAttempt, validate } = makeMockDeps({
+      getProgress: () => current,
+    });
+    validate.mockImplementation(async () => {
+      current = ch2Progress({ ...ON_2026, passphraseAccepted: true });
+      return { ok: true };
+    });
+
+    const result = await resolvePassphraseFreeInput(FAKE_PASSPHRASE, ch2Progress(ON_2026), FAKE_CONTENT, deps);
+
+    expect(result.kind).not.toBe("success");
+    expect(setFlag).not.toHaveBeenCalled();
+    expect(recordWrongAttempt).not.toHaveBeenCalled();
+  });
+
+  it("过期请求错误（error === 'request'）即使计数变化也不补调 recordWrongAttempt", async () => {
+    const { deps, setFlag, recordWrongAttempt, validate } = makeMockDeps();
+    validate.mockResolvedValue({ ok: false, error: "request" });
+
+    const result = await resolvePassphraseFreeInput(FAKE_PASSPHRASE, ch2Progress(ON_2026), FAKE_CONTENT, deps);
+
+    expect(result.kind).toBe("network");
+    expect(recordWrongAttempt).not.toHaveBeenCalled();
+    expect(setFlag).not.toHaveBeenCalled();
+  });
+
   it("空输入 / 纯空白：不处理、不校验、不计数", async () => {
     for (const input of ["", "   ", "\t\n "]) {
       const { deps, validate, probe, setFlag, recordWrongAttempt } = makeMockDeps();
@@ -434,6 +497,7 @@ describe("与真实 gameStore 集成（validate / setFlag / recordWrongAttempt�
       const res = await validatePuzzle("chapter-02", puzzleId, input);
       return res.success === true;
     },
+    getProgress: () => storeProgress(),
   };
 
   beforeEach(() => {
@@ -495,6 +559,47 @@ describe("与真实 gameStore 集成（validate / setFlag / recordWrongAttempt�
     expect(storeChapter().stats.wrongAttempts).toBe(0);
     expect(storeChapter().flags.passphraseAccepted).not.toBe(true);
     expect(storeChapter().solvedPuzzles).toEqual([]);
+  });
+
+  it("请求在途期间切章（store chapterId 变为 chapter-01）：agent 侧不写第二章口令 flag、不回成功台词", async () => {
+    mockedValidateApi.mockImplementation(async () => {
+      useGameStore.setState({ chapterId: "chapter-01" });
+      return { success: true };
+    });
+
+    const result = await resolvePassphraseFreeInput(FAKE_PASSPHRASE, storeProgress(), useGameStore.getState().content, storeDeps);
+
+    // store.validate 自身也会丢弃该写入并返回 error: "request"；agent 侧二次确认同样不写 flag
+    expect(result.kind).not.toBe("success");
+    expect(result.messages.join("\n")).not.toContain("成功第一行");
+    const chapters = useGameStore.getState().state!.chapters;
+    expect(chapters["chapter-02"]?.flags.passphraseAccepted).not.toBe(true);
+    expect(chapters["chapter-02"]?.flags.returnProgramGiven).not.toBe(true);
+    expect(chapters["chapter-02"]?.solvedPuzzles ?? []).not.toContain("pz2-passphrase");
+  });
+
+  it("请求在途期间离开 2026（store 中 on2026 变 false）：agent 侧不写口令 flag", async () => {
+    mockedValidateApi.mockImplementation(async () => {
+      const s = useGameStore.getState();
+      const ch = s.state!.chapters["chapter-02"]!;
+      useGameStore.setState({
+        state: {
+          ...s.state!,
+          chapters: {
+            ...s.state!.chapters,
+            "chapter-02": { ...ch, flags: { ...ch.flags, on2026: false, activeScene: "zhou" } },
+          },
+        },
+      });
+      return { success: true };
+    });
+
+    const result = await resolvePassphraseFreeInput(FAKE_PASSPHRASE, storeProgress(), useGameStore.getState().content, storeDeps);
+
+    expect(result.kind).not.toBe("success");
+    expect(storeChapter().flags.passphraseAccepted).not.toBe(true);
+    expect(storeChapter().flags.returnProgramGiven).not.toBe(true);
+    expect(storeChapter().stats.wrongAttempts).toBe(0);
   });
 
   it("非 2026 命中：探测不写 flag、不记 solvedPuzzles、不计数", async () => {

@@ -34,6 +34,7 @@ import {
 } from "./passphrase";
 import { evaluateProactive, type ProactiveMessage } from "./proactive";
 import { toAgentProgress } from "./progress";
+import { resolveSilenceFreeInput } from "./silence";
 import {
   getAgentSessionGeneration,
   getAgentSessionTracker,
@@ -128,6 +129,7 @@ const passphraseStoreDeps: PassphraseStoreDeps = {
   recordWrongAttempt: () => useGameStore.getState().recordWrongAttempt(),
   getWrongAttempts: readStoreWrongAttempts,
   probe: probePassphraseFromStore,
+  getProgress: readCurrentProgress,
 };
 
 /** 点击事件里的坐标/布局小工具：开始拖动时记录起点。 */
@@ -324,6 +326,13 @@ export function BlackCatAgent(): ReactElement | null {
       appendItems([{ role: "user", content: trimmed }]);
 
       const progress = readCurrentProgress();
+
+      // 第二章自由输入：黑猫“沉默”（§10.4）必须排在口令校验之前。
+      // 首次问“周一是谁” → 直接返回：不追加助手消息、不弹气泡、不进入 busy/loading、不调 LLM/规则、
+      // 不计 wrongAttempts、不写任何 chapter flags（仅记录 sessionStorage 已问标记）；玩家消息保留在记录中。
+      if (resolveSilenceFreeInput(trimmed, progress).silent) {
+        return;
+      }
 
       // 第二章自由输入：先走 2026 口令交互（成功/失败/网络错误/非 2026 命中均由口令流程接管）
       if (isChapter02Progress(progress)) {

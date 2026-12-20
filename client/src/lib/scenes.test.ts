@@ -134,6 +134,54 @@ describe("场景时钟（M2 8.3.1/8.3.5）", () => {
   it("无场景时返回现实时间", () => {
     expect(getSceneClock(null, content, {}, now)).toEqual({ text: "09:05", isReal: true });
   });
+
+  it("M2 v0.3（10.3）：章末/清理 flag（如 filesRescued）优先于合并 flag 决定时钟跳转", () => {
+    const withCleanupAndEnd: ChapterContent = {
+      ...content,
+      chapterEnd: { flag: "rescuedFlag", repoId: "repo-unit" },
+      cleanup: {
+        triggerFlag: "seen",
+        flag: "rescuedFlag",
+        requiredFileIds: ["a", "b"],
+        targetIconId: "floppy-a",
+        durationSec: 30,
+      },
+    };
+    expect(getSceneEndFlag(withCleanupAndEnd)).toBe("rescuedFlag");
+    // 仅完成合并/看过反转：时钟仍为固定剧情时间
+    expect(getSceneClock(scenes[0]!, withCleanupAndEnd, { merged: true, seen: true }, now)).toEqual({
+      text: "2003-01-01 03:00",
+      isReal: false,
+    });
+    // 清理成功（filesRescued 类 flag 为 true）：时钟切到现实时间
+    expect(getSceneClock(scenes[0]!, withCleanupAndEnd, { merged: true, rescuedFlag: true }, now)).toEqual({
+      text: "09:05",
+      isReal: true,
+    });
+    // 仅配置 cleanup（无 chapterEnd）时同样以 cleanup.flag 为准
+    const cleanupOnly: ChapterContent = { ...content, chapterEnd: undefined, cleanup: withCleanupAndEnd.cleanup };
+    expect(getSceneEndFlag(cleanupOnly)).toBe("rescuedFlag");
+    // cleanup.flag 与 chapterEnd.flag 不同时，时钟以清理存活 flag 为准（10.3）
+    const different: ChapterContent = {
+      ...content,
+      chapterEnd: { flag: "endOnly" },
+      cleanup: { ...withCleanupAndEnd.cleanup!, flag: "cleanupOnlyFlag" },
+    };
+    expect(getSceneEndFlag(different)).toBe("cleanupOnlyFlag");
+    expect(getSceneClock(scenes[0]!, different, { merged: true, endOnly: true }, now)).toEqual({
+      text: "2003-01-01 03:00",
+      isReal: false,
+    });
+    expect(getSceneClock(scenes[0]!, different, { cleanupOnlyFlag: true }, now)).toEqual({
+      text: "09:05",
+      isReal: true,
+    });
+  });
+
+  it("M2 v0.3（10.2）：floppy-a 是内置特殊图标", () => {
+    expect(isSpecialIconId("floppy-a")).toBe(true);
+    expect(specialIconLabel("floppy-a", content)).toBe("A: 软盘");
+  });
 });
 
 describe("场景桌面图标与文件过滤（M2 8.3.1）", () => {

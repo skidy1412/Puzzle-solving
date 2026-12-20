@@ -24,7 +24,7 @@ import {
 } from "./progress";
 import type { AgentProgress } from "./types";
 
-/** 第一章 9 条提示 + 第二章 8 条提示（hint id 契约见设计文档 8B.1 / ARCHITECTURE 8.3.10/8.3.11）。 */
+/** 第一章 9 条提示 + 第二章 11 条提示（v0.3 追加 hint-log-gap / hint-access-card / hint-cleanup；id 契约见 ARCHITECTURE 8.3.10/8.3.11 与 §10）。 */
 export const HINT_ORDER = [
   "hint-owner-password",
   "hint-mysql-login",

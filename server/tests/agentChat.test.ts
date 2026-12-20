@@ -127,6 +127,8 @@ async function createTestContext(options: {
     clueMailLogService,
     mailService,
     agentService,
+    // 本文件聚焦对话代理逻辑，同一 IP 会连发多次 agent/chat：禁用应用级限流
+    rateLimit: { disabled: true },
   });
   const server = createServer(app);
   await new Promise<void>((resolve) => {

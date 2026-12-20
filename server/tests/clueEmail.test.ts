@@ -101,6 +101,8 @@ async function createTestContext(options: {
     playerService,
     clueMailLogService,
     mailService,
+    // 本文件聚焦邮件业务逻辑，同一 IP 会连发多次 clue-email：禁用应用级限流
+    rateLimit: { disabled: true },
   });
   const server = createServer(app);
   await new Promise<void>((resolve) => {

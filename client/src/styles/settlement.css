@@ -1,0 +1,558 @@
+/* ============================================================
+   M3：账号注册/登录、章节结算、通关总结算、排行榜（复古风格）
+   ============================================================ */
+
+/* ---------- AuthScreen ---------- */
+
+.xp-auth-window {
+  width: 520px;
+}
+
+.xp-auth-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  border-bottom: 2px groove var(--xp-light);
+}
+
+.xp-auth-tab {
+  position: relative;
+  padding: 5px 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--xp-face);
+  color: #000;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-auth-tab:hover:not(:disabled) {
+  background: #cecece;
+}
+
+.xp-auth-tab.is-active {
+  background: var(--xp-face-light);
+  font-weight: bold;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-light);
+  outline: 2px dotted #000;
+  outline-offset: -5px;
+}
+
+.xp-auth-tab:disabled {
+  color: var(--xp-disabled-text);
+  text-shadow: 1px 1px 0 #fff;
+}
+
+.xp-auth-panel {
+  padding: 10px 12px 4px;
+  background: #ececec;
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+.xp-auth-intro {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #333;
+}
+
+.xp-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.xp-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.xp-auth-label {
+  font-size: 12px;
+  font-weight: bold;
+  color: #222;
+}
+
+.xp-auth-hint {
+  font-size: 11px;
+  color: #555;
+}
+
+.xp-auth-error {
+  min-height: 18px;
+  color: var(--xp-danger);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.xp-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.xp-auth-submit {
+  min-width: 120px;
+}
+
+.xp-auth-busy {
+  font-size: 12px;
+  color: #444;
+}
+
+/* ---------- 通用结算面板 ---------- */
+
+.xp-settlement {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #111;
+}
+
+.xp-settlement-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px 12px;
+  background: #0a1f44;
+  color: #dbe8ff;
+  text-align: center;
+  box-shadow:
+    inset 1px 1px 0 #000000,
+    inset -1px -1px 0 #35527f;
+}
+
+.xp-settlement-kicker {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #9fb6da;
+}
+
+.xp-settlement-chapter-title {
+  margin: 0;
+  font-size: 18px;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.xp-settlement-username {
+  font-size: 12px;
+  color: #dbe8ff;
+}
+
+.xp-settlement-username strong {
+  color: #ffe58a;
+}
+
+.xp-settlement-title-badge {
+  align-self: center;
+  padding: 4px 18px;
+  background: #ffe58a;
+  color: #3a2c00;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  box-shadow:
+    inset -1px -1px 0 #8a6d00,
+    inset 1px 1px 0 #fff6c8,
+    2px 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.xp-settlement-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.xp-settlement-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: #ececec;
+  text-align: center;
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+.xp-settlement-stat-title {
+  grid-column: 1 / -1;
+  background: #fff7d6;
+}
+
+.xp-settlement-stat-label {
+  font-size: 11px;
+  color: #555;
+}
+
+.xp-settlement-stat-value {
+  font-size: 16px;
+  color: #000080;
+  font-family: var(--xp-mono);
+  word-break: break-word;
+}
+
+.xp-settlement-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xp-settlement-section-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.xp-settlement-badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xp-settlement-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  background: var(--xp-face);
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-settlement-badge-name {
+  font-weight: bold;
+  font-size: 13px;
+  color: #000080;
+}
+
+.xp-settlement-badge-name::before {
+  content: "★ ";
+  color: #b8860b;
+}
+
+.xp-settlement-badge-desc {
+  font-size: 11px;
+  color: #333;
+  line-height: 1.45;
+}
+
+.xp-settlement-table-wrap {
+  overflow-x: auto;
+  background: var(--xp-field);
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+.xp-settlement-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.xp-settlement-table th,
+.xp-settlement-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #c8c8c8;
+  border-right: 1px solid #d8d8d8;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.xp-settlement-table thead th {
+  background: var(--xp-face);
+  color: #000;
+  font-weight: bold;
+}
+
+.xp-settlement-table tbody th {
+  font-weight: normal;
+  white-space: normal;
+}
+
+.xp-settlement-uncleared {
+  margin-left: 6px;
+  padding: 1px 4px;
+  background: #ffe8e8;
+  color: var(--xp-danger);
+  font-size: 10px;
+}
+
+.xp-settlement-submitting {
+  padding: 10px 12px;
+  background: #0a1f44;
+  color: #dbe8ff;
+  font-family: var(--xp-mono);
+  font-size: 13px;
+  text-align: center;
+}
+
+.xp-settlement-error {
+  padding: 10px 12px;
+  background: var(--xp-danger-bg);
+  color: #8b0000;
+  box-shadow:
+    inset 1px 1px 0 #c08080,
+    inset -1px -1px 0 #ffffff;
+}
+
+.xp-settlement-error-text {
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.xp-settlement-error-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.xp-settlement-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #555;
+}
+
+.xp-settlement-note {
+  margin: 0;
+  padding: 7px 10px;
+  background: #fff7d6;
+  color: #5a4300;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow:
+    inset 1px 1px 0 #c8b060,
+    inset -1px -1px 0 #ffffff;
+}
+
+.xp-final-settlement .xp-settlement-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* ---------- 排行榜 ---------- */
+
+.xp-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xp-leaderboard-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px groove var(--xp-light);
+}
+
+.xp-leaderboard-tab {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--xp-face);
+  color: #000;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-leaderboard-tab:hover {
+  background: #cecece;
+}
+
+.xp-leaderboard-tab.is-active {
+  background: var(--xp-face-light);
+  font-weight: bold;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-light);
+  outline: 2px dotted #000;
+  outline-offset: -5px;
+}
+
+.xp-leaderboard-panel {
+  min-height: 120px;
+  padding: 8px;
+  background: #ececec;
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+.xp-leaderboard-status,
+.xp-leaderboard-empty {
+  padding: 28px 10px;
+  text-align: center;
+  color: #555;
+  font-size: 13px;
+}
+
+.xp-leaderboard-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--xp-danger-bg);
+  color: #8b0000;
+  font-size: 12px;
+}
+
+.xp-leaderboard-notice {
+  padding: 6px 10px;
+  background: #e8f5e9;
+  color: var(--xp-ok);
+  font-size: 12px;
+}
+
+.xp-leaderboard-table-wrap {
+  max-height: 280px;
+  overflow: auto;
+  background: var(--xp-field);
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light),
+    inset 2px 2px 0 var(--xp-darkest),
+    inset -2px -2px 0 var(--xp-face-light);
+}
+
+.xp-leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.xp-leaderboard-table th,
+.xp-leaderboard-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #c8c8c8;
+  border-right: 1px solid #d8d8d8;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.xp-leaderboard-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--xp-face);
+  color: #000;
+  font-weight: bold;
+  z-index: 1;
+}
+
+.xp-leaderboard-row.is-me {
+  background: #fff7c8;
+  font-weight: bold;
+}
+
+.xp-leaderboard-rank {
+  width: 52px;
+  font-family: var(--xp-mono);
+  text-align: center;
+}
+
+.xp-leaderboard-me-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  background: #000080;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 1.5;
+}
+
+.xp-leaderboard-metric {
+  font-family: var(--xp-mono);
+}
+
+.xp-leaderboard-secondary {
+  color: #555;
+  font-size: 11px;
+}
+
+.xp-leaderboard-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 320px;
+}
+
+.xp-leaderboard-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xp-leaderboard-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.xp-leaderboard-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.xp-leaderboard-personal {
+  padding: 10px;
+  background: var(--xp-face);
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-leaderboard-anon-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  background: #808080;
+  color: #ffffff;
+  font-size: 10px;
+}
+
+@media (max-width: 720px) {
+  .xp-settlement-stats,
+  .xp-final-settlement .xp-settlement-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .xp-settlement-badges {
+    grid-template-columns: 1fr;
+  }
+}

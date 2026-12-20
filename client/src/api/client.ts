@@ -1,13 +1,16 @@
 import type {
   ApiErrorBody,
+  AuthCredentials,
   ChapterContent,
   ChaptersResponse,
   ClueEmailRequest,
   ClueEmailResponse,
   HealthResponse,
+  LeaderboardsResponse,
   PlayerCredentials,
   PlayerState,
   PutStateResponse,
+  SettlementResponse,
   StateResponse,
   ValidateResponse,
 } from "./types";
@@ -141,4 +144,36 @@ export function sendClueEmail(
     token,
     body,
   });
+}
+
+// ---------- M3（契约 9.5）：账号、结算与排行榜 ----------
+
+/** 注册账号：POST /api/accounts/register。请求体含用户名与密码，密码不落盘/不打印。 */
+export function registerAccount(username: string, password: string): Promise<AuthCredentials> {
+  return request<AuthCredentials>("/accounts/register", {
+    method: "POST",
+    body: { username, password },
+  });
+}
+
+/** 登录账号：POST /api/accounts/login（失败统一 401 INVALID_CREDENTIALS）。 */
+export function loginAccount(username: string, password: string): Promise<AuthCredentials> {
+  return request<AuthCredentials>("/accounts/login", {
+    method: "POST",
+    body: { username, password },
+  });
+}
+
+/** 提交/刷新通关成绩：POST /api/players/:playerId/settlement（Bearer 鉴权，body {}）。 */
+export function submitSettlement(playerId: string, token: string): Promise<SettlementResponse> {
+  return request<SettlementResponse>(`/players/${encodeURIComponent(playerId)}/settlement`, {
+    method: "POST",
+    token,
+    body: {},
+  });
+}
+
+/** 公开排行榜（三榜 Top 50）：GET /api/leaderboards。 */
+export function getLeaderboards(): Promise<LeaderboardsResponse> {
+  return request<LeaderboardsResponse>("/leaderboards");
 }
