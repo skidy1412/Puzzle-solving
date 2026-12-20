@@ -1,52 +1,104 @@
-import type { MouseEvent, ReactElement } from "react";
-import type { GameFile } from "../api/types";
-import { PixelIcon, iconForFile } from "../components/PixelIcon";
+import type { DragEvent, MouseEvent, ReactElement } from "react";
+import { PixelIcon } from "../components/PixelIcon";
 
 interface DesktopIconProps {
-  file: GameFile;
+  id: string;
+  name: string;
+  /** 像素图标 key（文件类型图标/特殊图标/白猫等） */
+  icon: string;
   selected: boolean;
+  /** M2（8.3.8）：是否允许拖拽（仅第二章非 2026 场景文件图标） */
+  draggable?: boolean;
+  /** 拖拽悬停高亮 */
+  dragOver?: boolean;
   onSelect: (id: string) => void;
-  onOpen: (file: GameFile) => void;
-  onContextMenu?: (event: MouseEvent, file: GameFile) => void;
+  onOpen: (id: string) => void;
+  onContextMenu?: (event: MouseEvent, id: string) => void;
+  onDragStart?: (id: string) => void;
+  onDragOver?: (id: string) => void;
+  onDragLeave?: (id: string) => void;
+  onDrop?: (targetId: string, sourceId: string) => void;
+  onDragEnd?: () => void;
 }
 
-/** 桌面图标：单击选中，双击（或回车）打开，右键弹出菜单。 */
+const DRAG_MIME = "text/plain";
+
+/** 桌面图标：单击选中，双击（或回车）打开，右键弹出菜单；必要时支持 HTML5 拖拽合并。 */
 export function DesktopIcon({
-  file,
+  id,
+  name,
+  icon,
   selected,
+  draggable = false,
+  dragOver = false,
   onSelect,
   onOpen,
   onContextMenu,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
 }: DesktopIconProps): ReactElement {
+  const handleDragStart = (event: DragEvent<HTMLButtonElement>): void => {
+    if (!draggable || !onDragStart) {
+      event.preventDefault();
+      return;
+    }
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData(DRAG_MIME, id);
+    onDragStart(id);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLButtonElement>): void => {
+    if (!onDragOver) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    onDragOver(id);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLButtonElement>): void => {
+    if (!onDrop) return;
+    event.preventDefault();
+    const sourceId = event.dataTransfer.getData(DRAG_MIME) || event.dataTransfer.getData("application/x-desktop-file");
+    onDrop(id, sourceId);
+  };
+
   return (
     <button
       type="button"
-      className={`xp-desktop-icon ${selected ? "is-selected" : ""}`}
+      className={`xp-desktop-icon ${selected ? "is-selected" : ""} ${dragOver ? "is-dragover" : ""}`}
+      draggable={draggable}
       onClick={(event) => {
         event.stopPropagation();
-        onSelect(file.id);
+        onSelect(id);
       }}
       onDoubleClick={(event) => {
         event.stopPropagation();
-        onOpen(file);
+        onOpen(id);
       }}
       onContextMenu={(event) => {
         event.stopPropagation();
-        if (onContextMenu) onContextMenu(event, file);
+        if (onContextMenu) onContextMenu(event, id);
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          onOpen(file);
+          onOpen(id);
         }
       }}
-      title={file.name}
-      aria-label={`${file.name}（双击打开）`}
+      onDragStart={draggable ? handleDragStart : undefined}
+      onDragOver={onDragOver ? handleDragOver : undefined}
+      onDragLeave={onDragLeave ? () => onDragLeave(id) : undefined}
+      onDrop={onDrop ? handleDrop : undefined}
+      onDragEnd={onDragEnd}
+      title={name}
+      aria-label={`${name}（双击打开）`}
     >
       <span className="xp-desktop-icon-glyph">
-        <PixelIcon name={iconForFile(file)} size={42} />
+        <PixelIcon name={icon} size={42} />
       </span>
-      <span className="xp-desktop-icon-label">{file.name}</span>
+      <span className="xp-desktop-icon-label">{name}</span>
     </button>
   );
 }

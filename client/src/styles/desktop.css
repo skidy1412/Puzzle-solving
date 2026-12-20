@@ -610,3 +610,79 @@
     inset 2px 2px 0 #dfdfdf,
     3px 3px 0 rgba(0, 0, 0, 0.25);
 }
+
+/* ---------- 开始菜单：章节切换子菜单（M2） ---------- */
+
+.xp-startmenu-submenu-chapters {
+  width: 210px;
+}
+
+.xp-startmenu-chapter {
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.xp-startmenu-chapter-check {
+  flex: 0 0 14px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.xp-startmenu-chapter.is-current {
+  font-weight: bold;
+  background: rgba(0, 0, 128, 0.12);
+}
+
+.xp-startmenu-chapter.is-current:hover:not(:disabled),
+.xp-startmenu-chapter.is-current:focus-visible {
+  background: var(--xp-navy);
+  color: #ffffff;
+}
+
+.xp-startmenu-chapter-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.xp-startmenu-chapter-title {
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.xp-startmenu-chapter-lock {
+  font-size: 11px;
+  color: #6f6f6f;
+}
+
+/* ---------- 重置进度对话框：双选项（M2） ---------- */
+
+.xp-reset-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid #808080;
+  background: #ffffff;
+  box-shadow: inset 1px 1px 0 #c0c0c0;
+}
+
+.xp-reset-option-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.xp-reset-option-text strong {
+  font-size: 12.5px;
+}
+
+.xp-reset-option .xp-btn {
+  flex: 0 0 auto;
+}

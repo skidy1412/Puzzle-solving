@@ -275,6 +275,25 @@
         "modifiedAt": "2003-10-16 11:20"
       },
       "hidden": false
+    },
+    {
+      "id": "wk_backup.img",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "program",
+      "name": "wk_backup.img",
+      "content": null,
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-26 03:12",
+        "size": 4928307,
+        "sizeLabel": "4.7 MB",
+        "description": "周工留下的旧笔记本镜像备份（4.7 MB）"
+      },
+      "hidden": false,
+      "showIf": {
+        "flag": "wkBackupDownloaded"
+      }
     }
   ],
   "puzzles": [
@@ -1017,7 +1036,7 @@
             {
               "path": "data/matches.js",
               "language": "JavaScript",
-              "content": "/**\n * 2003 赛季第 28-29 轮比分数据\n * 每周日晚上手动更新\n */\nvar MATCHES = [\n  {\n    round: 28,\n    date: '2003-10-18',\n    time: '19:30',\n    home: '北岸联',\n    away: '河畔城',\n    homeScore: 2,\n    awayScore: 1,\n    scorers: [\"12' 北岸联 9号\", \"54' 河畔城 11号\", \"78' 北岸联 7号\"]\n  },\n  {\n    round: 28,\n    date: '2003-10-18',\n    time: '21:00',\n    home: '南港竞技',\n    away: '西岭流浪者',\n    homeScore: 0,\n    awayScore: 0,\n    scorers: []\n  },\n  {\n    round: 28,\n    date: '2003-10-19',\n    time: '20:00',\n    home: '红枫FC',\n    away: '蓝湾',\n    homeScore: 3,\n    awayScore: 2,\n    scorers: [\"8' 红枫FC 10号\", \"33' 蓝湾 6号\", \"61' 红枫FC 10号\", \"74' 蓝湾 19号\", \"89' 红枫FC 4号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-25',\n    time: '19:30',\n    home: '河畔城',\n    away: '南港竞技',\n    homeScore: 1,\n    awayScore: 1,\n    scorers: [\"22' 河畔城 11号\", \"70' 南港竞技 8号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-25',\n    time: '21:00',\n    home: '西岭流浪者',\n    away: '红枫FC',\n    homeScore: 2,\n    awayScore: 0,\n    scorers: [\"15' 西岭流浪者 9号\", \"66' 西岭流浪者 21号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-26',\n    time: '20:00',\n    home: '蓝湾',\n    away: '北岸联',\n    homeScore: 1,\n    awayScore: 2,\n    scorers: [\"40' 蓝湾 19号\", \"58' 北岸联 7号\", \"83' 北岸联 9号\"]\n  }\n];\n\nvar LEAGUE_TEAMS = ['北岸联', '河畔城', '南港竞技', '西岭流浪者', '红枫FC', '蓝湾'];"
+              "content": "// since 1902, Old Trafford\n/**\n * 2003 赛季第 28-29 轮比分数据\n * 每周日晚上手动更新\n */\nvar MATCHES = [\n  {\n    round: 28,\n    date: '2003-10-18',\n    time: '19:30',\n    home: '北岸联',\n    away: '河畔城',\n    homeScore: 2,\n    awayScore: 1,\n    scorers: [\"12' 北岸联 9号\", \"54' 河畔城 11号\", \"78' 北岸联 7号\"]\n  },\n  {\n    round: 28,\n    date: '2003-10-18',\n    time: '21:00',\n    home: '南港竞技',\n    away: '西岭流浪者',\n    homeScore: 0,\n    awayScore: 0,\n    scorers: []\n  },\n  {\n    round: 28,\n    date: '2003-10-19',\n    time: '20:00',\n    home: '红枫FC',\n    away: '蓝湾',\n    homeScore: 3,\n    awayScore: 2,\n    scorers: [\"8' 红枫FC 10号\", \"33' 蓝湾 6号\", \"61' 红枫FC 10号\", \"74' 蓝湾 19号\", \"89' 红枫FC 4号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-25',\n    time: '19:30',\n    home: '河畔城',\n    away: '南港竞技',\n    homeScore: 1,\n    awayScore: 1,\n    scorers: [\"22' 河畔城 11号\", \"70' 南港竞技 8号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-25',\n    time: '21:00',\n    home: '西岭流浪者',\n    away: '红枫FC',\n    homeScore: 2,\n    awayScore: 0,\n    scorers: [\"15' 西岭流浪者 9号\", \"66' 西岭流浪者 21号\"]\n  },\n  {\n    round: 29,\n    date: '2003-10-26',\n    time: '20:00',\n    home: '蓝湾',\n    away: '北岸联',\n    homeScore: 1,\n    awayScore: 2,\n    scorers: [\"40' 蓝湾 19号\", \"58' 北岸联 7号\", \"83' 北岸联 9号\"]\n  }\n];\n\nvar LEAGUE_TEAMS = ['北岸联', '河畔城', '南港竞技', '西岭流浪者', '红枫FC', '蓝湾'];"
             },
             {
               "path": "css/style.css",
@@ -1084,6 +1103,20 @@
               "author": "周工",
               "status": "open",
               "body": "从 10 月 20 日晚上开始，访问日志里出现大量来自陌生 IP 的请求，页面经常打不开。\n已经临时关掉了留言板入口，但流量还是没有降下来，正在想办法。"
+            },
+            {
+              "id": 7,
+              "title": "这台机器我先放这儿了",
+              "author": "zhouyi",
+              "status": "open",
+              "condition": "flag:mailFormFilled",
+              "body": "东西在附件里。别用公司电脑打开。\n——如果有一天有人读到这里，说明我还没能回来。",
+              "attachment": {
+                "name": "wk_backup.img",
+                "sizeLabel": "4.7 MB",
+                "grantsFile": "wk_backup.img",
+                "flag": "wkBackupDownloaded"
+              }
             }
           ]
         }
@@ -1188,6 +1221,16 @@
   "clueEmail": {
     "subject": "来自旧电脑的后续线索",
     "text": "你好，\n恭喜完成第一章《尘封的程序员旧电脑》。\n\n接下来的线索，还藏在你来过的地方：\nhttp://codehub.internal\n\n登录进去，看看里面有什么新东西。\n——解谜游戏创作者"
+  },
+  "hackerConsole": {
+    "fileId": "wk_backup.img",
+    "title": "黑客控制台 v0.3",
+    "targetLabel": "周工的旧笔记本镜像",
+    "timeLimitSec": 45,
+    "successText": "已接管 zhouyi-laptop",
+    "mountText": "正在挂载 wk_backup.img … 100%",
+    "enterChapterId": "chapter-02",
+    "flag": "hackCompleted"
   },
   "triggers": []
 }

@@ -6,6 +6,8 @@ import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/desktop.css";
 import "./styles/apps.css";
+import "./styles/hacker.css";
+import "./styles/chapter2.css";
 
 const container = document.getElementById("root");
 if (!container) {

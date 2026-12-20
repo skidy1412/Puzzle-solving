@@ -6,6 +6,8 @@ import { MailClient } from "../apps/MailClient";
 import { Notepad } from "../apps/Notepad";
 import { Terminal } from "../apps/Terminal";
 import { TextViewer } from "../apps/TextViewer";
+import { WhiteCatApp } from "../apps/WhiteCatApp";
+import { WorksheetApp } from "../apps/WorksheetApp";
 import type { AppProps } from "../apps/types";
 import { useUiStore, type WindowState } from "../state/uiStore";
 import { WindowFrame } from "./WindowFrame";
@@ -27,6 +29,10 @@ function renderApp(win: WindowState, active: boolean): ReactElement {
       return <Browser {...props} />;
     case "notepad":
       return <Notepad {...props} />;
+    case "worksheet":
+      return <WorksheetApp {...props} />;
+    case "white-cat":
+      return <WhiteCatApp {...props} />;
     default:
       return <div className="xp-app-empty">未知应用</div>;
   }

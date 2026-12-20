@@ -1,6 +1,10 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { sendError } from "../http.js";
-import { CHAPTER_ONE_ID, hasKeyInfoFound, parseClueEmailRequest } from "../services/clueMailValidator.js";
+import {
+  hasChapterFlag,
+  parseClueEmailRequest,
+  resolveRequiredFlag,
+} from "../services/clueMailValidator.js";
 import type { ClueMailLogService } from "../services/clueMailService.js";
 import type { ContentStore } from "../services/contentService.js";
 import type { MailService } from "../services/mailService.js";
@@ -75,24 +79,38 @@ export function createPlayersRouter(
       const player = authenticate(req, res, playerService);
       if (!player) return;
 
+      // 校验顺序（契约 3.9 + 8.4）：鉴权 → body 400 → 章节 404 → 前置条件 403 → 重复 409
       const parsed = parseClueEmailRequest(req.body);
       if (!parsed.ok) {
         sendError(res, 400, "INVALID_EMAIL", "邮箱格式不正确");
         return;
       }
 
+      // chapterId 非法/为空/格式错误，或章节不存在 → 404 CHAPTER_NOT_FOUND
+      const chapterId = parsed.chapterId;
+      if (chapterId === null) {
+        sendError(res, 404, "CHAPTER_NOT_FOUND", "章节不存在");
+        return;
+      }
+      const chapter = contentStore.getChapter(chapterId);
+      if (!chapter) {
+        sendError(res, 404, "CHAPTER_NOT_FOUND", "章节不存在");
+        return;
+      }
+
       const { state } = playerService.getState(player.id);
-      if (!hasKeyInfoFound(state)) {
+      const requiredFlag = resolveRequiredFlag(chapter.clueEmail);
+      if (!hasChapterFlag(state, chapterId, requiredFlag)) {
         sendError(res, 403, "KEY_INFO_NOT_FOUND", "请先找到关键信息");
         return;
       }
 
-      if (clueMailLogService.hasSent(player.id)) {
-        sendError(res, 409, "CLUE_ALREADY_SENT", "该进度已发送过线索邮件");
+      if (clueMailLogService.hasSent(player.id, chapterId)) {
+        sendError(res, 409, "CLUE_ALREADY_SENT", "该章节已发送过线索邮件");
         return;
       }
 
-      const clueEmail = contentStore.getChapter(CHAPTER_ONE_ID)?.clueEmail;
+      const clueEmail = chapter.clueEmail;
       if (!clueEmail) {
         sendError(res, 500, "INTERNAL_ERROR", "线索邮件内容未配置");
         return;
@@ -103,9 +121,9 @@ export function createPlayersRouter(
         return;
       }
 
-      // 发送前先占位；并发请求中只有一个能占位成功
-      if (!clueMailLogService.tryReserve(player.id)) {
-        sendError(res, 409, "CLUE_ALREADY_SENT", "该进度已发送过线索邮件");
+      // 发送前先占位；并发请求中只有同一玩家同一章节的一个能占位成功
+      if (!clueMailLogService.tryReserve(player.id, chapterId)) {
+        sendError(res, 409, "CLUE_ALREADY_SENT", "该章节已发送过线索邮件");
         return;
       }
 
@@ -115,9 +133,9 @@ export function createPlayersRouter(
           res.status(200).json({ sent: true });
         })
         .catch(() => {
-          // 发送失败：释放占位以便重试；不记录原始 SMTP 错误、邮箱或正文
+          // 发送失败：释放该章占位以便重试；不记录原始 SMTP 错误、邮箱或正文
           try {
-            clueMailLogService.release(player.id);
+            clueMailLogService.release(player.id, chapterId);
           } catch {
             // 忽略释放异常
           }

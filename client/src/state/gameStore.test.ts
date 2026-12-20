@@ -138,11 +138,19 @@ describe("validate 记录 solvedPuzzles", () => {
     expect(solvedPuzzles()).toEqual(["pz-owner-password"]);
   });
 
-  it("重置进度清空 solvedPuzzles", async () => {
+  it("重置全部进度清空 solvedPuzzles", async () => {
     await useGameStore.getState().validate("pz-mysql-login", "root:pass");
     expect(solvedPuzzles()).toEqual(["pz-mysql-login"]);
 
-    useGameStore.getState().resetProgress();
+    await useGameStore.getState().resetAllProgress();
+    expect(solvedPuzzles()).toEqual([]);
+  });
+
+  it("重置当前章节清空 solvedPuzzles", async () => {
+    await useGameStore.getState().validate("pz-mysql-login", "root:pass");
+    expect(solvedPuzzles()).toEqual(["pz-mysql-login"]);
+
+    useGameStore.getState().resetCurrentChapter();
     expect(solvedPuzzles()).toEqual([]);
   });
 });
@@ -225,7 +233,7 @@ describe("stats.wrongAttempts 计数与持久化", () => {
   it("重置进度后 wrongAttempts 归零", async () => {
     useGameStore.getState().recordWrongAttempt();
     expect(stats().wrongAttempts).toBe(1);
-    useGameStore.getState().resetProgress();
+    await useGameStore.getState().resetAllProgress();
     expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
   });
 });
@@ -268,10 +276,10 @@ describe("stats.hintsUsed 计数与提示进度", () => {
     expect(stats().hintsUsed).toBe(0);
   });
 
-  it("重置进度后 hintsUsed 与 hintLevels 归零", () => {
+  it("重置进度后 hintsUsed 与 hintLevels 归零", async () => {
     useGameStore.getState().revealHint("hint-a", 2);
     expect(stats().hintsUsed).toBe(1);
-    useGameStore.getState().resetProgress();
+    await useGameStore.getState().resetAllProgress();
     expect(stats()).toEqual({ wrongAttempts: 0, hintsUsed: 0 });
     expect(hintLevels()).toEqual({});
   });

@@ -6,6 +6,7 @@ import {
   areAllEmailsRead,
   clueEmailErrorMessage,
   getZhouKeyEmails,
+  isOpenMailMode,
   isValidEmailFormat,
   MAILBOX_LOGIN_FLAG,
   MAILBOX_LOGIN_PUZZLE,
@@ -32,6 +33,8 @@ export type RealEmailStatus = "idle" | "sending";
 
 interface MailSessionState {
   initialized: boolean;
+  /** M2（8.3.4）：第二章 mail.mode === "open"：免登录直接展示本章邮件。 */
+  openMode: boolean;
   accountInput: string;
   passwordInput: string;
   loginBusy: boolean;
@@ -90,6 +93,7 @@ const emptyRealEmailState = {
 
 const initialState = {
   initialized: false,
+  openMode: false,
   ...emptyLoginForm,
   mailbox: null as MailboxId | null,
   ...emptyReadingState,
@@ -111,6 +115,17 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
 
   init: (flags) => {
     if (get().initialized) return;
+    const content = useGameStore.getState().content;
+    if (isOpenMailMode(content)) {
+      // 第二章 open 模式：无需登录，直接进入邮箱（文件夹/已读仍由会话维护）
+      set({
+        ...initialState,
+        initialized: true,
+        openMode: true,
+        mailbox: null,
+      });
+      return;
+    }
     set(sessionFromFlags(flags));
   },
 
@@ -259,7 +274,9 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
     }
     set({ realEmailStatus: "sending", realEmailError: null });
     try {
-      const res = await api.sendClueEmail(player.playerId, player.token, email);
+      // M2（8.4）：带上当前章节 id（每章一次线索邮件；第一章行为不变）
+      const chapterId = useGameStore.getState().chapterId || undefined;
+      const res = await api.sendClueEmail(player.playerId, player.token, email, chapterId);
       if (res?.sent !== true) {
         set({ realEmailStatus: "idle", realEmailError: clueEmailErrorMessage("MAIL_SEND_FAILED") });
         return false;

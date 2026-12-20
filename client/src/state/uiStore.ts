@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import type { GameFile } from "../api/types";
-import { currentFlags } from "./gameStore";
+import { UNREADABLE_FILENAME_MESSAGE, isFileRestored } from "../lib/restore";
+import { canRunReturnProgram, isReturnProgramFile } from "../lib/returnFlow";
+import { currentFlags, useGameStore } from "./gameStore";
 
 /**
  * 界面状态：窗口管理器、加密文件密码弹窗、中奖弹窗。
@@ -16,11 +18,25 @@ export type AppKind =
   | "terminal"
   | "mail"
   | "browser"
-  | "notepad";
+  | "notepad"
+  | "worksheet"
+  | "white-cat";
+
+export type WhiteCatWindowMode = "idle" | "twist" | "replay";
 
 export interface WindowPayload {
   fileId?: string;
   folderId?: string | null;
+  /** 白猫窗口当前播放模式（idle：开场台词；twist：合并后反转台词） */
+  whiteCatMode?: WhiteCatWindowMode;
+  /** M2（8.3.6）：2026 场景双击 browser-2026 直接进入旧闻检索（不经过 CodeHub/地址栏） */
+  webSearch?: boolean;
+}
+
+/** M2（8.3.7）：周工场景“跳转电脑”再次前往 2026 的过渡信息。 */
+export interface ReenterTransitionState {
+  text: string;
+  toScene: string;
 }
 
 export interface WindowState {
@@ -56,10 +72,40 @@ interface UiStore {
   lockPrompt: GameFile | null;
   adPopupOpen: boolean;
   propertiesFile: GameFile | null;
+  /** M2（8.2）：黑客控制台全屏覆盖层是否打开（不持久化）。 */
+  hackerConsoleOpen: boolean;
+  /** M2（8.3.1）：加密压缩包解压密码弹窗（当前目标文件）。 */
+  archivePrompt: GameFile | null;
+  /** M2（8.3.1）：回收站乱码文件还原「编码转换小工具」弹窗。 */
+  encodingTool: GameFile | null;
+  /** 轻提示文本（合并缺一半、乱码文件名提示、下载提示等）。 */
+  notice: string | null;
+  /** M2（8.3.3）：故障转场全屏覆盖层是否播放中。 */
+  glitchActive: boolean;
+  /** M2（8.3.7）：回程程序连接进度覆盖层是否播放中。 */
+  returnTransitionActive: boolean;
+  /** M2（8.3.7）：周工场景“跳转电脑”前往 2026 的短过渡（null 表示未播放）。 */
+  reenterTransition: ReenterTransitionState | null;
 
   openAppWindow: (options: OpenWindowOptions) => void;
+  openHackerConsole: () => void;
+  closeHackerConsole: () => void;
   openFile: (file: GameFile) => void;
   openFileUnlocked: (file: GameFile) => void;
+  /** 打开/更新白猫窗口（idle：双击小猫.exe；twist：合并后自动反转；replay 由窗口内“重看”处理）。 */
+  openWhiteCat: (mode: WhiteCatWindowMode) => void;
+  openArchivePrompt: (file: GameFile) => void;
+  closeArchivePrompt: () => void;
+  openEncodingTool: (file: GameFile) => void;
+  closeEncodingTool: () => void;
+  showNotice: (text: string) => void;
+  dismissNotice: () => void;
+  scheduleGlitch: (delayMs: number) => void;
+  finishGlitch: () => void;
+  openReturnTransition: () => void;
+  finishReturnTransition: () => void;
+  openReenterTransition: (text: string, toScene: string) => void;
+  finishReenterTransition: () => void;
   closeWindow: (id: string) => void;
   focusWindow: (id: string) => void;
   restoreWindow: (id: string) => void;
@@ -84,6 +130,8 @@ const DEFAULT_ICON_BY_APP: Record<AppKind, string> = {
   mail: "mail",
   browser: "browser",
   notepad: "notepad",
+  worksheet: "worksheet",
+  "white-cat": "cat",
 };
 
 const DEFAULT_SIZE_BY_APP: Record<AppKind, { width: number; height: number }> = {
@@ -94,7 +142,27 @@ const DEFAULT_SIZE_BY_APP: Record<AppKind, { width: number; height: number }> = 
   mail: { width: 880, height: 580 },
   browser: { width: 900, height: 600 },
   notepad: { width: 540, height: 430 },
+  worksheet: { width: 780, height: 580 },
+  "white-cat": { width: 520, height: 560 },
 };
+
+const NOTICE_MS = 3200;
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+let glitchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearNoticeTimer(): void {
+  if (noticeTimer !== null) {
+    clearTimeout(noticeTimer);
+    noticeTimer = null;
+  }
+}
+
+function clearGlitchTimer(): void {
+  if (glitchTimer !== null) {
+    clearTimeout(glitchTimer);
+    glitchTimer = null;
+  }
+}
 
 export const useUiStore = create<UiStore>()((set, get) => ({
   windows: [],
@@ -103,6 +171,17 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   lockPrompt: null,
   adPopupOpen: false,
   propertiesFile: null,
+  hackerConsoleOpen: false,
+  archivePrompt: null,
+  encodingTool: null,
+  notice: null,
+  glitchActive: false,
+  returnTransitionActive: false,
+  reenterTransition: null,
+
+  openHackerConsole: () => set({ hackerConsoleOpen: true }),
+
+  closeHackerConsole: () => set({ hackerConsoleOpen: false }),
 
   openAppWindow: (options) => {
     const { windows, nextZ } = get();
@@ -148,6 +227,20 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   },
 
   openFile: (file) => {
+    // M2（8.2）：双击第一章 wk_backup.img（hackerConsole.fileId 匹配 id 或文件名）打开黑客控制台；
+    // 已 hackCompleted 时由控制台显示“已接管 + 进入第二章”，不在此处拦截。
+    const content = useGameStore.getState().content;
+    const hacker = content?.hackerConsole;
+    if (hacker && (file.id === hacker.fileId || file.name === hacker.fileId)) {
+      set({ hackerConsoleOpen: true });
+      return;
+    }
+    const flags = currentFlags();
+    // M2（8.3.1）：尚未还原的乱码文件（在回收站中）：双击提示文件名无法识别，不打开正文
+    if (file.restore && !isFileRestored(file, flags)) {
+      get().showNotice(UNREADABLE_FILENAME_MESSAGE);
+      return;
+    }
     if (file.type === "folder") {
       get().openAppWindow({
         app: "explorer",
@@ -158,13 +251,120 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       });
       return;
     }
-    const flags = currentFlags();
+    // M2（8.3.1）：加密压缩包 → 解压密码弹窗
+    if (file.type === "archive") {
+      set({ archivePrompt: file });
+      return;
+    }
+    // M2（8.3.1）：表格谜题 → 值班表窗口
+    if (file.type === "worksheet") {
+      get().openAppWindow({
+        app: "worksheet",
+        title: file.name,
+        icon: "worksheet",
+        payload: { fileId: file.id },
+        dedupeKey: `worksheet:${file.id}`,
+      });
+      return;
+    }
+    // M2（8.3.2）：程序（白猫 / 回程程序）
+    if (file.type === "program") {
+      const programId = file.programId ?? "";
+      if (programId === "white-cat" || content?.whiteCat?.fileId === file.id) {
+        get().openWhiteCat("idle");
+        return;
+      }
+      // M2（8.3.7）：回程程序（returnProgram.fileId / programId "return-exe"）→ 回程连接进度覆盖层
+      if (isReturnProgramFile(content, file)) {
+        const jumpPc = content?.jumpPc ?? null;
+        if (canRunReturnProgram(jumpPc, flags)) {
+          set({ returnTransitionActive: true, reenterTransition: null });
+          return;
+        }
+        get().showNotice("程序暂时无法运行。");
+        return;
+      }
+      get().showNotice("程序暂时无法运行。");
+      return;
+    }
     if (file.lock && flags.encryptedMemoUnlocked !== true) {
       set({ lockPrompt: file });
       return;
     }
     get().openFileUnlocked(file);
   },
+
+  openWhiteCat: (mode) => {
+    const { windows, nextZ } = get();
+    const existing = windows.find((win) => win.dedupeKey === "white-cat");
+    if (existing) {
+      set({
+        windows: windows.map((win) =>
+          win.id === existing.id
+            ? { ...win, minimized: false, z: nextZ, payload: { ...win.payload, whiteCatMode: mode } }
+            : win,
+        ),
+        nextZ: nextZ + 1,
+        activeWindowId: existing.id,
+      });
+      return;
+    }
+    const content = useGameStore.getState().content;
+    get().openAppWindow({
+      app: "white-cat",
+      title: content?.whiteCat?.name ?? "小猫.exe",
+      icon: "cat",
+      payload: { whiteCatMode: mode },
+      dedupeKey: "white-cat",
+      width: 520,
+      height: 560,
+    });
+  },
+
+  openArchivePrompt: (file) => set({ archivePrompt: file }),
+
+  closeArchivePrompt: () => set({ archivePrompt: null }),
+
+  openEncodingTool: (file) => set({ encodingTool: file }),
+
+  closeEncodingTool: () => set({ encodingTool: null }),
+
+  showNotice: (text) => {
+    clearNoticeTimer();
+    set({ notice: text });
+    noticeTimer = setTimeout(() => {
+      noticeTimer = null;
+      set({ notice: null });
+    }, NOTICE_MS);
+  },
+
+  dismissNotice: () => {
+    clearNoticeTimer();
+    set({ notice: null });
+  },
+
+  scheduleGlitch: (delayMs) => {
+    clearGlitchTimer();
+    const delay = typeof delayMs === "number" && Number.isFinite(delayMs) ? Math.max(0, delayMs) : 0;
+    glitchTimer = setTimeout(() => {
+      glitchTimer = null;
+      set({ glitchActive: true });
+    }, delay);
+  },
+
+  finishGlitch: () => {
+    clearGlitchTimer();
+    set({ glitchActive: false });
+  },
+
+  openReturnTransition: () => set({ returnTransitionActive: true, reenterTransition: null }),
+
+  finishReturnTransition: () => set({ returnTransitionActive: false }),
+
+  openReenterTransition: (text, toScene) =>
+    set({ reenterTransition: { text: typeof text === "string" ? text : "", toScene }, returnTransitionActive: false }),
+
+  finishReenterTransition: () => set({ reenterTransition: null }),
 
   openFileUnlocked: (file) => {
     if (file.type === "image") {
@@ -251,7 +451,22 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   },
 
   closeAllWindows: () => {
-    set({ windows: [], activeWindowId: null, lockPrompt: null, adPopupOpen: false, propertiesFile: null });
+    clearNoticeTimer();
+    clearGlitchTimer();
+    set({
+      windows: [],
+      activeWindowId: null,
+      lockPrompt: null,
+      adPopupOpen: false,
+      propertiesFile: null,
+      hackerConsoleOpen: false,
+      archivePrompt: null,
+      encodingTool: null,
+      notice: null,
+      glitchActive: false,
+      returnTransitionActive: false,
+      reenterTransition: null,
+    });
   },
 
   closeLockPrompt: () => set({ lockPrompt: null }),

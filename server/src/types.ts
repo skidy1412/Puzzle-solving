@@ -39,10 +39,13 @@ export interface Account {
   avatar: string;
   isGuest: boolean;
   loginPuzzleId: string | null;
-  desktop: DesktopConfig;
+  /** 有 scenes 的章节（第二章）可忽略 account.desktop */
+  desktop?: DesktopConfig;
+  /** M2（8.1.1）：免密自动登录该账户，直接进入其桌面 */
+  autoLogin?: boolean;
 }
 
-export type FileType = "folder" | "text" | "image";
+export type FileType = "folder" | "text" | "image" | "archive" | "program" | "worksheet";
 
 export interface FileMeta {
   modifiedAt?: string;
@@ -58,6 +61,53 @@ export interface FileLock {
   [key: string]: unknown;
 }
 
+/** M2（8.3.1）：文件/图标可见性条件；满足才显示、可交互（equals 缺省 true） */
+export interface ShowIfCondition {
+  flag: string;
+  equals?: boolean;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.1）：压缩包解压配置 */
+export interface ArchiveConfig {
+  puzzleId: string;
+  prompt?: string;
+  hint?: string;
+  wrongText?: string;
+  successText?: string;
+  flag: string;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.1）：可填写工作表（如排班表）配置 */
+export interface WorksheetConfig {
+  puzzleId: string;
+  puzzleTitle?: string;
+  promptLabel?: string;
+  wrongText?: string;
+  solvedFlag: string;
+  unlockedContent?: string;
+  glitchTrigger?: boolean;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.1）：回收站文件还原配置 */
+export interface RestoreConfig {
+  puzzleId: string;
+  encodingTool?: {
+    title?: string;
+    description?: string;
+    sourceEncoding?: string;
+    targetEncodings?: string[];
+    confirmLabel?: string;
+    [key: string]: unknown;
+  };
+  renamePrompt?: string;
+  wrongText?: string;
+  flag: string;
+  [key: string]: unknown;
+}
+
 export interface GameFile {
   id: string;
   accountId: string;
@@ -69,6 +119,14 @@ export interface GameFile {
   meta?: FileMeta;
   hidden?: boolean;
   lock?: FileLock;
+  /** M2（8.3.1）：所属场景 id（默认第一个场景）；parentId="recycle-bin" 表示回收站 */
+  scene?: string;
+  showIf?: ShowIfCondition;
+  archive?: ArchiveConfig;
+  worksheet?: WorksheetConfig;
+  restore?: RestoreConfig;
+  /** M2（8.3.1）：type=program 的程序标识（如 "white-cat" | "return-exe"） */
+  programId?: string;
 }
 
 export interface DatabaseColumn {
@@ -116,6 +174,10 @@ export interface ProjectFile {
   path: string;
   language: string;
   content: string;
+  /** M2（8.3.5）：可下载文件（如 handover.part1） */
+  downloadable?: boolean;
+  fileId?: string;
+  downloadLabel?: string;
 }
 
 export interface ProjectCommit {
@@ -127,12 +189,25 @@ export interface ProjectCommit {
 
 export type ProjectIssueStatus = "open" | "closed";
 
+/** M2（8.2 / 8.3.5）：Issue 附件 */
+export interface IssueAttachment {
+  name: string;
+  sizeLabel?: string;
+  grantsFile?: string;
+  flag?: string;
+  [key: string]: unknown;
+}
+
 export interface ProjectIssue {
   id: number;
   title: string;
   author: string;
   status: ProjectIssueStatus;
   body: string;
+  /** M2：显示条件（flag:xxx） */
+  condition?: string | null;
+  /** M2：附件（如 wk_backup.img） */
+  attachment?: IssueAttachment;
 }
 
 export interface WebsiteProject {
@@ -147,6 +222,10 @@ export interface WebsiteProject {
   stars?: number;
   forks?: number;
   watchers?: number;
+  /** M2（8.3.5）：可见性，缺省视为 public */
+  visibility?: "public" | "private";
+  /** M2（8.3.5）：项目所属用户名 */
+  owner?: string;
   files?: ProjectFile[];
   commits?: ProjectCommit[];
   issues?: ProjectIssue[];
@@ -171,6 +250,20 @@ export interface WebsiteZhouEmailInfo {
   email: string;
 }
 
+/** M2（8.3.5）：章末动态（wk-01 仓库页/CodeHub 顶部） */
+export interface ChapterEndConfig {
+  flag: string;
+  repoId: string;
+  branch: string;
+  commit: {
+    author: string;
+    message: string;
+    timeLabel: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
 export interface Website {
   domain: string;
   title: string;
@@ -180,6 +273,7 @@ export interface Website {
   ddos?: WebsiteDdos;
   capture?: WebsiteCapture;
   zhouEmailInfo?: WebsiteZhouEmailInfo;
+  chapterEnd?: ChapterEndConfig;
 }
 
 export interface Hint {
@@ -192,6 +286,149 @@ export interface Hint {
 export interface ClueEmail {
   subject: string;
   text: string;
+  /** M2（8.3.9）：发送前置 flag（缺省 "keyInfoFound"） */
+  requiredFlag?: string;
+}
+
+/** M2（8.3.1）：场景配置（第二章） */
+export interface Scene {
+  id: string;
+  label?: string;
+  taskbarLabel?: string;
+  wallpaper?: string;
+  icons: string[];
+  clock?: { mode: "fixed" | "real"; text?: string; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+/** M2（8.3.2）：白猫 */
+export interface WhiteCatConfig {
+  fileId: string;
+  name?: string;
+  openingLines?: string[];
+  twistLines?: string[];
+  twistTriggerFlag?: string;
+  twistSeenFlag?: string;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.3）：故障转场 */
+export interface GlitchConfig {
+  triggerPuzzleId?: string;
+  delayMs?: number;
+  flag?: string;
+  toScene?: string;
+  lines?: string[];
+  durationMs?: number;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.4）：第二章邮件客户端配置 */
+export interface MailConfig {
+  mode?: "open";
+  title?: string;
+  accountLabel?: string;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.8）：拖拽合并名单 */
+export interface MergeConfig {
+  fileIds: string[];
+  flag: string;
+  resultFileId?: string;
+  missingText?: string;
+  mergingText?: string;
+  doneText?: string;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.7）：跳转电脑 + 回程程序 */
+export interface JumpPcConfig {
+  fileId?: string;
+  title?: string;
+  infoLines?: string[];
+  closeLabel?: string;
+  connectLabel?: string;
+  returnProgram?: {
+    fileId?: string;
+    name?: string;
+    description?: string;
+    flag?: string;
+    progressLines?: string[];
+    toScene?: string;
+    durationMs?: number;
+    returnedFlag?: string;
+    [key: string]: unknown;
+  };
+  reenter?: {
+    iconId?: string;
+    name?: string;
+    text?: string;
+    toScene?: string;
+    showIfFlag?: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+/** M2（8.3.6）：2026 旧闻检索页面 */
+export interface WebSearchPage {
+  id: string;
+  url?: string;
+  title?: string;
+  source?: string;
+  date?: string;
+  snippet?: string;
+  keywords?: string[];
+  collectible?: boolean;
+  html?: string;
+  sourceHtml?: string;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.6）：2026 旧闻检索 */
+export interface WebSearchConfig {
+  engineName?: string;
+  placeholder?: string;
+  searchLabel?: string;
+  hotKeywords?: string[];
+  noResultText?: string;
+  gate?: {
+    requiresCollected?: string[];
+    lockedKeywords?: string[];
+    lockMessage?: string;
+    unlockPageId?: string;
+    [key: string]: unknown;
+  };
+  pages: WebSearchPage[];
+  clipping?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+/** M2（8.3.10）：黑猫口令配置 */
+export interface PassphraseConfig {
+  puzzleId: string;
+  scene?: string;
+  successFlag?: string;
+  programFlag?: string;
+  programFileId?: string;
+  successText?: string;
+  wrongText?: string;
+  notNowText?: string;
+  [key: string]: unknown;
+}
+
+/** M2（8.2）：第一章黑客控制台配置 */
+export interface HackerConsoleConfig {
+  fileId?: string;
+  title?: string;
+  targetLabel?: string;
+  timeLimitSec?: number;
+  successText?: string;
+  mountText?: string;
+  enterChapterId?: string;
+  flag?: string;
+  [key: string]: unknown;
 }
 
 export interface Chapter {
@@ -210,6 +447,16 @@ export interface Chapter {
   hints?: Hint[];
   clueEmail?: ClueEmail;
   triggers?: unknown[];
+  /** M2（8.3.1）：场景（第二章必填） */
+  scenes?: Scene[];
+  whiteCat?: WhiteCatConfig;
+  glitch?: GlitchConfig;
+  mail?: MailConfig;
+  merge?: MergeConfig;
+  jumpPc?: JumpPcConfig;
+  webSearch?: WebSearchConfig;
+  passphrase?: PassphraseConfig;
+  hackerConsole?: HackerConsoleConfig;
 }
 
 /** GET /api/chapters/:chapterId/content 的响应类型（已脱敏） */

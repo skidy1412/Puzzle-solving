@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { bgmConfig } from "../config/audio";
 import { StartLogo } from "../components/glyphs";
 import { PixelIcon } from "../components/PixelIcon";
+import { getSceneClock, getSceneTaskbarLabel, resolveActiveScene } from "../lib/scenes";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore, type WindowState } from "../state/uiStore";
 import { StartMenu } from "./StartMenu";
@@ -9,6 +10,8 @@ import { StartMenu } from "./StartMenu";
 interface TaskbarProps {
   onRequestReset: () => void;
 }
+
+const EMPTY_FLAGS: Record<string, unknown> = {};
 
 function pad2(value: number): string {
   return value < 10 ? `0${value}` : String(value);
@@ -59,6 +62,8 @@ export function Taskbar({ onRequestReset }: TaskbarProps): ReactElement {
   const minimizeWindow = useUiStore((s) => s.minimizeWindow);
   const muted = useGameStore((s) => s.state?.settings.muted ?? false);
   const volume = useGameStore((s) => s.state?.settings.volume ?? bgmConfig.defaultVolume);
+  const content = useGameStore((s) => s.content);
+  const chapterFlags = useGameStore((s) => s.state?.chapters[s.chapterId]?.flags ?? EMPTY_FLAGS);
 
   const [startMenuOpen, setStartMenuOpen] = useState(false);
   const [volumePanelOpen, setVolumePanelOpen] = useState(false);
@@ -105,6 +110,10 @@ export function Taskbar({ onRequestReset }: TaskbarProps): ReactElement {
 
   const timeText = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
   const volumePercent = Math.round(volume * 100);
+  // M2（8.3.1）：有 scenes 的章节按当前场景显示任务栏标识与时钟（fixed/real；章末切换现实时间）
+  const scene = content ? resolveActiveScene(content, chapterFlags) : null;
+  const sceneLabel = getSceneTaskbarLabel(scene);
+  const clock = content ? getSceneClock(scene, content, chapterFlags, now) : { text: timeText, isReal: true };
 
   return (
     <footer className="xp-taskbar" role="contentinfo">
@@ -134,6 +143,12 @@ export function Taskbar({ onRequestReset }: TaskbarProps): ReactElement {
       </div>
 
       <div className="xp-taskbar-divider" aria-hidden="true" />
+
+      {sceneLabel && (
+        <div className="xp-taskbar-scene" title={scene?.label ?? sceneLabel}>
+          {sceneLabel}
+        </div>
+      )}
 
       <div className="xp-taskbar-windows">
         {windows.map((win) => {
@@ -167,8 +182,11 @@ export function Taskbar({ onRequestReset }: TaskbarProps): ReactElement {
         >
           <PixelIcon name={muted ? "speaker-muted" : "speaker"} size={18} />
         </button>
-        <div className="xp-tray-clock" title={now.toLocaleDateString("zh-CN")}>
-          {timeText}
+        <div
+          className={`xp-tray-clock ${clock.isReal ? "" : "is-fixed"}`}
+          title={clock.isReal ? now.toLocaleDateString("zh-CN") : clock.text}
+        >
+          {clock.text}
         </div>
       </div>
     </footer>

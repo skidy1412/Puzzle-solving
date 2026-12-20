@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { RepoFile } from "../api/types";
+import type { RepoFile, RepoIssue } from "../api/types";
 import {
   buildRepoTree,
   findRepoFile,
   flattenRepoPaths,
+  getVisibleIssues,
   guessRepoLanguage,
+  issueAttachmentFlag,
+  issueDownloadFlag,
+  issueGrantedFile,
   normalizeIssueStatus,
   normalizeRepoFiles,
   normalizeRepoPath,
@@ -142,5 +146,47 @@ describe("代码行拆分与展示辅助", () => {
     expect(normalizeIssueStatus("closed")).toBe("closed");
     expect(normalizeIssueStatus(" Closed ")).toBe("closed");
     expect(normalizeIssueStatus(undefined)).toBe("open");
+  });
+});
+
+describe("Issue 条件可见与附件（M2）", () => {
+  const issues: RepoIssue[] = [
+    { id: 1, title: "普通 issue", author: "dev", status: "open", body: "b1" },
+    {
+      id: 2,
+      title: "条件 issue",
+      author: "dev",
+      status: "open",
+      body: "b2",
+      condition: "flag:demoVisible",
+      attachment: { name: "demo.img", sizeLabel: "1.2 MB", grantsFile: "demo.img", flag: "demoFlag" },
+    },
+    {
+      id: 3,
+      title: "默认 flag 附件",
+      author: "dev",
+      status: "open",
+      attachment: { name: "plain.zip" },
+    },
+  ];
+
+  it("condition 不满足时隐藏；满足时显示", () => {
+    expect(getVisibleIssues(issues, {}).map((issue) => issue.id)).toEqual([1, 3]);
+    expect(getVisibleIssues(issues, { demoVisible: true }).map((issue) => issue.id)).toEqual([1, 2, 3]);
+    expect(getVisibleIssues(issues, { demoVisible: false }).map((issue) => issue.id)).toEqual([1, 3]);
+    expect(getVisibleIssues(undefined, {})).toEqual([]);
+  });
+
+  it("附件 flag 键：attachment.flag 优先，否则 downloaded:<name>", () => {
+    expect(issueAttachmentFlag(issues[1]!.attachment!)).toBe("demoFlag");
+    expect(issueAttachmentFlag(issues[2]!.attachment!)).toBe("downloaded:plain.zip");
+    expect(issueDownloadFlag(issues[1]!)).toBe("demoFlag");
+    expect(issueDownloadFlag(issues[2]!)).toBe("downloaded:plain.zip");
+    expect(issueDownloadFlag(issues[0]!)).toBeNull();
+  });
+
+  it("附件授予的桌面文件名：grantsFile 优先，否则附件名", () => {
+    expect(issueGrantedFile(issues[1]!.attachment!)).toBe("demo.img");
+    expect(issueGrantedFile(issues[2]!.attachment!)).toBe("plain.zip");
   });
 });

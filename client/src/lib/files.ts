@@ -1,5 +1,13 @@
-import type { Account, ChapterContent, Flags, GameFile, GameFileType } from "../api/types";
+import type {
+  Account,
+  ChapterContent,
+  Flags,
+  GameFile,
+  GameFileType,
+  ShowIfCondition,
+} from "../api/types";
 import { utf8ByteLength } from "./format";
+import { applyRestoreOverlay } from "./restore";
 
 /**
  * 虚拟文件系统辅助函数：按账户过滤文件、桌面图标排序、动态 capture.txt。
@@ -28,13 +36,31 @@ export function getVirtualFiles(content: ChapterContent, flags: Flags | undefine
   return files;
 }
 
-/** 当前系统账户可访问的全部文件（含动态文件）。 */
+/**
+ * M2（8.3.1）：文件 showIf 可见性判定。
+ * showIf = { flag, equals? }；equals 缺省为 true；条件不满足时文件/图标不显示、不可交互。
+ */
+export function isShowIfSatisfied(
+  showIf: ShowIfCondition | undefined | null,
+  flags: Flags | undefined | null,
+): boolean {
+  if (!showIf || typeof showIf.flag !== "string" || showIf.flag.trim().length === 0) return true;
+  const expected = showIf.equals !== undefined ? showIf.equals : true;
+  return flags?.[showIf.flag] === expected;
+}
+
+/** 当前系统账户可访问的全部文件（含动态文件；按 showIf 过滤条件可见文件）。 */
 export function getAccountFiles(
   content: ChapterContent,
   accountId: string,
   flags: Flags | undefined | null,
 ): GameFile[] {
-  const own = (content.files ?? []).filter((file) => file.accountId === accountId);
+  // NOTE(T-204)：场景（scenes）渲染可复用本函数按 accountId + showIf 计算可见文件，再按 scene 分组。
+  // 回收站文件还原成功后（restore.flag 为 true）通过 applyRestoreOverlay 回到桌面根并用 flag 中保存的名字显示。
+  const own = (content.files ?? [])
+    .filter((file) => file.accountId === accountId)
+    .map((file) => applyRestoreOverlay(file, flags))
+    .filter((file) => isShowIfSatisfied(file.showIf, flags));
   const virtual = getVirtualFiles(content, flags).map((file) => ({ ...file, accountId }));
   return [...own, ...virtual];
 }
@@ -91,6 +117,12 @@ export function fileTypeLabel(type: GameFileType): string {
       return "文本文件";
     case "image":
       return "图片文件";
+    case "archive":
+      return "压缩文件";
+    case "worksheet":
+      return "表格文件";
+    case "program":
+      return "程序";
     default:
       return "文件";
   }

@@ -1516,6 +1516,49 @@
   background: #ffffff;
 }
 
+.xp-issue-time {
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  color: #57606a;
+}
+
+.xp-issue-attachment {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid #d0d7de;
+  border-radius: 3px;
+  background: #ffffff;
+  font-size: 12px;
+}
+
+.xp-issue-attachment-label {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: #eaeef2;
+  color: #57606a;
+  font-size: 11px;
+}
+
+.xp-issue-attachment-name {
+  font-family: var(--xp-mono);
+  font-weight: bold;
+  color: #24292f;
+}
+
+.xp-issue-attachment-size {
+  color: #57606a;
+}
+
+.xp-issue-attachment-hint {
+  color: #1a7f37;
+  font-size: 11.5px;
+}
+
 /* ---------- 全屏 DDoS 攻击覆盖层 ---------- */
 
 .xp-ddos-overlay {

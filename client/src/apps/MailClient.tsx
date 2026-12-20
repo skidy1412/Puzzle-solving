@@ -8,10 +8,14 @@ import {
   MYSTERIOUS_REPLY_SUBJECT,
   MYSTERIOUS_SENDER,
   buildClueEmailSentLines,
+  chapterOrdinalLabel,
   getEmailsForFolder,
+  getEmailsForOpenFolder,
   getLoggedInMailboxes,
   getMailboxAddress,
+  isClueEmailFormVisible,
   isMysteriousOriginal,
+  isOpenMailMode,
   mailLoginErrorMessage,
   recipientLabel,
   senderLabel,
@@ -81,6 +85,10 @@ export function MailClient(_props: AppProps): ReactElement {
   const replyPanelRef = useRef<HTMLFormElement>(null);
   const realEmailSending = realEmailStatus === "sending";
   const siteDomain = content?.websites?.[0]?.domain ?? null;
+  // M2（8.3.4）：第二章 mail.mode === "open"：免登录直接展示本章邮件（无收件箱登录页/切换邮箱）
+  const openMail = isOpenMailMode(content);
+  const chapterShort = chapterOrdinalLabel(content?.title);
+  const showClueForm = isClueEmailFormVisible(content, flags);
 
   useEffect(() => {
     init(flags);
@@ -201,14 +209,18 @@ export function MailClient(_props: AppProps): ReactElement {
     );
   };
 
-  const renderMailbox = (activeMailbox: MailboxId): ReactElement => {
-    const list = getEmailsForFolder(emails, activeMailbox, folder, flags);
+  const renderMailbox = (activeMailbox: MailboxId | null, isOpen: boolean): ReactElement => {
+    const loadFolder = (target: "inbox" | "sent" | "draft"): Email[] =>
+      isOpen || !activeMailbox
+        ? getEmailsForOpenFolder(emails, target, flags)
+        : getEmailsForFolder(emails, activeMailbox, target, flags);
+    const list = loadFolder(folder);
     const selectedEmail = list.find((email) => email.id === selectedEmailId) ?? null;
     const readEmails = chapter?.readEmails ?? [];
     const counts = {
-      inbox: getEmailsForFolder(emails, activeMailbox, "inbox", flags).length,
-      sent: getEmailsForFolder(emails, activeMailbox, "sent", flags).length,
-      draft: getEmailsForFolder(emails, activeMailbox, "draft", flags).length,
+      inbox: loadFolder("inbox").length,
+      sent: loadFolder("sent").length,
+      draft: loadFolder("draft").length,
     };
 
     return (
@@ -216,18 +228,28 @@ export function MailClient(_props: AppProps): ReactElement {
         <div className="xp-mail-topbar">
           <div className="xp-mail-brand">
             <PixelIcon name="mail" size={18} />
-            <span>内部邮件客户端</span>
+            <span>{isOpen ? (content?.mail?.title ?? "内部邮件客户端") : "内部邮件客户端"}</span>
           </div>
-          <div className="xp-mail-identity">
-            <strong>{MAILBOX_LABEL[activeMailbox]}</strong>
-            <span className="xp-mail-address">{getMailboxAddress(activeMailbox, emails)}</span>
-          </div>
-          <button type="button" className="xp-btn xp-btn-small" onClick={switchMailbox}>
-            切换邮箱
-          </button>
-          <button type="button" className="xp-btn xp-btn-small" onClick={logoutMailbox}>
-            退出当前邮箱
-          </button>
+          {isOpen ? (
+            <div className="xp-mail-identity">
+              <span className="xp-mail-address">{content?.mail?.accountLabel ?? ""}</span>
+            </div>
+          ) : (
+            <>
+              <div className="xp-mail-identity">
+                <strong>{MAILBOX_LABEL[activeMailbox as MailboxId]}</strong>
+                <span className="xp-mail-address">
+                  {getMailboxAddress(activeMailbox as MailboxId, emails)}
+                </span>
+              </div>
+              <button type="button" className="xp-btn xp-btn-small" onClick={switchMailbox}>
+                切换邮箱
+              </button>
+              <button type="button" className="xp-btn xp-btn-small" onClick={logoutMailbox}>
+                退出当前邮箱
+              </button>
+            </>
+          )}
         </div>
 
         <div className="xp-mail-main">
@@ -351,12 +373,14 @@ export function MailClient(_props: AppProps): ReactElement {
           </div>
         </div>
 
-        {flags.keyInfoFound === true && (
+        {showClueForm && (
           <section className="xp-mail-realbox" aria-label="留下你的邮箱">
             <div className="xp-mail-realbox-head">
-              <strong>第一章 · 留下你的邮箱</strong>
+              <strong>{isOpen ? "来自老K的后续线索" : "第一章 · 留下你的邮箱"}</strong>
               <span>
-                你已发现关键信息。如果想继续冒险，请留下你的真实邮箱，我们会发送下一封携带隐藏线索的邮件。
+                {isOpen
+                  ? "名单已经拼合完整。如果想继续追查名单上的下一个人，请留下你的真实邮箱，我们会把下一封线索邮件发给你。"
+                  : "你已发现关键信息。如果想继续冒险，请留下你的真实邮箱，我们会发送下一封携带隐藏线索的邮件。"}
               </span>
             </div>
             {flags.mailFormFilled === true ? (
@@ -407,12 +431,12 @@ export function MailClient(_props: AppProps): ReactElement {
 
   return (
     <div className="xp-mail-client">
-      {mailbox === null ? renderLogin() : renderMailbox(mailbox)}
+      {openMail ? renderMailbox(mailbox, true) : mailbox === null ? renderLogin() : renderMailbox(mailbox, false)}
 
       {realEmailSentTo !== null && (
         <Modal title="邮件已发送" onClose={dismissRealEmailModal} width={480}>
           <div className="xp-mail-modal-body">
-            {buildClueEmailSentLines(realEmailSentTo, siteDomain).map((line, index) => (
+            {buildClueEmailSentLines(realEmailSentTo, siteDomain, openMail ? chapterShort : null).map((line, index) => (
               <p key={index}>{line}</p>
             ))}
           </div>

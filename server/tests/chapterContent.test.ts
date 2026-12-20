@@ -19,15 +19,20 @@ const silentLogger = { warn: () => undefined, error: () => undefined };
 describe("第一章真实内容加载", () => {
   const store = loadContentStore(CONTENT_DIR, silentLogger);
 
-  it("无校验错误且恰好加载 chapter-01", () => {
+  it("无校验错误且加载 chapter-01 与 chapter-02", () => {
     expect(store.errors).toEqual([]);
-    expect(store.chapters).toHaveLength(1);
+    expect(store.chapters).toHaveLength(2);
     const chapter = store.getChapter("chapter-01");
     expect(chapter).toBeDefined();
     expect(chapter?.schemaVersion).toBe(1);
     expect(chapter?.title).toBe("尘封的程序员旧电脑");
     expect(chapter?.order).toBe(1);
     expect(chapter?.description.length).toBeGreaterThan(0);
+    const chapter02 = store.getChapter("chapter-02");
+    expect(chapter02).toBeDefined();
+    expect(chapter02?.schemaVersion).toBe(1);
+    expect(chapter02?.title).toBe("第二章：我在楼下");
+    expect(chapter02?.order).toBe(2);
   });
 
   it("章节列表按 order 升序返回摘要", () => {
@@ -38,6 +43,12 @@ describe("第一章真实内容加载", () => {
         title: "尘封的程序员旧电脑",
         description: store.getChapter("chapter-01")?.description,
         order: 1,
+      },
+      {
+        id: "chapter-02",
+        title: "第二章：我在楼下",
+        description: store.getChapter("chapter-02")?.description,
+        order: 2,
       },
     ]);
   });

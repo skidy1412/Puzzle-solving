@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flagIsTrue, getHintLevel, withHintLevel } from "./flags";
+import { flagIsTrue, getHintLevel, matchesCondition, withHintLevel } from "./flags";
 
 describe("flags 辅助", () => {
   it("flagIsTrue 仅严格等于 true 才为真", () => {
@@ -25,5 +25,23 @@ describe("flags 辅助", () => {
     expect(flags).toEqual({ hintLevels: { h1: 1, bad: "x" } });
     expect(withHintLevel(undefined, "h1", 1)).toEqual({ h1: 1 });
     expect(withHintLevel(flags, "h1", 3)).toEqual({ h1: 3 });
+  });
+});
+
+describe("matchesCondition（flag:<name> 条件解析）", () => {
+  it("无 condition 或非 flag 语法时始终可见", () => {
+    expect(matchesCondition(undefined, {})).toBe(true);
+    expect(matchesCondition(null, {})).toBe(true);
+    expect(matchesCondition("", {})).toBe(true);
+    expect(matchesCondition("other:xxx", {})).toBe(true);
+  });
+
+  it("flag:<name> 仅当对应 flag 严格为 true 时满足", () => {
+    expect(matchesCondition("flag:demoFlag", { demoFlag: true })).toBe(true);
+    expect(matchesCondition("flag:demoFlag", { demoFlag: false })).toBe(false);
+    expect(matchesCondition("flag:demoFlag", { demoFlag: 1 })).toBe(false);
+    expect(matchesCondition("flag:demoFlag", {})).toBe(false);
+    expect(matchesCondition("flag:demoFlag", undefined)).toBe(false);
+    expect(matchesCondition("flag: demoFlag ", { demoFlag: true })).toBe(true);
   });
 });

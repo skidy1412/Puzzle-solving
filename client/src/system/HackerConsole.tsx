@@ -1,0 +1,405 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
+import type { Flags } from "../api/types";
+import {
+  MOUNT_DURATION_MS,
+  clickFirewallNode,
+  clickScanNode,
+  createHackerGame,
+  formatMountProgress,
+  hackerFailureText,
+  hackerSecondsLeft,
+  hackerStageGuide,
+  isHackerStageActive,
+  isShortCodeMatch,
+  normalizeShortCode,
+  resolveHackerConfig,
+  retryHacker,
+  setInjectInput,
+  startHackerGame,
+  submitInjectCode,
+  tickHacker,
+  type HackerGameState,
+} from "../lib/hacker";
+import { useGameStore } from "../state/gameStore";
+import { useUiStore } from "../state/uiStore";
+
+const EMPTY_FLAGS: Flags = {};
+const TICK_MS = 100;
+const MAX_TICK_DELTA_MS = 500;
+const MOUNT_STEP_MS = 30;
+const MOUNT_STEP_PERCENT = Math.max(1, Math.round((100 / MOUNT_DURATION_MS) * MOUNT_STEP_MS));
+
+/**
+ * 黑客控制台模拟小游戏（M2 契约 8.2）：纯前端、离线模拟，无真实网络请求/命令、无外部资源。
+ * 三阶段：① 端口扫描 → ② 防火墙端口配对（避开红色蜜罐，错点扣 3 秒）→ ③ 会话注入（本局随机短码）。
+ * 失败/超时仅提示并可无限重试，不写 flag、不计 wrongAttempts；成功后写 hackCompleted + imageMounted
+ * （立即保存）→ 挂载进度 → ensureChapterState → switchChapter(enterChapterId)（进入第二章 boot）。
+ * 已完成后再次双击：显示“已接管”并提供【进入第二章】（可重复进入）。
+ */
+export function HackerConsole(): ReactElement | null {
+  const content = useGameStore((s) => s.content);
+  const flags = useGameStore((s) => s.state?.chapters[s.chapterId]?.flags ?? EMPTY_FLAGS);
+  const setFlags = useGameStore((s) => s.setFlags);
+  const closeHackerConsole = useUiStore((s) => s.closeHackerConsole);
+
+  const config = useMemo(() => resolveHackerConfig(content?.hackerConsole), [content?.hackerConsole]);
+  const completed = flags[config.flag] === true;
+
+  const [game, setGame] = useState<HackerGameState>(() => createHackerGame(config));
+  const [paused, setPaused] = useState(false);
+  const [mountProgress, setMountProgress] = useState(0);
+  const [entering, setEntering] = useState(false);
+  const [enterError, setEnterError] = useState<string | null>(null);
+  const enteringRef = useRef(false);
+
+  const activeStage = isHackerStageActive(game.phase);
+  const failed = game.failure !== null;
+
+  const enterTargetChapter = useCallback(async (): Promise<void> => {
+    if (enteringRef.current) return;
+    enteringRef.current = true;
+    setEntering(true);
+    setEnterError(null);
+    const store = useGameStore.getState();
+    store.ensureChapterState(config.enterChapterId);
+    let ok = false;
+    try {
+      ok = await store.switchChapter(config.enterChapterId);
+    } catch {
+      ok = false;
+    }
+    enteringRef.current = false;
+    if (ok) {
+      useUiStore.getState().closeHackerConsole();
+    } else {
+      setEntering(false);
+      setEnterError("无法进入下一章：请确认章节内容可用后重试。");
+    }
+  }, [config.enterChapterId]);
+
+  // 阶段倒计时：仅在激活阶段、未暂停、未失败时推进。
+  useEffect(() => {
+    if (!activeStage || paused || failed) return;
+    let last = Date.now();
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const delta = Math.min(MAX_TICK_DELTA_MS, Math.max(0, now - last));
+      last = now;
+      setGame((prev) => tickHacker(prev, delta));
+    }, TICK_MS);
+    return () => clearInterval(timer);
+  }, [activeStage, paused, failed, game.phase, game.attempt]);
+
+  // 成功后的挂载进度动画（约 1.5s）→ 自动进入下一章。
+  useEffect(() => {
+    if (game.phase !== "success") return;
+    setMountProgress(0);
+    let current = 0;
+    const timer = setInterval(() => {
+      current = Math.min(100, current + MOUNT_STEP_PERCENT);
+      setMountProgress(current);
+      if (current >= 100) {
+        clearInterval(timer);
+        void enterTargetChapter();
+      }
+    }, MOUNT_STEP_MS);
+    return () => clearInterval(timer);
+  }, [game.phase, enterTargetChapter]);
+
+  if (!content?.hackerConsole) return null;
+
+  const handleStart = (): void => {
+    setPaused(false);
+    setGame((prev) => startHackerGame(prev, config));
+  };
+
+  const handleRetry = (): void => {
+    setPaused(false);
+    setGame((prev) => retryHacker(prev, config));
+  };
+
+  const handleExit = (): void => {
+    closeHackerConsole();
+  };
+
+  const handleSubmitInject = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (game.phase !== "inject" || failed || paused) return;
+    const input = game.injectInput;
+    if (normalizeShortCode(input).length === 0) return;
+    const correct = isShortCodeMatch(game.shortCode, input);
+    setGame((prev) => submitInjectCode({ ...prev, injectInput: input }));
+    if (correct) {
+      // 成功：写 flags.hackCompleted（或配置的 flag）=true 与 flags.imageMounted=true，立即保存
+      setFlags({ [config.flag]: true, imageMounted: true }, { immediate: true });
+    }
+  };
+
+  const renderHeader = (): ReactElement => (
+    <div className="xp-hacker-head">
+      <span className="xp-hacker-title">{config.title}</span>
+      <span className="xp-hacker-target">目标：{config.fileId}（{config.targetLabel}）</span>
+    </div>
+  );
+
+  const renderTopButtons = (showPause: boolean): ReactElement => (
+    <div className="xp-hacker-topbtns">
+      {showPause && (
+        <button type="button" className="xp-btn xp-btn-small" onClick={() => setPaused((value) => !value)}>
+          {paused ? "继续" : "暂停"}
+        </button>
+      )}
+      <button type="button" className="xp-btn xp-btn-small" onClick={handleExit}>
+        退出
+      </button>
+    </div>
+  );
+
+  const renderIntro = (): ReactElement => (
+    <div className="xp-hacker-screen">
+      <h2 className="xp-hacker-h2">{config.title}</h2>
+      <p className="xp-hacker-line">目标：{config.fileId}（{config.targetLabel}）</p>
+      <p className="xp-hacker-line xp-hacker-dim">尝试建立临时会话…</p>
+      <p className="xp-hacker-line xp-hacker-dim">
+        模拟入侵分三步：端口扫描 → 防火墙破解 → 会话注入。每步限时，失败可无限重试。
+      </p>
+      <div className="xp-hacker-actions">
+        <button type="button" className="xp-btn xp-btn-primary" onClick={handleStart}>
+          开始
+        </button>
+        <button type="button" className="xp-btn" onClick={handleExit}>
+          退出
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderAlready = (): ReactElement => (
+    <div className="xp-hacker-screen">
+      <h2 className="xp-hacker-h2 xp-hacker-success">{config.successText}</h2>
+      <p className="xp-hacker-line">{formatMountProgress(config.mountText, 100)}</p>
+      <p className="xp-hacker-line">连接建立。</p>
+      {enterError && (
+        <p className="xp-hacker-error" role="alert">
+          {enterError}
+        </p>
+      )}
+      <div className="xp-hacker-actions">
+        <button
+          type="button"
+          className="xp-btn xp-btn-primary"
+          disabled={entering}
+          onClick={() => void enterTargetChapter()}
+        >
+          {entering ? "正在进入…" : "进入第二章"}
+        </button>
+        <button type="button" className="xp-btn" onClick={handleExit}>
+          退出
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderFailure = (): ReactElement => (
+    <div className="xp-hacker-screen">
+      <h2 className="xp-hacker-h2 xp-hacker-error-title">连接中断</h2>
+      <p className="xp-hacker-error" role="alert">
+        {hackerFailureText(game.failure)}
+      </p>
+      <div className="xp-hacker-actions">
+        <button type="button" className="xp-btn xp-btn-primary" onClick={handleRetry}>
+          重试
+        </button>
+        <button type="button" className="xp-btn" onClick={handleExit}>
+          退出
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderScan = (): ReactElement => (
+    <div className="xp-hacker-stage">
+      <h3 className="xp-hacker-stage-title">
+        <span className="xp-hacker-step">[1/3]</span> 端口扫描
+      </h3>
+      <p className="xp-hacker-line">在倒计时内点击所有闪烁的开放端口。</p>
+      <div className="xp-hacker-grid" role="group" aria-label="端口列表">
+        {game.scanNodes.map((node) => {
+          const disabled = !node.open || node.lit || paused;
+          return (
+            <button
+              key={node.id}
+              type="button"
+              className={`xp-hacker-port ${node.open ? "is-open" : "is-closed"} ${node.lit ? "is-lit" : ""}`}
+              disabled={disabled}
+              onClick={() => setGame((prev) => clickScanNode(prev, node.id, config))}
+              aria-label={`端口 ${node.port} ${node.open ? (node.lit ? "已点亮" : "开放") : "关闭"}`}
+            >
+              <span className="xp-hacker-port-num">:{node.port}</span>
+              <span className="xp-hacker-port-state">
+                {node.lit ? "OPEN ✓" : node.open ? "OPEN" : "CLOSED"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderFirewall = (): ReactElement => (
+    <div className="xp-hacker-stage">
+      <h3 className="xp-hacker-stage-title">
+        <span className="xp-hacker-step">[2/3]</span> 防火墙
+      </h3>
+      <p className="xp-hacker-line">匹配同一来源的端口对，避开蜜罐节点（红色）。错点扣 3 秒。</p>
+      <div className="xp-hacker-grid xp-hacker-grid-fw" role="group" aria-label="防火墙节点">
+        {game.firewallNodes.map((node) => {
+          const selected = game.selectedFirewallId === node.id;
+          const honeypot = node.kind === "honeypot";
+          return (
+            <button
+              key={node.id}
+              type="button"
+              className={`xp-hacker-fw ${honeypot ? "is-honeypot" : "is-service"} ${selected ? "is-selected" : ""} ${
+                node.matched ? "is-matched" : ""
+              }`}
+              disabled={node.matched || paused}
+              onClick={() => setGame((prev) => clickFirewallNode(prev, node.id, config))}
+              aria-label={
+                honeypot
+                  ? `蜜罐节点 ${node.source}`
+                  : `来源 ${node.source} 端口${node.matched ? " 已匹配" : ""}`
+              }
+            >
+              <span className="xp-hacker-fw-src">{honeypot ? "HONEY" : `SRC ${node.source}`}</span>
+              <span className="xp-hacker-fw-tag">
+                {node.matched ? "已匹配" : honeypot ? "蜜罐" : selected ? "已选中" : "端口"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="xp-hacker-feedback" aria-live="polite">
+        {game.firewallFeedback === "matched"
+          ? "端口对匹配成功。"
+          : game.firewallFeedback === "mismatch"
+            ? "规则拒绝：端口不匹配，错点扣 3 秒。"
+            : game.firewallFeedback === "honeypot"
+              ? "规则拒绝：触碰到蜜罐，错点扣 3 秒。"
+              : ""}
+      </div>
+    </div>
+  );
+
+  const renderInject = (): ReactElement => (
+    <div className="xp-hacker-stage">
+      <h3 className="xp-hacker-stage-title">
+        <span className="xp-hacker-step">[3/3]</span> 会话注入
+      </h3>
+      <p className="xp-hacker-line">输入屏幕上显示的会话短码。</p>
+      <div className="xp-hacker-code" aria-label={`会话短码 ${game.shortCode}`}>
+        <span className="xp-hacker-code-label">SESSION CODE</span>
+        <span className="xp-hacker-code-value">{game.shortCode}</span>
+      </div>
+      <form className="xp-hacker-inject-form" onSubmit={handleSubmitInject}>
+        <input
+          className="xp-input xp-hacker-input"
+          type="text"
+          value={game.injectInput}
+          onChange={(event) => setGame((prev) => setInjectInput(prev, event.target.value))}
+          placeholder="输入短码，例如 XX-XX"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          disabled={paused}
+          aria-label="会话短码"
+        />
+        <button type="submit" className="xp-btn xp-btn-primary" disabled={paused || game.injectInput.trim().length === 0}>
+          注入
+        </button>
+      </form>
+    </div>
+  );
+
+  const renderSuccess = (): ReactElement => (
+    <div className="xp-hacker-screen">
+      <h2 className="xp-hacker-h2 xp-hacker-success">{config.successText}</h2>
+      <p className="xp-hacker-line">{formatMountProgress(config.mountText, mountProgress)}</p>
+      <div className="xp-hacker-mountbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={mountProgress}>
+        <div className="xp-hacker-mountbar-fill" style={{ width: `${mountProgress}%` }} />
+      </div>
+      {mountProgress >= 100 && <p className="xp-hacker-line">连接建立。</p>}
+      {mountProgress >= 100 && entering && <p className="xp-hacker-line xp-hacker-dim">正在进入 {config.enterChapterId} …</p>}
+      {enterError && (
+        <div className="xp-hacker-error-box">
+          <p className="xp-hacker-error" role="alert">
+            {enterError}
+          </p>
+          <div className="xp-hacker-actions">
+            <button
+              type="button"
+              className="xp-btn xp-btn-primary"
+              disabled={entering}
+              onClick={() => void enterTargetChapter()}
+            >
+              重试进入
+            </button>
+            <button type="button" className="xp-btn" onClick={handleExit}>
+              退出
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderStageBody = (): ReactElement => {
+    if (game.phase === "success") return renderSuccess();
+    if (completed) return renderAlready();
+    if (game.phase === "intro") return renderIntro();
+    if (failed) return renderFailure();
+    if (game.phase === "scan") return renderScan();
+    if (game.phase === "firewall") return renderFirewall();
+    return renderInject();
+  };
+
+  const guide = hackerStageGuide(game.phase);
+  const showTimer = activeStage && !failed && !completed;
+  const secondsLeft = hackerSecondsLeft(game.timeLeftMs);
+  const urgent = secondsLeft <= 10;
+
+  return (
+    <div className="xp-hacker-overlay" role="dialog" aria-modal="true" aria-label={config.title}>
+      <div className="xp-hacker-panel">
+        <div className="xp-hacker-bar">
+          {renderHeader()}
+          {showTimer && (
+            <span className={`xp-hacker-timer ${urgent ? "is-urgent" : ""}`} aria-live="off">
+              剩余 {secondsLeft}s
+            </span>
+          )}
+          {renderTopButtons(activeStage && !failed && !completed)}
+        </div>
+        {guide && !completed && !failed && (
+          <div className="xp-hacker-guide">
+            {guide.stepLabel} {guide.title}
+          </div>
+        )}
+        <div className="xp-hacker-body">{renderStageBody()}</div>
+        {paused && activeStage && !failed && !completed && (
+          <div className="xp-hacker-paused" role="status">
+            <p>已暂停</p>
+            <div className="xp-hacker-actions">
+              <button type="button" className="xp-btn xp-btn-primary" onClick={() => setPaused(false)}>
+                继续
+              </button>
+              <button type="button" className="xp-btn" onClick={handleExit}>
+                退出
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

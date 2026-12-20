@@ -151,6 +151,19 @@ npm start           # 等价于 npm run start -w server → node server/dist/ind
 
 `chapter.json` 中图片 `src` 形如 `/content-assets/chapter-01/group_photo.png`，只要保持文件名不变即可自动生效；如更换格式/文件名，需要同步修改 `content/chapters/chapter-01/chapter.json` 中的 `src`。
 
+> 占位图说明：`group_photo.png`（合影）与 `debug_screenshot.png`（旧截图）目前**保留程序生成的像素风占位图**（2026-12-20 确认，游戏内可正常显示），后续可随时按上面的方式覆盖替换。
+
+### 版权与素材授权提示（风险标注）
+
+以下两件外部素材为项目使用者提供，**当前尚未确认可商用授权**，仅供个人学习/测试/演示使用；在公开发布或商业使用前，请取得授权或替换为无版权风险的素材：
+
+| 素材 | 位置 | 来源/风险说明 |
+|---|---|---|
+| 背景音乐《Mind Heist》 | `client/public/audio/bgm.mp3`（原始文件 `source/Mind Heist - Zack Hemsey.mp3`） | 曲目为 Zack Hemsey 的作品，版权归原作者/版权方所有；需自行确认使用许可，或替换为可商用/无版权音乐（同名覆盖 `bgm.mp3` 即可，构建时会按文件是否存在自动启用） |
+| 小黑猫形象图 | `client/src/agent/assets/cat.png` | 使用豆包 AI 生成并去除水印后作为游戏内常驻小黑猫形象；AI 生成素材的商用条款与去水印后的使用风险需自行确认，或替换为原创/已授权素材（同名覆盖即可） |
+
+> 其余素材（`mysql_hint.png`、`group_photo.png`、`debug_screenshot.png` 占位图等）为项目使用者提供或程序生成；游戏内不包含真实品牌标识、真实机构名称、真实案件或真实人物。
+
 ## 安全与隐私说明
 
 - 谜题答案与校验规则仅存在于 `content/` 与 `server/`；`GET /api/chapters/:chapterId/content` 深拷贝后移除全部 `puzzles[].answer`。

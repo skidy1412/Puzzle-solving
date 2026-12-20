@@ -260,6 +260,98 @@ function QuestionArt(): ReactElement {
   );
 }
 
+function RecycleBinArt(): ReactElement {
+  return (
+    <>
+      <rect x="3" y="2" width="10" height="2" fill="#9aa3ad" />
+      <rect x="6" y="1" width="4" height="1" fill="#c3cad2" />
+      <rect x="3" y="4" width="10" height="11" fill="#7d8792" />
+      <rect x="4" y="5" width="8" height="9" fill="#b7c0c9" />
+      <rect x="4" y="5" width="8" height="1" fill="#e6ecf1" />
+      <rect x="5" y="7" width="1" height="6" fill="#8f99a4" />
+      <rect x="7" y="7" width="1" height="6" fill="#8f99a4" />
+      <rect x="9" y="7" width="1" height="6" fill="#8f99a4" />
+      <rect x="3" y="14" width="10" height="1" fill="#4d555e" />
+      <rect x="6" y="9" width="3" height="1" fill="#3d7fc4" />
+      <rect x="5" y="10" width="1" height="1" fill="#3d7fc4" />
+      <rect x="9" y="8" width="1" height="1" fill="#3d7fc4" />
+    </>
+  );
+}
+
+function ArchiveArt(): ReactElement {
+  return (
+    <>
+      <rect x="2" y="2" width="12" height="12" fill="#6b4a17" />
+      <rect x="3" y="3" width="10" height="10" fill="#d9a441" />
+      <rect x="3" y="3" width="10" height="1" fill="#f5cf7a" />
+      <rect x="6" y="2" width="3" height="12" fill="#b9872c" />
+      <rect x="6" y="3" width="2" height="1" fill="#fff0c0" />
+      <rect x="7" y="4" width="1" height="1" fill="#6b4a17" />
+      <rect x="6" y="5" width="1" height="1" fill="#fff0c0" />
+      <rect x="7" y="6" width="1" height="1" fill="#6b4a17" />
+      <rect x="6" y="7" width="1" height="1" fill="#fff0c0" />
+      <rect x="7" y="8" width="1" height="1" fill="#6b4a17" />
+      <rect x="6" y="9" width="2" height="2" fill="#8a8a8a" />
+      <rect x="7" y="10" width="1" height="1" fill="#3d3d3d" />
+    </>
+  );
+}
+
+function WorksheetArt(): ReactElement {
+  return (
+    <>
+      <rect x="2" y="2" width="12" height="12" fill="#2f6b3a" />
+      <rect x="3" y="3" width="10" height="10" fill="#f7fbf3" />
+      <rect x="3" y="3" width="10" height="2" fill="#3f8a4f" />
+      <rect x="3" y="6" width="10" height="1" fill="#b9d3bd" />
+      <rect x="3" y="8" width="10" height="1" fill="#b9d3bd" />
+      <rect x="3" y="10" width="10" height="1" fill="#b9d3bd" />
+      <rect x="6" y="3" width="1" height="10" fill="#b9d3bd" />
+      <rect x="10" y="3" width="1" height="10" fill="#b9d3bd" />
+      <rect x="4" y="7" width="2" height="1" fill="#5b7fa8" />
+      <rect x="7" y="9" width="2" height="1" fill="#5b7fa8" />
+      <rect x="11" y="11" width="1" height="1" fill="#c0563a" />
+    </>
+  );
+}
+
+function ProgramArt(): ReactElement {
+  return (
+    <>
+      <rect x="1" y="2" width="14" height="12" fill="#3b3b3b" />
+      <rect x="1" y="2" width="14" height="2" fill="#1f3f8f" />
+      <rect x="2" y="3" width="2" height="1" fill="#e6e6e6" />
+      <rect x="2" y="5" width="12" height="8" fill="#cfd6dd" />
+      <rect x="4" y="6" width="2" height="6" fill="#5c6873" />
+      <rect x="6" y="7" width="5" height="2" fill="#e0ad24" />
+      <rect x="9" y="9" width="2" height="2" fill="#5c6873" />
+      <rect x="3" y="12" width="10" height="1" fill="#8f99a4" />
+    </>
+  );
+}
+
+function CatArt(): ReactElement {
+  return (
+    <>
+      <rect x="3" y="3" width="2" height="3" fill="#f4f6fb" />
+      <rect x="11" y="3" width="2" height="3" fill="#f4f6fb" />
+      <rect x="4" y="4" width="1" height="2" fill="#f2b8c8" />
+      <rect x="11" y="4" width="1" height="2" fill="#f2b8c8" />
+      <rect x="4" y="5" width="8" height="7" fill="#f4f6fb" />
+      <rect x="3" y="6" width="10" height="5" fill="#f4f6fb" />
+      <rect x="5" y="7" width="2" height="2" fill="#5da8e6" />
+      <rect x="9" y="7" width="2" height="2" fill="#5da8e6" />
+      <rect x="6" y="8" width="1" height="1" fill="#263253" />
+      <rect x="9" y="8" width="1" height="1" fill="#263253" />
+      <rect x="7" y="9" width="2" height="1" fill="#f28fa8" />
+      <rect x="6" y="12" width="5" height="2" fill="#f4f6fb" />
+      <rect x="4" y="11" width="1" height="1" fill="#e4eaf7" />
+      <rect x="11" y="11" width="1" height="1" fill="#e4eaf7" />
+    </>
+  );
+}
+
 function renderArt(name: string): ReactElement {
   switch (name) {
     case "folder":
@@ -280,6 +372,16 @@ function renderArt(name: string): ReactElement {
       return <HintsArt />;
     case "notepad":
       return <NotepadArt />;
+    case "recycle-bin":
+      return <RecycleBinArt />;
+    case "archive":
+      return <ArchiveArt />;
+    case "worksheet":
+      return <WorksheetArt />;
+    case "program":
+      return <ProgramArt />;
+    case "cat":
+      return <CatArt />;
     case "speaker":
       return (
         <>
@@ -324,9 +426,12 @@ export function PixelIcon({ name, size = 32, className }: PixelIconProps): React
 }
 
 /** 根据文件类型/锁状态返回图标 key。 */
-export function iconForFile(file: { type: string; lock?: unknown }): string {
+export function iconForFile(file: { type: string; lock?: unknown; programId?: string }): string {
   if (file.type === "folder") return "folder";
   if (file.type === "image") return "image";
+  if (file.type === "archive") return "archive";
+  if (file.type === "program") return file.programId === "white-cat" ? "cat" : "program";
+  if (file.type === "worksheet") return "worksheet";
   if (file.lock) return "text-locked";
   return "text";
 }

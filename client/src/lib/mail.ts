@@ -1,4 +1,5 @@
 import type { Email, EmailFolder, Flags } from "../api/types";
+import { matchesCondition } from "./flags";
 
 /**
  * 虚拟邮件客户端纯逻辑：邮箱地址动态匹配、登录记录判定与切换规则、
@@ -145,13 +146,7 @@ export function planMailboxSwitch(current: MailboxId, flags: Flags | undefined |
 
 /** 邮件显示条件：condition 为 "flag:<name>" 时仅当对应 flag 为 true 才显示。 */
 export function isEmailVisible(email: Email, flags: Flags | undefined | null): boolean {
-  const condition = email.condition;
-  if (!condition) return true;
-  if (condition.startsWith("flag:")) {
-    const key = condition.slice("flag:".length).trim();
-    return flags?.[key] === true;
-  }
-  return true;
+  return matchesCondition(email.condition, flags);
 }
 
 export function getEmailsForFolder(
@@ -247,12 +242,55 @@ export function clueEmailErrorMessage(code: string | null | undefined): string {
 }
 
 /** 发送成功弹窗正文（逐行文本；仅用于内存展示，不落盘/不写日志）。 */
-export function buildClueEmailSentLines(email: string, siteDomain?: string | null): string[] {
+export function buildClueEmailSentLines(email: string, siteDomain?: string | null, chapterLabel?: string | null): string[] {
   const domain = siteDomain && siteDomain.trim() ? siteDomain.trim().replace(/\/+$/, "") : CLUE_EMAIL_DEFAULT_DOMAIN;
+  const chapter = chapterLabel && chapterLabel.trim() ? chapterLabel.trim() : "第一章";
   return [
     `邮件已发送至：${email}`,
     "请查收你的邮箱（若未收到请检查垃圾邮件箱）。",
     `接下来的线索，还藏在你来过的地方：${domain}`,
-    "第一章到此告一段落，等待邮件线索继续冒险。",
+    `${chapter}到此告一段落，等待邮件线索继续冒险。`,
   ];
+}
+
+// ---------- M2（8.3.4 / 8.3.9 / 8.3.10）：第二章免登录邮箱与线索邮件表单 ----------
+
+/** 邮件客户端是否为免登录 open 模式（第二章）。 */
+export function isOpenMailMode(content: { mail?: { mode?: string } } | null | undefined): boolean {
+  return content?.mail?.mode === "open";
+}
+
+/** open 模式：直接按文件夹列出本章全部可见邮件（按时间倒序）。 */
+export function getEmailsForOpenFolder(
+  emails: Email[] | undefined | null,
+  folder: EmailFolder,
+  flags: Flags | undefined | null,
+): Email[] {
+  return (emails ?? [])
+    .filter((email) => email.folder === folder && isEmailVisible(email, flags))
+    .slice()
+    .sort((a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : 0));
+}
+
+/**
+ * 现实邮箱线索表单是否显示：
+ * - clueEmail.requiredFlag 存在时：flags[requiredFlag] === true；
+ * - 缺省（第一章）：沿用 flags.keyInfoFound === true。
+ */
+export function isClueEmailFormVisible(
+  content: { clueEmail?: { requiredFlag?: string } } | null | undefined,
+  flags: Flags | undefined | null,
+): boolean {
+  const clueEmail = content?.clueEmail;
+  if (!clueEmail) return false;
+  const required = typeof clueEmail.requiredFlag === "string" ? clueEmail.requiredFlag.trim() : "";
+  if (required) return flags?.[required] === true;
+  return flags?.keyInfoFound === true;
+}
+
+/** 从章节标题提取“第X章”简称（如“第二章：示例标题”→“第二章”）；没有则返回 null。 */
+export function chapterOrdinalLabel(title: string | null | undefined): string | null {
+  if (typeof title !== "string") return null;
+  const match = /^(第[一二三四五六七八九十百零〇\d]+章)/.exec(title.trim());
+  return match ? (match[1] as string) : null;
 }

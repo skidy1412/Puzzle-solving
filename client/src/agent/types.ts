@@ -6,6 +6,7 @@ import type { Flags } from "../api/types";
 
 /** 章节阶段标识（会作为 LLM 上下文的非敏感摘要发送）。 */
 export type AgentStage =
+  // 第一章
   | "guest-start"
   | "owner-explore"
   | "memo-reply"
@@ -15,7 +16,17 @@ export type AgentStage =
   | "second-mail"
   | "key-info"
   | "mail-form"
-  | "complete";
+  | "complete"
+  // 第二章 + 2026 插曲（进度见 ./chapter02.ts）
+  | "ch2-recycle"
+  | "ch2-zip"
+  | "ch2-duty"
+  | "ch2-2026-search"
+  | "ch2-2026-source"
+  | "ch2-2026-return"
+  | "ch2-shadow"
+  | "ch2-merge"
+  | "ch2-complete";
 
 /** 对话面板的三个快捷按钮。 */
 export type QuickAction = "hint" | "goal" | "chat";

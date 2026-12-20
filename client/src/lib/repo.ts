@@ -1,4 +1,5 @@
-import type { RepoFile } from "../api/types";
+import type { ChapterEndConfig, Flags, IssueAttachment, RepoCommit, RepoFile, RepoIssue } from "../api/types";
+import { matchesCondition } from "./flags";
 
 /**
  * CodeHub 仓库视图纯逻辑：文件路径规范化、目录树构建、默认选中文件、
@@ -165,4 +166,72 @@ export function repoFileLanguage(file: RepoFile): string {
 /** Issue 状态归一化：closed（忽略大小写）视为 closed，其余显示 open。 */
 export function normalizeIssueStatus(status: string | undefined | null): "open" | "closed" {
   return (status ?? "").trim().toLowerCase() === "closed" ? "closed" : "open";
+}
+
+/** M2（8.2）：按 condition（"flag:<name>"）过滤 Issue；无 condition 的 Issue 始终可见。 */
+export function getVisibleIssues(
+  issues: RepoIssue[] | undefined | null,
+  flags: Flags | undefined | null,
+): RepoIssue[] {
+  return (issues ?? []).filter((issue) => matchesCondition(issue.condition, flags));
+}
+
+/** M2（8.2）：Issue 附件下载成功后写入的 flag 键：attachment.flag 优先，否则 downloaded:<name>。 */
+export function issueAttachmentFlag(attachment: IssueAttachment): string {
+  const explicit = typeof attachment.flag === "string" ? attachment.flag.trim() : "";
+  return explicit || `downloaded:${attachment.name}`;
+}
+
+/** M2（8.2）：下载 Issue 附件后写入的 flag 键；无附件返回 null。 */
+export function issueDownloadFlag(issue: RepoIssue): string | null {
+  if (!issue.attachment || typeof issue.attachment.name !== "string" || !issue.attachment.name) return null;
+  return issueAttachmentFlag(issue.attachment);
+}
+
+/** M2（8.2）：附件对应的桌面文件名（grantsFile 优先，否则附件名）。 */
+export function issueGrantedFile(attachment: IssueAttachment): string {
+  const granted = typeof attachment.grantsFile === "string" ? attachment.grantsFile.trim() : "";
+  return granted || attachment.name;
+}
+
+/** M2（8.3.5）：仓库文件下载后写入的 flag 键：downloaded:<fileId || path>。 */
+export function repoFileDownloadFlag(file: Pick<RepoFile, "fileId" | "path">): string {
+  const explicit = typeof file.fileId === "string" ? file.fileId.trim() : "";
+  const target = explicit || normalizeRepoPath(file.path) || file.path;
+  return `downloaded:${target}`;
+}
+
+/** 章节末动态在仓库页的展示数据（新提交 / 新分支）。 */
+export interface RepoChapterEndView {
+  branch?: string;
+  commit?: RepoCommit;
+}
+
+/**
+ * M2（8.3.5）：按章末配置与 flags 计算某仓库页要追加显示的提交/分支。
+ * 仅在 flags[chapterEnd.flag] 为 true 且 repoId 匹配（若配置）时返回；不硬编码提交信息/分支名。
+ */
+export function getRepoChapterEnd(
+  config: ChapterEndConfig | null | undefined,
+  repoId: string | null | undefined,
+  flags: Flags | undefined | null,
+): RepoChapterEndView | null {
+  if (!config) return null;
+  const flag = typeof config.flag === "string" ? config.flag.trim() : "";
+  if (flag && flags?.[flag] !== true) return null;
+  if (typeof config.repoId === "string" && config.repoId.trim().length > 0 && config.repoId !== repoId) return null;
+  const view: RepoChapterEndView = {};
+  if (typeof config.branch === "string" && config.branch.trim().length > 0) {
+    view.branch = config.branch.trim();
+  }
+  if (config.commit) {
+    const commit = config.commit;
+    view.commit = {
+      hash: typeof commit.hash === "string" ? commit.hash : "",
+      author: typeof commit.author === "string" ? commit.author : "",
+      message: typeof commit.message === "string" ? commit.message : "",
+      time: typeof commit.timeLabel === "string" ? commit.timeLabel : "",
+    };
+  }
+  return view.branch || view.commit ? view : null;
 }

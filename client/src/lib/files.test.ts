@@ -9,6 +9,7 @@ import {
   getAccountFiles,
   getDesktopEntries,
   isAdFlyerFile,
+  isShowIfSatisfied,
   parseMachineId,
 } from "./files";
 
@@ -128,5 +129,81 @@ describe("parseMachineId", () => {
     expect(parseMachineId(content.boot.lines)).toBe("dev-lin-0713");
     expect(parseMachineId([{ text: "Memory Test OK" }])).toBeNull();
     expect(parseMachineId([])).toBeNull();
+  });
+});
+
+describe("showIf 条件可见文件（M2）", () => {
+  const gatedContent: ChapterContent = {
+    ...content,
+    files: [
+      ...files,
+      {
+        id: "backup.img",
+        accountId: "owner",
+        parentId: null,
+        type: "program",
+        name: "backup.img",
+        showIf: { flag: "demoDownloaded" },
+      },
+      {
+        id: "always.txt",
+        accountId: "owner",
+        parentId: null,
+        type: "text",
+        name: "always.txt",
+        content: "x",
+        showIf: { flag: "demoMode", equals: "special" },
+      },
+    ],
+    accounts: [
+      content.accounts[0]!,
+      {
+        ...content.accounts[1]!,
+        desktop: { wallpaper: "classic-teal", icons: ["always.txt", "owner-note", "backup.img"] },
+      },
+    ],
+  };
+
+  it("equals 缺省为 true，仅严格等于 true 时可见", () => {
+    expect(isShowIfSatisfied(undefined, {})).toBe(true);
+    expect(isShowIfSatisfied({ flag: "demoDownloaded" }, {})).toBe(false);
+    expect(isShowIfSatisfied({ flag: "demoDownloaded" }, { demoDownloaded: false })).toBe(false);
+    expect(isShowIfSatisfied({ flag: "demoDownloaded" }, { demoDownloaded: true })).toBe(true);
+  });
+
+  it("equals 指定其他值时按严格相等判断", () => {
+    expect(isShowIfSatisfied({ flag: "demoMode", equals: "special" }, { demoMode: "special" })).toBe(true);
+    expect(isShowIfSatisfied({ flag: "demoMode", equals: "special" }, { demoMode: true })).toBe(false);
+    expect(isShowIfSatisfied({ flag: "demoMode", equals: "special" }, {})).toBe(false);
+  });
+
+  it("条件不满足的文件不出现在账户文件与桌面图标中；满足后按 icons 顺序出现", () => {
+    const owner = gatedContent.accounts[1]!;
+    const hiddenIds = getAccountFiles(gatedContent, "owner", {}).map((f) => f.id);
+    expect(hiddenIds).not.toContain("backup.img");
+    expect(hiddenIds).not.toContain("always.txt");
+
+    const desktopHidden = getDesktopEntries(gatedContent, owner, {});
+    expect(desktopHidden.map((f) => f.id)).not.toContain("backup.img");
+
+    const flags = { demoDownloaded: true, demoMode: "special" };
+    const visible = getAccountFiles(gatedContent, "owner", flags);
+    expect(visible.map((f) => f.id)).toContain("backup.img");
+    expect(visible.map((f) => f.id)).toContain("always.txt");
+
+    const desktopVisible = getDesktopEntries(gatedContent, owner, flags);
+    expect(desktopVisible.map((f) => f.id)).toEqual([
+      "always.txt",
+      "owner-note",
+      "backup.img",
+      "owner-ad",
+      "owner-shot",
+    ]);
+  });
+
+  it("新文件类型标签与图标映射", () => {
+    expect(fileTypeLabel("archive")).toBe("压缩文件");
+    expect(fileTypeLabel("worksheet")).toBe("表格文件");
+    expect(fileTypeLabel("program")).toBe("程序");
   });
 });

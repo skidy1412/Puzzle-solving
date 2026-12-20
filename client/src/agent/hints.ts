@@ -5,6 +5,11 @@
 import type { Hint } from "../api/types";
 import { getHintLevel } from "../lib/flags";
 import {
+  CH2_HINT_ORDER,
+  isCh2HintPending,
+  isChapter02Progress,
+} from "./chapter02";
+import {
   isDdosStopped,
   isDdosTriggered,
   isEncryptedMemoUnlocked,
@@ -19,7 +24,7 @@ import {
 } from "./progress";
 import type { AgentProgress } from "./types";
 
-/** 9 条提示与谜题的主线顺序（hint id 契约见设计文档 8B.1）。 */
+/** 第一章 9 条提示 + 第二章 8 条提示（hint id 契约见设计文档 8B.1 / ARCHITECTURE 8.3.10/8.3.11）。 */
 export const HINT_ORDER = [
   "hint-owner-password",
   "hint-mysql-login",
@@ -30,6 +35,7 @@ export const HINT_ORDER = [
   "hint-ddos",
   "hint-capture",
   "hint-zhou-mail",
+  ...CH2_HINT_ORDER,
 ] as const;
 
 const HINT_RANK: Record<string, number> = HINT_ORDER.reduce<Record<string, number>>((acc, id, index) => {
@@ -43,7 +49,8 @@ export function hintRank(hintId: string): number {
 }
 
 /** 某条提示当前是否与玩家的待办相关（未解决/尚未到阶段则不相关）。 */
-export function isHintPending(hintId: string, p: AgentProgress): boolean {
+export function isHintPending(hintId: string, p: AgentProgress, newsTotal?: number): boolean {
+  if (isChapter02Progress(p)) return isCh2HintPending(hintId, p, newsTotal);
   switch (hintId) {
     case "hint-owner-password":
       return !isOwnerUnlocked(p);
@@ -74,9 +81,9 @@ export function hintLevelForProgress(p: AgentProgress, hintId: string, totalStep
   return Math.min(Math.max(0, Math.floor(totalSteps)), raw);
 }
 
-export function getActiveHints(p: AgentProgress, hints: Hint[]): Hint[] {
+export function getActiveHints(p: AgentProgress, hints: Hint[], newsTotal?: number): Hint[] {
   return hints
-    .filter((hint) => isHintPending(hint.id, p))
+    .filter((hint) => isHintPending(hint.id, p, newsTotal))
     .sort((a, b) => hintRank(a.id) - hintRank(b.id));
 }
 
@@ -97,8 +104,12 @@ export interface HintSelection {
  *  - 同一级不重复（已显示级数来自 flags.hintLevels）；
  *  - 所有待办提示都看完后 hint 为 null，但返回 exhaustedActive 供文案换方向。
  */
-export function chooseNextHint(p: AgentProgress, hints: Hint[]): HintSelection {
-  const activeHints = getActiveHints(p, hints);
+export function chooseNextHint(
+  p: AgentProgress,
+  hints: Hint[],
+  newsTotal?: number,
+): HintSelection {
+  const activeHints = getActiveHints(p, hints, newsTotal);
   const exhaustedActive: Hint[] = [];
   for (const hint of activeHints) {
     const total = hint.steps.length;

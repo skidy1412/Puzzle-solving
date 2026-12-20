@@ -1,7 +1,8 @@
 import { useState, type ReactElement } from "react";
 import { PixelIcon } from "../components/PixelIcon";
 import { programmerMenuItems } from "../config/programmerMenu";
-import { logoutToLogin } from "../state/sessions";
+import { isChapterUnlocked, sortChapters } from "../lib/chapters";
+import { logoutToLogin, switchToChapter } from "../state/sessions";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore, type OpenWindowOptions } from "../state/uiStore";
 
@@ -44,13 +45,18 @@ const PROGRAM_ENTRIES: ProgramEntry[] = [
   },
 ];
 
-/** 开始菜单：程序列表、程序员工具子菜单（占位）、重新启动、注销/切换用户、重置进度。 */
+/** 开始菜单：程序列表、程序员工具子菜单（占位）、章节切换子菜单、重新启动、注销/切换用户、重置进度。 */
 export function StartMenu({ onClose, onRequestReset }: StartMenuProps): ReactElement {
   const content = useGameStore((s) => s.content);
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
+  const chapters = useGameStore((s) => s.chapters);
+  const chapterId = useGameStore((s) => s.chapterId);
+  const playerState = useGameStore((s) => s.state);
   const restartBoot = useGameStore((s) => s.restartBoot);
   const openAppWindow = useUiStore((s) => s.openAppWindow);
   const [programmerOpen, setProgrammerOpen] = useState(false);
+  const [chaptersOpen, setChaptersOpen] = useState(false);
+  const orderedChapters = sortChapters(chapters);
 
   const currentAccount = chapter?.currentAccountId
     ? (content?.accounts.find((account) => account.id === chapter.currentAccountId) ?? null)
@@ -85,6 +91,57 @@ export function StartMenu({ onClose, onRequestReset }: StartMenuProps): ReactEle
               <span>{entry.label}</span>
             </button>
           ))}
+
+          <div
+            className="xp-startmenu-submenu-wrap"
+            onMouseEnter={() => setChaptersOpen(true)}
+            onMouseLeave={() => setChaptersOpen(false)}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              aria-haspopup="true"
+              aria-expanded={chaptersOpen}
+              className={`xp-startmenu-item xp-startmenu-hassub ${chaptersOpen ? "is-open" : ""}`}
+              onClick={() => setChaptersOpen((value) => !value)}
+            >
+              <PixelIcon name="folder" size={18} />
+              <span>章节切换</span>
+              <span className="xp-startmenu-arrow" aria-hidden="true">
+                ▸
+              </span>
+            </button>
+            {chaptersOpen && (
+              <div className="xp-startmenu-submenu xp-startmenu-submenu-chapters xp-raised" role="menu" aria-label="章节切换">
+                {orderedChapters.map((item) => {
+                  const isCurrent = item.id === chapterId;
+                  const unlocked = isChapterUnlocked(playerState, item.id, chapterId);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="menuitem"
+                      aria-current={isCurrent ? "true" : undefined}
+                      className={`xp-startmenu-item xp-startmenu-subitem xp-startmenu-chapter ${isCurrent ? "is-current" : ""}`}
+                      disabled={!unlocked}
+                      onClick={() => {
+                        onClose();
+                        if (!isCurrent) void switchToChapter(item.id);
+                      }}
+                    >
+                      <span className="xp-startmenu-chapter-check" aria-hidden="true">
+                        {isCurrent ? "✓" : unlocked ? "·" : ""}
+                      </span>
+                      <span className="xp-startmenu-chapter-text">
+                        <span className="xp-startmenu-chapter-title">{item.title}</span>
+                        {!unlocked && <span className="xp-startmenu-chapter-lock">尚未解锁</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <div
             className="xp-startmenu-submenu-wrap"

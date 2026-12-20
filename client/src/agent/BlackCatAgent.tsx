@@ -8,9 +8,11 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from "react";
+import { validatePuzzle } from "../api/client";
 import type { Hint } from "../api/types";
 import { useGameStore } from "../state/gameStore";
 import { CatSprite } from "./CatSprite";
+import { CHAPTER_02_ID, isChapter02Progress, readNewsTotal } from "./chapter02";
 import { MAX_AGENT_INPUT_LENGTH, handleFreeInput, handleQuickAction } from "./engine";
 import { buildAgentChatPayload, requestAgentLlmReply } from "./llm";
 import {
@@ -25,6 +27,11 @@ import {
   type AgentPosition,
   type ViewportSize,
 } from "./position";
+import {
+  resolvePassphraseFreeInput,
+  type PassphraseDecision,
+  type PassphraseStoreDeps,
+} from "./passphrase";
 import { evaluateProactive, type ProactiveMessage } from "./proactive";
 import { toAgentProgress } from "./progress";
 import {
@@ -81,16 +88,47 @@ function initialPosition(): AgentPosition {
   return stored ? clampAgentPosition(stored.x, stored.y, viewport) : defaultAgentPosition(viewport);
 }
 
+/** 当前章节 id：chapterId 或当前内容 id 任一为 chapter-02 即视为第二章。 */
+function resolveAgentChapterId(snapshot: { chapterId: string; content: { id?: string } | null }): string {
+  if (snapshot.chapterId === CHAPTER_02_ID || snapshot.content?.id === CHAPTER_02_ID) return CHAPTER_02_ID;
+  return snapshot.chapterId;
+}
+
 /** 读取当前最新进度（与 store 同步，避免快速连点快捷按钮时用到旧状态）。 */
 function readCurrentProgress(): AgentProgress {
   const snapshot = useGameStore.getState();
-  const chapter = snapshot.state?.chapters[snapshot.chapterId] ?? null;
-  return toAgentProgress(snapshot.chapterId, chapter);
+  const resolvedChapterId = resolveAgentChapterId(snapshot);
+  const chapter =
+    snapshot.state?.chapters[resolvedChapterId] ?? snapshot.state?.chapters[snapshot.chapterId] ?? null;
+  return toAgentProgress(resolvedChapterId, chapter);
 }
 
 function revealHintFromStore(hintId: string, totalSteps: number): boolean {
   return useGameStore.getState().revealHint(hintId, totalSteps);
 }
+
+function readStoreWrongAttempts(): number {
+  const snapshot = useGameStore.getState();
+  const value = snapshot.state?.chapters[snapshot.chapterId]?.stats?.wrongAttempts;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+/** 非 2026 场景的无副作用探测：直接调后端 validate，不写 solvedPuzzles、不计数、不写 flag。 */
+async function probePassphraseFromStore(puzzleId: string, input: string): Promise<boolean> {
+  const snapshot = useGameStore.getState();
+  const chapterId = snapshot.content?.id ?? snapshot.chapterId;
+  const res = await validatePuzzle(chapterId, puzzleId, input);
+  return res.success === true;
+}
+
+/** 口令交互全部复用 gameStore 既有动作（validate / setFlag / recordWrongAttempt）。 */
+const passphraseStoreDeps: PassphraseStoreDeps = {
+  validate: (puzzleId, input) => useGameStore.getState().validate(puzzleId, input),
+  setFlag: (key, value, opts) => useGameStore.getState().setFlag(key, value, opts),
+  recordWrongAttempt: () => useGameStore.getState().recordWrongAttempt(),
+  getWrongAttempts: readStoreWrongAttempts,
+  probe: probePassphraseFromStore,
+};
 
 /** 点击事件里的坐标/布局小工具：开始拖动时记录起点。 */
 interface DragState {
@@ -108,12 +146,17 @@ interface DragState {
  */
 export function BlackCatAgent(): ReactElement | null {
   const content = useGameStore((s) => s.content);
-  const chapter = useGameStore((s) => (s.state ? (s.state.chapters[s.chapterId] ?? null) : null));
-  const chapterId = useGameStore((s) => s.chapterId);
+  const storeChapterId = useGameStore((s) => s.chapterId);
+  const chapterId = resolveAgentChapterId({ chapterId: storeChapterId, content });
+  const chapter = useGameStore((s) => {
+    if (!s.state) return null;
+    return s.state.chapters[chapterId] ?? s.state.chapters[s.chapterId] ?? null;
+  });
   const accountId = chapter?.currentAccountId ?? null;
   const active = Boolean(content && chapter && accountId);
 
   const hints: Hint[] = useMemo(() => content?.hints ?? [], [content]);
+  const newsTotal = useMemo(() => readNewsTotal(content), [content]);
   const snapshot = useMemo(() => toAgentProgress(chapterId, chapter), [chapterId, chapter]);
   const viewport = useViewportSize();
 
@@ -198,7 +241,7 @@ export function BlackCatAgent(): ReactElement | null {
     const result = evaluateProactive(snapshot, getAgentSessionTracker());
     setAgentSessionTracker(result.tracker);
     applyProactive(result.messages);
-  }, [snapshot, content, accountId, applyProactive, clearBubbleTimer]);
+  }, [snapshot, content, accountId, chapterId, applyProactive, clearBubbleTimer]);
 
   // 定时检查“长时间无进展”
   useEffect(() => {
@@ -257,6 +300,7 @@ export function BlackCatAgent(): ReactElement | null {
         hints,
         { revealHint: revealHintFromStore },
         loreIndexRef.current,
+        { newsTotal },
       );
       if (reply.nextLoreIndex !== undefined) loreIndexRef.current = reply.nextLoreIndex;
       appendItems([
@@ -264,7 +308,7 @@ export function BlackCatAgent(): ReactElement | null {
         ...reply.messages.map((text) => ({ role: "assistant" as const, content: text })),
       ]);
     },
-    [appendItems, hints],
+    [appendItems, hints, newsTotal],
   );
 
   const handleSubmit = useCallback(
@@ -280,12 +324,39 @@ export function BlackCatAgent(): ReactElement | null {
       appendItems([{ role: "user", content: trimmed }]);
 
       const progress = readCurrentProgress();
+
+      // 第二章自由输入：先走 2026 口令交互（成功/失败/网络错误/非 2026 命中均由口令流程接管）
+      if (isChapter02Progress(progress)) {
+        busyRef.current = true;
+        setBusy(true);
+        let decision: PassphraseDecision;
+        try {
+          decision = await resolvePassphraseFreeInput(
+            trimmed,
+            progress,
+            useGameStore.getState().content,
+            passphraseStoreDeps,
+          );
+        } catch {
+          decision = { handled: false, messages: [] };
+        }
+        busyRef.current = false;
+        if (!mountedRef.current) return;
+        setBusy(false);
+        if (decision.handled) {
+          appendItems(decision.messages.map((text) => ({ role: "assistant" as const, content: text })));
+          return;
+        }
+      }
+
+      const latestProgress = readCurrentProgress();
       const result = handleFreeInput(
         trimmed,
-        progress,
+        latestProgress,
         hints,
         { revealHint: revealHintFromStore },
         loreIndexRef.current,
+        { newsTotal },
       );
       if (result.nextLoreIndex !== undefined) loreIndexRef.current = result.nextLoreIndex;
 
@@ -295,7 +366,7 @@ export function BlackCatAgent(): ReactElement | null {
         return;
       }
 
-      const payload = buildAgentChatPayload(trimmed, progress, priorHistory);
+      const payload = buildAgentChatPayload(trimmed, latestProgress, priorHistory);
       if (!payload || Date.now() < llmCooldownUntilRef.current) {
         appendItems(localTexts.map((text) => ({ role: "assistant" as const, content: text })));
         return;
@@ -316,7 +387,7 @@ export function BlackCatAgent(): ReactElement | null {
       const replyTexts = llmReply !== null ? [llmReply] : localTexts;
       appendItems(replyTexts.map((text) => ({ role: "assistant" as const, content: text })));
     },
-    [appendItems, hints, input],
+    [appendItems, hints, input, newsTotal],
   );
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>): void => {

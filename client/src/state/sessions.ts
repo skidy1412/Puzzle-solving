@@ -1,6 +1,4 @@
-import { resetAgentSession } from "../agent/session";
-import { clearAutoShownAd } from "../lib/adMarker";
-import { clearCodehubSessionMarker, useBrowserSession } from "./browserSession";
+import { useBrowserSession } from "./browserSession";
 import { useGameStore } from "./gameStore";
 import { useMailSession } from "./mailSession";
 import { useTerminalSession } from "./terminalSession";
@@ -20,12 +18,20 @@ export function logoutToLogin(): void {
   useGameStore.getState().logout();
 }
 
-/** 重置进度：清空会话与窗口、清除弹窗会话标记、重置小黑猫会话 tracker、重建初始存档并重播开机画面。 */
+/** 切换章节：由 gameStore 统一加载目标内容、清理跨章会话态、写存档并播放目标章节 boot。 */
+export function switchToChapter(chapterId: string): Promise<boolean> {
+  return useGameStore.getState().switchChapter(chapterId);
+}
+
+/** 重置当前章节：由 gameStore 仅重置当前章节 state，清理会话与窗口后重播当前章节 boot。 */
+export function resetCurrentChapter(): void {
+  useGameStore.getState().resetCurrentChapter();
+}
+
+/**
+ * 重置全部进度：由 gameStore 统一清空会话与窗口、清除弹窗/CodeHub 会话标记、
+ * 重置小黑猫会话 tracker、重建初始存档（回到第一章）并重播第一章 boot。
+ */
 export function resetAllProgress(): void {
-  resetAllAppSessions();
-  resetAgentSession();
-  clearAutoShownAd();
-  clearCodehubSessionMarker();
-  useUiStore.getState().closeAllWindows();
-  useGameStore.getState().resetProgress();
+  void useGameStore.getState().resetAllProgress();
 }

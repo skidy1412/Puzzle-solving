@@ -1,8 +1,9 @@
 import type { ReactElement } from "react";
 
 /**
- * 桌面壁纸：内置三种原创像素风壁纸（classic-blue / classic-teal / classic-gray），
- * 未知 key 回退 classic-blue；以 "/" 或 "http" 开头的值按 URL 渲染。
+ * 桌面壁纸：内置原创像素风壁纸（第一章 classic-blue / classic-teal / classic-gray；
+ * 第二章 pitch-old 老看台 / terminal-2026 极简远程终端风），未知 key 回退 classic-blue；
+ * 以 "/" 或 "http" 开头的值按 URL 渲染。
  */
 
 interface WallpaperProps {
@@ -115,6 +116,135 @@ function ClassicGrayArt(): ReactElement {
   );
 }
 
+/** 第二章：老看台像素风占位（原创 SVG：看台、顶棚、球场与灯光，不含任何真实标志）。 */
+function PitchOldArt(): ReactElement {
+  const seats: ReactElement[] = [];
+  const seatColors = ["#8f2f2f", "#a13a34", "#c9c4b4", "#7a2626", "#b04a3e"];
+  for (let row = 0; row < 7; row += 1) {
+    for (let col = 0; col < 40; col += 1) {
+      const seed = (row * 37 + col * 19) % 11;
+      if (seed === 0) continue;
+      seats.push(
+        <rect
+          key={`s${row}-${col}`}
+          x={col * 8 + (row % 2) * 4}
+          y={58 + row * 9}
+          width="4"
+          height="4"
+          fill={seatColors[(row * 3 + col) % seatColors.length]}
+          opacity={row < 3 ? 0.85 : 0.65}
+        />,
+      );
+    }
+  }
+  return (
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="pitch-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#101a2e" />
+          <stop offset="60%" stopColor="#243352" />
+          <stop offset="100%" stopColor="#3d4a63" />
+        </linearGradient>
+        <linearGradient id="pitch-grass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#2f6a35" />
+          <stop offset="100%" stopColor="#1c4423" />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="200" fill="url(#pitch-sky)" />
+      {/* 灯光柱 */}
+      <rect x="24" y="14" width="2" height="42" fill="#0b1220" />
+      <rect x="14" y="10" width="22" height="8" fill="#0b1220" />
+      {[16, 20, 24, 28, 32].map((x) => (
+        <rect key={`l1-${x}`} x={x} y="11" width="2" height="2" fill="#fff2b0" opacity="0.95" />
+      ))}
+      <rect x="294" y="14" width="2" height="42" fill="#0b1220" />
+      <rect x="284" y="10" width="22" height="8" fill="#0b1220" />
+      {[286, 290, 294, 298, 302].map((x) => (
+        <rect key={`l2-${x}`} x={x} y="11" width="2" height="2" fill="#fff2b0" opacity="0.95" />
+      ))}
+      {/* 顶棚 */}
+      <rect x="0" y="24" width="320" height="12" fill="#1a2233" />
+      <rect x="0" y="36" width="320" height="4" fill="#2b364d" />
+      {Array.from({ length: 16 }, (_, i) => (
+        <rect key={`roof-${i}`} x={i * 20 + 6} y="30" width="8" height="6" fill="#111827" />
+      ))}
+      {/* 看台 */}
+      <rect x="0" y="40" width="320" height="82" fill="#2a2f3d" />
+      <rect x="0" y="40" width="320" height="6" fill="#3a4254" />
+      {seats}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={`aisle-${i}`} x={i * 64 + 30} y="42" width="4" height="78" fill="#1d2230" />
+      ))}
+      <rect x="0" y="118" width="320" height="6" fill="#39404f" />
+      {/* 广告围挡 */}
+      <rect x="0" y="124" width="320" height="8" fill="#142d4d" />
+      {Array.from({ length: 8 }, (_, i) => (
+        <rect key={`ad-${i}`} x={i * 40 + 8} y="126" width="24" height="4" fill={i % 2 === 0 ? "#d5d9e2" : "#c9a24a"} opacity="0.7" />
+      ))}
+      {/* 球场 */}
+      <rect x="0" y="132" width="320" height="68" fill="url(#pitch-grass)" />
+      {Array.from({ length: 7 }, (_, i) => (
+        <rect key={`stripe-${i}`} x={i * 48 - 20} y="132" width="24" height="68" fill="#3a7c42" opacity="0.35" />
+      ))}
+      <rect x="0" y="132" width="320" height="2" fill="#e8f2e8" opacity="0.8" />
+      <rect x="26" y="170" width="268" height="60" fill="none" stroke="#e8f2e8" strokeWidth="2" opacity="0.75" />
+      <rect x="128" y="170" width="64" height="22" fill="none" stroke="#e8f2e8" strokeWidth="2" opacity="0.75" />
+      <circle cx="160" cy="170" r="20" fill="none" stroke="#e8f2e8" strokeWidth="2" opacity="0.75" />
+      {/* 远处微光 */}
+      <rect x="150" y="18" width="20" height="4" fill="#0b1220" />
+      {[152, 156, 160, 164, 168].map((x) => (
+        <rect key={`l3-${x}`} x={x} y="19" width="2" height="2" fill="#fff2b0" opacity="0.8" />
+      ))}
+    </svg>
+  );
+}
+
+/** 第二章 2026：极简远程终端风（深色网格 + 扫描线，无多余装饰）。 */
+function Terminal2026Art(): ReactElement {
+  const cells: ReactElement[] = [];
+  for (let x = 0; x <= 320; x += 20) {
+    cells.push(<rect key={`v${x}`} x={x} y="0" width="1" height="200" fill="#173241" opacity="0.55" />);
+  }
+  for (let y = 0; y <= 200; y += 20) {
+    cells.push(<rect key={`h${y}`} x="0" y={y} width="320" height="1" fill="#173241" opacity="0.55" />);
+  }
+  return (
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="term-bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#050c10" />
+          <stop offset="55%" stopColor="#08151c" />
+          <stop offset="100%" stopColor="#04090c" />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="200" fill="url(#term-bg)" />
+      {cells}
+      <rect x="0" y="0" width="320" height="10" fill="#0b1c24" />
+      <rect x="8" y="3" width="4" height="4" fill="#3ee08a" />
+      <rect x="16" y="3" width="36" height="4" fill="#1f4a5c" />
+      <rect x="270" y="3" width="42" height="4" fill="#1f4a5c" />
+      {Array.from({ length: 40 }, (_, i) => (
+        <rect key={`scan-${i}`} x="0" y={i * 5} width="320" height="1" fill="#000000" opacity="0.25" />
+      ))}
+      <rect x="40" y="70" width="46" height="3" fill="#2bd67b" opacity="0.75" />
+      <rect x="40" y="78" width="90" height="3" fill="#1f7f5c" opacity="0.6" />
+      <rect x="40" y="86" width="68" height="3" fill="#1f7f5c" opacity="0.6" />
+      <rect x="40" y="94" width="12" height="3" fill="#2bd67b" opacity="0.8" />
+      <rect x="240" y="150" width="48" height="24" fill="none" stroke="#1f4a5c" strokeWidth="1" opacity="0.7" />
+      <rect x="246" y="156" width="20" height="3" fill="#1f7f5c" opacity="0.5" />
+      <rect x="246" y="162" width="32" height="3" fill="#1f7f5c" opacity="0.4" />
+    </svg>
+  );
+}
+
+const BUILTIN_WALLPAPERS = ["classic-blue", "classic-teal", "classic-gray", "pitch-old", "terminal-2026"] as const;
+
+type BuiltinWallpaper = (typeof BUILTIN_WALLPAPERS)[number];
+
+function isBuiltinWallpaper(value: string): value is BuiltinWallpaper {
+  return (BUILTIN_WALLPAPERS as readonly string[]).includes(value);
+}
+
 export function Wallpaper({ wallpaper }: WallpaperProps): ReactElement {
   if (typeof wallpaper === "string" && (wallpaper.startsWith("/") || wallpaper.startsWith("http"))) {
     return (
@@ -125,14 +255,17 @@ export function Wallpaper({ wallpaper }: WallpaperProps): ReactElement {
       />
     );
   }
-  const kind =
-    wallpaper === "classic-teal" || wallpaper === "classic-gray" ? wallpaper : "classic-blue";
+  const kind: BuiltinWallpaper = typeof wallpaper === "string" && isBuiltinWallpaper(wallpaper) ? wallpaper : "classic-blue";
   return (
     <div className={`xp-wallpaper xp-wallpaper-${kind}`} aria-hidden="true">
       {kind === "classic-teal" ? (
         <ClassicTealArt />
       ) : kind === "classic-gray" ? (
         <ClassicGrayArt />
+      ) : kind === "pitch-old" ? (
+        <PitchOldArt />
+      ) : kind === "terminal-2026" ? (
+        <Terminal2026Art />
       ) : (
         <ClassicBlueArt />
       )}

@@ -2,6 +2,7 @@ import type {
   ApiErrorBody,
   ChapterContent,
   ChaptersResponse,
+  ClueEmailRequest,
   ClueEmailResponse,
   HealthResponse,
   PlayerCredentials,
@@ -124,16 +125,20 @@ export function validatePuzzle(
 
 /**
  * 发送现实邮箱隐藏线索邮件（POST /api/players/:playerId/clue-email）。
- * body 仅含 { email }，带 Bearer token；邮箱仅用于本次请求，不得写入存储/日志。
+ * 带 Bearer token；body 为 { email, chapterId? }（契约 8.4：chapterId 缺省 chapter-01，每章一次）。
+ * 邮箱仅用于本次请求，不得写入存储/日志。
  */
 export function sendClueEmail(
   playerId: string,
   token: string,
   email: string,
+  chapterId?: string,
 ): Promise<ClueEmailResponse> {
+  const normalizedChapterId = typeof chapterId === "string" ? chapterId.trim() : "";
+  const body: ClueEmailRequest = normalizedChapterId ? { email, chapterId: normalizedChapterId } : { email };
   return request<ClueEmailResponse>(`/players/${encodeURIComponent(playerId)}/clue-email`, {
     method: "POST",
     token,
-    body: { email },
+    body,
   });
 }

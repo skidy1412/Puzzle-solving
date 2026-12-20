@@ -1,0 +1,1123 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-02",
+  "title": "第二章：我在楼下",
+  "description": "周工的旧笔记本镜像。24 份工作日志、四份公司资料、一个被删掉的文件名、一张值班表，以及她留给下一个人的两半名单。",
+  "order": 2,
+  "boot": {
+    "lines": [
+      {
+        "text": "ZHOUYI-LAPTOP BIOS v1.07",
+        "delayMs": 400
+      },
+      {
+        "text": "CPU: Mobile 1.2GHz   Memory: 256MB  ... OK",
+        "delayMs": 300
+      },
+      {
+        "text": "Hard Disk: 30GB  ... OK",
+        "delayMs": 300
+      },
+      {
+        "text": "Last Boot: 2003-11-02 03:12",
+        "delayMs": 400
+      },
+      {
+        "text": "Press DEL to enter SETUP",
+        "delayMs": 300
+      },
+      {
+        "text": "Starting...",
+        "delayMs": 600
+      }
+    ]
+  },
+  "accounts": [
+    {
+      "id": "zhouyi",
+      "displayName": "周工",
+      "avatar": "owner",
+      "isGuest": true,
+      "loginPuzzleId": null,
+      "autoLogin": true
+    }
+  ],
+  "scenes": [
+    {
+      "id": "zhou",
+      "label": "周工的笔记本",
+      "taskbarLabel": "2003 · 周工的笔记本",
+      "wallpaper": "pitch-old",
+      "icons": [
+        "work-doc",
+        "company-docs",
+        "backup",
+        "cat-exe",
+        "recycle-bin",
+        "mail",
+        "duty-table.xls",
+        "keys.txt",
+        "handover.part2",
+        "handover.part1",
+        "roster.md",
+        "jump-pc-reenter"
+      ],
+      "clock": {
+        "mode": "fixed",
+        "text": "2003-11-02 03:12"
+      }
+    },
+    {
+      "id": "2026",
+      "label": "2026 · 你的电脑",
+      "taskbarLabel": "2026 · 你的电脑",
+      "wallpaper": "terminal-2026",
+      "icons": [
+        "browser-2026",
+        "jump-pc",
+        "return-exe"
+      ],
+      "clock": {
+        "mode": "real"
+      }
+    }
+  ],
+  "files": [
+    {
+      "id": "work-doc",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "folder",
+      "name": "我的文档",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "work",
+      "accountId": "zhouyi",
+      "parentId": "work-doc",
+      "scene": "zhou",
+      "type": "folder",
+      "name": "工作",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "work-10-01",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-01.txt",
+      "content": "10-01  小陈今天提前走了，没打卡。",
+      "meta": {
+        "modifiedAt": "2003-10-01 23:50"
+      }
+    },
+    {
+      "id": "work-10-02",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-02.txt",
+      "content": "10-02  赵组长开会时说，“上面”很重视这个季度。",
+      "meta": {
+        "modifiedAt": "2003-10-02 23:50"
+      }
+    },
+    {
+      "id": "work-10-03",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-03.txt",
+      "content": "10-03  林工的茶杯落在机房了，我帮他收起来了。",
+      "meta": {
+        "modifiedAt": "2003-10-03 23:50"
+      }
+    },
+    {
+      "id": "work-10-04",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-04.txt",
+      "content": "10-04  小陈问我，导出模块能不能加时间戳。",
+      "meta": {
+        "modifiedAt": "2003-10-04 23:50"
+      }
+    },
+    {
+      "id": "work-10-05",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-05.txt",
+      "content": "10-05  值班表换了新格式，没人通知。",
+      "meta": {
+        "modifiedAt": "2003-10-05 23:50"
+      }
+    },
+    {
+      "id": "work-10-06",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-06.txt",
+      "content": "10-06  林工又熬夜了，午饭没吃。",
+      "meta": {
+        "modifiedAt": "2003-10-06 23:50"
+      }
+    },
+    {
+      "id": "work-10-07",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-07.txt",
+      "content": "10-07  林工修好了导出权限的漏洞，没说。",
+      "meta": {
+        "modifiedAt": "2003-10-07 23:50"
+      }
+    },
+    {
+      "id": "work-10-08",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-08.txt",
+      "content": "10-08  审计的人被赵组长带进了三号会议室。",
+      "meta": {
+        "modifiedAt": "2003-10-08 23:50"
+      }
+    },
+    {
+      "id": "work-10-09",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-09.txt",
+      "content": "10-09  小陈的账号好像被降权了，他没提。",
+      "meta": {
+        "modifiedAt": "2003-10-09 23:50"
+      }
+    },
+    {
+      "id": "work-10-10",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-10.txt",
+      "content": "10-10  机房的门禁换过一次。",
+      "meta": {
+        "modifiedAt": "2003-10-10 23:50"
+      }
+    },
+    {
+      "id": "work-10-11",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-11.txt",
+      "content": "10-11  今天没什么事。只有雨。",
+      "meta": {
+        "modifiedAt": "2003-10-11 23:50"
+      }
+    },
+    {
+      "id": "work-10-12",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-12.txt",
+      "content": "10-12  林工说他家的猫会自己开门。",
+      "meta": {
+        "modifiedAt": "2003-10-12 23:50"
+      }
+    },
+    {
+      "id": "work-10-13",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-13.txt",
+      "content": "10-13  行政发了新的保密协议。",
+      "meta": {
+        "modifiedAt": "2003-10-13 23:50"
+      }
+    },
+    {
+      "id": "work-10-14",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-14.txt",
+      "content": "10-14  赵组长让我整理一份“外部服务”的合同，别留底。",
+      "meta": {
+        "modifiedAt": "2003-10-14 23:50"
+      }
+    },
+    {
+      "id": "work-10-15",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-15.txt",
+      "content": "10-15  广告邮件又来了，中奖的那种。",
+      "meta": {
+        "modifiedAt": "2003-10-15 23:50"
+      }
+    },
+    {
+      "id": "work-10-16",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-16.txt",
+      "content": "10-16  全员会：保密协议 + 审计通知。",
+      "meta": {
+        "modifiedAt": "2003-10-16 23:50"
+      }
+    },
+    {
+      "id": "work-10-17",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-17.txt",
+      "content": "10-17  项目周报发布：sys 模块下线，日志清理。",
+      "meta": {
+        "modifiedAt": "2003-10-17 23:50"
+      }
+    },
+    {
+      "id": "work-10-18",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-18.txt",
+      "content": "10-18  我又签了一张清理单。想碰到真正的记录，就得先变成他们的人。",
+      "meta": {
+        "modifiedAt": "2003-10-18 23:50"
+      }
+    },
+    {
+      "id": "work-10-19",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-19.txt",
+      "content": "10-19  林工说他清理完了。他复制东西的时候，手很稳。",
+      "meta": {
+        "modifiedAt": "2003-10-19 23:50"
+      }
+    },
+    {
+      "id": "work-10-20",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-20.txt",
+      "content": "10-20  林工问我“规定是谁定的”。我没敢回答。",
+      "meta": {
+        "modifiedAt": "2003-10-20 23:50"
+      }
+    },
+    {
+      "id": "work-10-21",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-21.txt",
+      "content": "10-21  02:20\n我在楼下。",
+      "meta": {
+        "modifiedAt": "2003-10-21 02:20"
+      }
+    },
+    {
+      "id": "work-10-22",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-22.txt",
+      "content": "10-22  赵组长找我谈话，让我“不要越界”。",
+      "meta": {
+        "modifiedAt": "2003-10-22 23:50"
+      }
+    },
+    {
+      "id": "work-10-23",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-23.txt",
+      "content": "10-23  03:12  有人动了我的账号。",
+      "meta": {
+        "modifiedAt": "2003-10-23 03:12"
+      }
+    },
+    {
+      "id": "work-10-24",
+      "accountId": "zhouyi",
+      "parentId": "work",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10-24.txt",
+      "content": "10-24  东西都放好了。如果我不在，煤球会知道该带谁去。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "company-docs",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "folder",
+      "name": "公司资料",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "company-expense.txt",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "10月报销汇总.txt",
+      "content": "宏远科技 · 行政部 2003 年 10 月报销汇总（内部）\n────────────────────────────────────────────\n部门/姓名        事由                      金额(元)   审批\n研发部 小陈      加班打车（10-07）           38.00    周工\n研发部 林向东    技术书籍《算法导论》        96.00    周工\n研发部 周工      速溶咖啡（两盒）            42.00    周工\n研发部 小陈      加班打车（10-16）           41.00    周工\n运维部 赵明      外部咨询费（10-02）     85,000.00    赵明\n运维部 赵明      信息服务费（10-09）    120,000.00    赵明\n运维部 赵明      设备维护费（10-14）     46,000.00    赵明\n行政部 王丽      办公用品                   312.50    赵明\n────────────────────────────────────────────\n备注：\n- 外部咨询费 / 信息服务费 / 设备维护费 三笔为“上面安排”，走运维专项，附件后补。\n- 以上三笔合计 251,000.00 元，由赵明统一签字。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "company-payment.txt",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "付款记录_2003Q3.txt",
+      "content": "宏远科技 · 2003 年第三季度对外付款记录（摘要）\n────────────────────────────────────────────\n日期      收款方                              事由              金额(元)     审批\n07-08     NORTHBRIDGE CONSULTING LTD.        数据咨询服务费     300,000.00   赵明\n07-22     NORTHBRIDGE CONSULTING LTD.        信息服务费         180,000.00   赵明\n08-05     NORTHBRIDGE CONSULTING LTD.        数据咨询服务费     450,000.00   赵明\n08-19     NORTHBRIDGE CONSULTING LTD.        信息服务费         320,000.00   赵明\n09-03     NORTHBRIDGE CONSULTING LTD.        数据咨询服务费     800,000.00   赵明\n09-17     NORTHBRIDGE CONSULTING LTD.        信息服务费         650,000.00   赵明\n────────────────────────────────────────────\n收款方注册地：境外（离岸）    账户性质：离岸账户\n合同编号：HY-2003-091（见《信息服务合同_摘录》）\n备注：以上款项均无对应的交付物、验收单或发票扫描件。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "company-audit.txt",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "审计问题摘录.txt",
+      "content": "内部审计工作底稿（摘录）\n编号：IA-2003-09\n────────────────────────────────────────────\n1. 操作日志缺失：2003 年 9 月以前的部分导出、归档操作日志无法检索。\n2. 权限异常：多个账号的导出权限被集中回收，操作时间集中在非工作时间。\n3. 境外付款：向境外收款方支付的多笔“数据咨询/信息服务费”，缺少合同履约材料。\n4. 供应商资质：收款方 NORTHBRIDGE CONSULTING LTD. 未见实际经营记录。\n\n审计初步结论：建议暂停相关付款，移交进一步核查。\n最终归档结论：已整改。（经手：赵明）\n────────────────────────────────────────────\n批注（手写）：别往上报。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "company-contract.txt",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "信息服务合同_摘录.txt",
+      "content": "信息咨询服务合同（摘录）\n合同编号：HY-2003-091\n────────────────────────────────────────────\n甲方：宏远科技\n乙方：NORTHBRIDGE CONSULTING LTD.\n\n第一条  服务内容\n乙方为甲方提供“数据整理与信息支持”服务，具体内容包括但不限于：\n数据归集、分类整理、信息咨询及必要的技术支持。\n\n第二条  服务期限\n自 2003 年 9 月 1 日起，按季度结算。\n\n第三条  服务费用\n本合同项下服务费总额为人民币 2,800,000 元（含税），\n按季度支付，乙方于每季度末提供结算单据。\n\n第四条  保密\n双方对本合同内容及履行情况负有严格保密义务，\n未经对方书面同意，不得向任何第三方披露。\n\n第六条  其他\n本合同未尽事宜，双方另行协商。\n────────────────────────────────────────────\n（落款）甲方：宏远科技    乙方：NORTHBRIDGE CONSULTING LTD.\n日期：2003 年 9 月",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "backup",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "folder",
+      "name": "备份",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "wk_private.zip",
+      "accountId": "zhouyi",
+      "parentId": "backup",
+      "scene": "zhou",
+      "type": "archive",
+      "name": "wk_private.zip",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10",
+        "description": "压缩包内附带说明：解压后别改文件名。"
+      },
+      "archive": {
+        "puzzleId": "pz2-zip-password",
+        "prompt": "请输入解压密码。",
+        "hint": "我用什么记住每一场比赛。",
+        "wrongText": "密码不正确。",
+        "successText": "解压成功。",
+        "flag": "zipOpened"
+      }
+    },
+    {
+      "id": "duty-table.xls",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "worksheet",
+      "name": "值班表.xls",
+      "content": "宏远科技 · 运维夜间值班表（2003 年 10 月）\n规则：按名单顺序轮值，一人一天；周末不排班，顺延至下周一继续。\n名单顺序：赵明 → 周工 → 林工 → 小陈\n起始：10-01 由赵明当值\n\n日期  星期  值班人\n10-01 三    赵明\n10-02 四    周工\n10-03 五    林工\n10-04 六    （周末）\n10-05 日    （周末）\n10-06 一    小陈\n10-07 二    赵明\n10-08 三    周工\n10-09 四    林工\n10-10 五    小陈\n10-11 六    （周末）\n10-12 日    （周末）\n10-13 一    赵明\n10-14 二    周工\n10-15 三    林工\n（10-16 以后请按规则自行推算）",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10",
+        "description": "运维夜间值班表（只读工作表）"
+      },
+      "showIf": {
+        "flag": "zipOpened"
+      },
+      "worksheet": {
+        "puzzleId": "pz2-duty-table",
+        "puzzleTitle": "算出 10-21 的值班人",
+        "promptLabel": "请填写 10-21 当天的值班人：",
+        "wrongText": "不对。从 10-01 按顺序一天一天数下去，周末不算。",
+        "solvedFlag": "dutySolved",
+        "unlockedContent": "10-21 赵明 值夜（本人签字）\n备注：当晚 02:00 机房有人刷卡进入。登记姓名：—",
+        "glitchTrigger": true
+      }
+    },
+    {
+      "id": "keys.txt",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "text",
+      "name": "keys.txt",
+      "content": "公司里我叫 zhouyi。\n真正的我是 wk01。\n密码还是老样子——我这人记不住新的。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      },
+      "showIf": {
+        "flag": "zipOpened"
+      }
+    },
+    {
+      "id": "handover.part2",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "text",
+      "name": "handover.part2",
+      "content": "4. 老K       如果以上都不在了，找他。\n密码我已经交给煤球了。它知道该带谁去。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      },
+      "showIf": {
+        "flag": "zipOpened"
+      }
+    },
+    {
+      "id": "handover.part1",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "text",
+      "name": "handover.part1",
+      "content": "如果我出了事，请从这几个人查起。\n1. 赵明      清道夫项目负责人，负责“收尾”。\n2. 小陈      导出权限的经手人。他电脑里有一份原始版本。\n3. 林工      他已经知道了，但他什么都没说。别让他卷进来。",
+      "meta": {
+        "modifiedAt": "2003-10-26 03:12"
+      },
+      "showIf": {
+        "flag": "downloaded:handover.part1"
+      }
+    },
+    {
+      "id": "roster.md",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "text",
+      "name": "名单.md",
+      "content": "如果我出了事，请从这几个人查起。\n1. 赵明      清道夫项目负责人，负责“收尾”。\n2. 小陈      导出权限的经手人。他电脑里有一份原始版本。\n3. 林工      他已经知道了，但他什么都没说。别让他卷进来。\n4. 老K       如果以上都不在了，找他。\n密码我已经交给煤球了。它知道该带谁去。",
+      "meta": {
+        "modifiedAt": "2003-10-26 03:12"
+      },
+      "showIf": {
+        "flag": "handoverMerged"
+      }
+    },
+    {
+      "id": "cat-exe",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "program",
+      "programId": "white-cat",
+      "name": "小猫.exe",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10",
+        "description": "一只白色小猫程序"
+      }
+    },
+    {
+      "id": "return-exe",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "2026",
+      "type": "program",
+      "programId": "return-exe",
+      "name": "回程.exe",
+      "meta": {
+        "description": "回程程序（黑猫给的）"
+      },
+      "showIf": {
+        "flag": "returnProgramGiven"
+      }
+    },
+    {
+      "id": "temp.log",
+      "accountId": "zhouyi",
+      "parentId": "recycle-bin",
+      "scene": "zhou",
+      "type": "text",
+      "name": "temp.log",
+      "content": "2003-10-24 03:10 清理临时目录完成。共 37 个文件。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10"
+      }
+    },
+    {
+      "id": "新建文本文档.txt",
+      "accountId": "zhouyi",
+      "parentId": "recycle-bin",
+      "scene": "zhou",
+      "type": "text",
+      "name": "新建文本文档.txt",
+      "content": ""
+    },
+    {
+      "id": "¼ÇÒä.txt",
+      "accountId": "zhouyi",
+      "parentId": "recycle-bin",
+      "scene": "zhou",
+      "type": "text",
+      "name": "¼ÇÒä.txt",
+      "content": "我记性不好，所以什么都记下来。\n记下来，就不会忘。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:10",
+        "description": "文件名编码异常（显示为乱码）"
+      },
+      "restore": {
+        "puzzleId": "pz2-recycle-name",
+        "encodingTool": {
+          "title": "编码转换小工具",
+          "description": "检测到文件名使用了其他编码。请选择预览：",
+          "sourceEncoding": "latin1",
+          "targetEncodings": [
+            "GBK",
+            "Latin-1"
+          ],
+          "confirmLabel": "确认并重命名"
+        },
+        "renamePrompt": "请输入正确的文件名（不含扩展名）：",
+        "wrongText": "这个名字不对。再看看工具里的预览。",
+        "flag": "memoRestored"
+      }
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz2-recycle-name",
+      "title": "还原乱码文件名",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "记忆"
+        ],
+        "ignoreCase": false
+      }
+    },
+    {
+      "id": "pz2-zip-password",
+      "title": "打开私人压缩包",
+      "answer": {
+        "type": "ci-exact",
+        "value": "1902"
+      }
+    },
+    {
+      "id": "pz2-duty-table",
+      "title": "排班表推算",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "赵明",
+          "赵组长"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz2-shadow-account",
+      "title": "影子账号",
+      "answer": {
+        "type": "ci-exact",
+        "value": "wk01:matchday99"
+      }
+    },
+    {
+      "id": "pz2-passphrase",
+      "title": "发给黑猫的口令",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "我在楼下",
+          "我在楼下。"
+        ],
+        "ignoreCase": false
+      }
+    }
+  ],
+  "emails": [
+    {
+      "id": "mail2-lin-tomorrow",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "inbox",
+      "from": "林工 <lin@mail.hongyuan.internal>",
+      "to": "周工 <zhouyi@mail.hongyuan.internal>",
+      "fromLabel": "林工",
+      "toLabel": "周工",
+      "subject": "明天见",
+      "body": "周工：\n\n今晚谢谢你听我说那些话。\n明天我打算按他说的交上去。别担心，我留了一手。\n\n对了，周六的球你看了吗？我押的比分又错了。\n等这阵子过去，我请你喝咖啡。\n\n——林工",
+      "time": "2003-10-20 23:48",
+      "condition": null
+    },
+    {
+      "id": "mail2-zhou-audit",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "sent",
+      "from": "周工 <zhouyi@mail.hongyuan.internal>",
+      "to": "林向东 <lin@mail.hongyuan.internal>",
+      "fromLabel": "周工",
+      "toLabel": "林向东",
+      "subject": "关于审计期间的注意事项",
+      "body": "林工：\n\n审计组下周会找每个人谈话。\n他们问什么，你就答什么。别多问，也别少答。\n\n还有，最近别用公司邮箱谈项目以外的事。\n\n周工",
+      "time": "2003-10-16 09:05",
+      "condition": null
+    }
+  ],
+  "mail": {
+    "mode": "open",
+    "title": "内网邮箱",
+    "accountLabel": "周工 <zhouyi@mail.hongyuan.internal>"
+  },
+  "websites": [
+    {
+      "domain": "http://codehub.internal",
+      "title": "CodeHub 内网代码托管",
+      "accounts": [
+        {
+          "username": "wk01",
+          "role": "wk",
+          "puzzleId": "pz2-shadow-account",
+          "displayName": "wk01"
+        }
+      ],
+      "projects": [
+        {
+          "id": "wk-01",
+          "name": "wk-01",
+          "description": "周工的私人归档仓库",
+          "visibility": "private",
+          "owner": "wk01",
+          "collaborators": [],
+          "language": "Markdown",
+          "defaultBranch": "master",
+          "updatedAt": "2003-10-26 03:12",
+          "stars": 0,
+          "forks": 0,
+          "watchers": 0,
+          "files": [
+            {
+              "path": "handover.part1",
+              "language": "Markdown",
+              "content": "如果我出了事，请从这几个人查起。\n1. 赵明      清道夫项目负责人，负责“收尾”。\n2. 小陈      导出权限的经手人。他电脑里有一份原始版本。\n3. 林工      他已经知道了，但他什么都没说。别让他卷进来。",
+              "downloadable": true,
+              "fileId": "handover.part1",
+              "downloadLabel": "下载"
+            }
+          ],
+          "commits": [
+            {
+              "hash": "9c1e4b7",
+              "author": "wk01",
+              "message": "init: 私人归档",
+              "time": "2003-10-26 03:12"
+            },
+            {
+              "hash": "4a7d2f0",
+              "author": "wk01",
+              "message": "add: handover.part1",
+              "time": "2003-10-26 03:12"
+            }
+          ],
+          "issues": [
+            {
+              "id": 1,
+              "title": "如果有人在读这个，说明我还没能回来。",
+              "author": "wk01",
+              "status": "open",
+              "body": "东西分成了两半。一半在这个仓库里，另一半在我留下的备份里。\n如果你读到了这个，把能看的东西交给该看的人。"
+            }
+          ]
+        }
+      ],
+      "zhouProjects": []
+    }
+  ],
+  "whiteCat": {
+    "fileId": "cat-exe",
+    "name": "小猫.exe",
+    "openingLines": [
+      "……我不认识你。",
+      "上一任主人把我放在这儿，然后就走了。",
+      "你可以随便看。这里没什么值得藏的。"
+    ],
+    "twistLines": [
+      "（猫站起来，屏幕轻微的电流声）",
+      "你走到这里了。",
+      "",
+      "我本来可以直接告诉你，但那样你不会信。",
+      "所以我把它拆成了几块，散在我待过的地方。",
+      "",
+      "10 月 21 日，我在楼下。",
+      "我听见了，我没上去。",
+      "",
+      "不是因为我怕。",
+      "是因为我上去，就没人查下去了。",
+      "",
+      "——周"
+    ],
+    "twistTriggerFlag": "handoverMerged",
+    "twistSeenFlag": "twistSeen"
+  },
+  "glitch": {
+    "triggerPuzzleId": "pz2-duty-table",
+    "delayMs": 1000,
+    "flag": "glitchedTo2026",
+    "toScene": "2026",
+    "lines": [
+      "CONNECTION LOST",
+      "保护程序已中断会话",
+      "SYSTEM ERROR 0x2003",
+      "正在重连到宿主主机 …"
+    ],
+    "durationMs": 2600
+  },
+  "webSearch": {
+    "engineName": "旧闻检索",
+    "placeholder": "搜索 2003 年的旧闻…",
+    "searchLabel": "搜索",
+    "hotKeywords": [
+      "宏远科技",
+      "咨询费",
+      "机房",
+      "审计"
+    ],
+    "noResultText": "没有找到相关内容。换个关键词试试。",
+    "gate": {
+      "requiresCollected": [
+        "news-1",
+        "news-2",
+        "news-3",
+        "news-4"
+      ],
+      "lockedKeywords": [
+        "周工",
+        "周某",
+        "周工 宏远",
+        "周某 宏远",
+        "周工 周某"
+      ],
+      "lockMessage": "相关资料不足：先去收集当年的相关报道（{n}/4）。",
+      "unlockPageId": "zhouyi-log"
+    },
+    "pages": [
+      {
+        "id": "news-1",
+        "url": "http://newsarchive.example/2003/11/05/macrosoft-missing",
+        "title": "宏远科技前员工深夜失联，家属称其电脑里留有条子",
+        "source": "滨海晚报",
+        "date": "2003-11-05",
+        "snippet": "宏远科技前员工林向东自 10 月 21 日凌晨失联。家属称其住处电脑的便签上留有一行字：“这不是意外。”",
+        "keywords": [
+          "宏远",
+          "宏远科技",
+          "林工",
+          "林向东",
+          "失联",
+          "失踪",
+          "怪事",
+          "前员工",
+          "程序员"
+        ],
+        "collectible": true,
+        "html": "<article>\n  <h2>宏远科技前员工深夜失联，家属称其电脑里留有条子</h2>\n  <p>滨海晚报 · 2003-11-05</p>\n  <p>本报讯（记者 周宁） 昨日上午，宏远科技前员工林向东（男，29 岁）的家属向本报反映，林向东自 10 月 21 日凌晨起与家人失去联系，至今已逾两周。</p>\n  <p>据家属介绍，林向东系宏远科技研发部程序员，平时工作规律，失联前一晚曾表示“要加个班”。10 月 21 日上午，林向东未到公司上班，手机关机。家属在其住处电脑的便签上发现一行字：“这不是意外。”</p>\n  <p>宏远科技方面回应称，林向东已因个人原因离职，公司不便透露更多情况。记者多次联系警方，警方表示已按失踪人员受理，具体情况不便透露。</p>\n  <p>林向东的同事向记者表示，林工是组里技术最好的人，“谁有电脑问题都找他，他不像是会突然走掉的人。”</p>\n</article>"
+      },
+      {
+        "id": "news-2",
+        "url": "http://newsarchive.example/caijing/2003/12/18/macrosoft-fees",
+        "title": "宏远科技被曝大额“咨询费”流向境外空壳公司",
+        "source": "财经观察",
+        "date": "2003-12-18",
+        "snippet": "一份内部审计资料显示，宏远科技向境外一家咨询公司支付多笔“咨询费”，累计超过两百万元，收款方未见实际经营记录。",
+        "keywords": [
+          "宏远",
+          "宏远科技",
+          "咨询费",
+          "境外",
+          "空壳",
+          "审计",
+          "付款",
+          "信息服务",
+          "怪事"
+        ],
+        "collectible": true,
+        "html": "<article>\n  <h2>宏远科技被曝大额“咨询费”流向境外空壳公司</h2>\n  <p>财经观察 · 2003-12-18</p>\n  <p>本报讯 本周，一份据称来自宏远科技内部审计资料的文件在业内流传。文件显示，该公司自 2003 年第三季度起，向一家在境外注册的咨询公司支付了多笔“数据咨询服务费”与“信息服务费”，累计金额超过两百万元。</p>\n  <p>记者查询获悉，该收款方名为 NORTHBRIDGE CONSULTING LTD.，注册地为境外离岸地，成立时间不足一年，未见公开的实际经营记录。多笔付款对应的合同缺少交付物与验收材料，合同内容仅笼统写为“数据整理与信息支持”。</p>\n  <p>宏远科技公关部门在回应本报采访时表示，相关款项属于“正常业务合作”，并对内部文件外流一事不予置评。有内部人士称，审计部门曾建议暂停付款，最终归档结论却被改成了“已整改”。</p>\n</article>"
+      },
+      {
+        "id": "news-3",
+        "url": "http://newsarchive.example/2004/01/09/macrosoft-room",
+        "title": "宏远科技机房深夜刷卡记录引质疑",
+        "source": "滨海晚报",
+        "date": "2004-01-09",
+        "snippet": "宏远科技机房夜间记录显示，2003 年 10 月 21 日凌晨 2 时有刷卡记录，登记姓名一栏空白，当晚值班人为赵明。",
+        "keywords": [
+          "宏远",
+          "宏远科技",
+          "机房",
+          "刷卡",
+          "记录",
+          "02:00",
+          "值班",
+          "赵明",
+          "监控",
+          "怪事"
+        ],
+        "collectible": true,
+        "html": "<article>\n  <h2>宏远科技机房深夜刷卡记录引质疑</h2>\n  <p>滨海晚报 · 2004-01-09</p>\n  <p>本报讯 近日，有自称宏远科技前员工的人士向本报提供了一份该公司机房夜间的值班与门禁记录。</p>\n  <p>记录显示，2003 年 10 月 21 日凌晨 2 时，机房曾有一次刷卡记录，而登记簿上“登记姓名”一栏为空白。当晚的值班人为运维部负责人赵明（赵组长）。值班表上写明，该日值班人员为“赵明 值夜”。</p>\n  <p>记者就此事向宏远科技核实，公司方面称“记录不完整，无法确认”。当班保安向记者表示，机房走廊的监控“那几天正好坏了”，因此没有留下影像。</p>\n  <p>有员工回忆，第二天一早发现机房有几台机器的机箱侧板没有关严，“当时以为是谁在检修。”</p>\n</article>"
+      },
+      {
+        "id": "news-4",
+        "url": "http://newsarchive.example/caijing/2004/02/26/macrosoft-staff",
+        "title": "宏远科技内部审计后多名员工离职，一名女员工去向不明",
+        "source": "财经观察",
+        "date": "2004-02-26",
+        "snippet": "内部审计后，宏远科技多名员工离职或被停用账号；一名 30 岁左右的周姓女员工（同事称她“周工”）也失去联系。",
+        "keywords": [
+          "宏远",
+          "宏远科技",
+          "离职",
+          "女员工",
+          "周某",
+          "审计",
+          "不明",
+          "怪事"
+        ],
+        "collectible": true,
+        "html": "<article>\n  <h2>宏远科技内部审计后多名员工离职，一名女员工去向不明</h2>\n  <p>财经观察 · 2004-02-26</p>\n  <p>本报讯 在前员工林向东失联、“咨询费”争议尚未平息之际，宏远科技内部又传出人员变动消息。</p>\n  <p>记者获悉，自 2003 年 10 月内部审计以来，宏远科技研发部、运维部已有至少 4 名员工先后离职或被停用账号。其中，负责日志导出模块的年轻工程师陈浩（小陈）自 9 月起便未再出现在公司，其工位被清空。知情人士称，陈浩“是被公司带走的”，但这一说法未获公司证实。</p>\n  <p>另据多名员工透露，一名 30 岁左右的周姓女员工（同事们称她“周工”）在审计结束后不久也失去联系。该员工系研发部程序员，曾参与多个内部系统的维护与归档工作。对于她的去向，宏远科技仅表示“属个人原因”。</p>\n  <p>一名不愿具名的员工告诉记者：“审计以后，能说话的、知道事情的，一个接一个都不在了。我们也不知道该问谁。”</p>\n</article>"
+      },
+      {
+        "id": "zhouyi-log",
+        "url": "http://oldweb.example/~zhouyi/2003/",
+        "title": "《周工的工作记录（2003 归档）》",
+        "source": "旧网页存档",
+        "date": "2003",
+        "snippet": "一份 2003 年的旧网页存档：值班记录、系统归档、日志清理，均已整理。",
+        "keywords": [
+          "周工",
+          "周某",
+          "周工 宏远",
+          "周某 宏远",
+          "周工 周某"
+        ],
+        "collectible": false,
+        "html": "<h1>周工的工作记录（2003）</h1>\n<hr>\n<ul>\n  <li>10 月值班记录：已整理。</li>\n  <li>10 月系统归档：已整理。</li>\n  <li>10 月日志清理：已按要求完成。</li>\n</ul>\n<p>备注：这个页面没什么可看的。</p>",
+        "sourceHtml": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>周工的工作记录（2003）</title>\n</head>\n<body>\n  <!--\n    2003-10-18 我又签了一张清理单。想碰到真正的记录，就得先变成他们的人。\n    2003-10-20 林工问我“规定是谁定的”。我没敢回答。\n    2003-10-21 02:20 我在楼下。我听见了，我没上去。\n    如果你看见这里：对那只黑猫说「我在楼下」。它会带你回来。\n    ——周\n  -->\n  <h1>周工的工作记录（2003）</h1>\n  <ul>\n    <li>10 月值班记录：已整理。</li>\n    <li>10 月系统归档：已整理。</li>\n    <li>10 月日志清理：已按要求完成。</li>\n  </ul>\n  <p>备注：这个页面没什么可看的。</p>\n  <!-- 查看源代码 -->\n</body>\n</html>",
+        "viewSourceLabel": "查看源代码",
+        "sourceHint": "查看源代码"
+      }
+    ],
+    "clipping": {
+      "title": "剪报夹",
+      "countLabel": "剪报夹 ({n}/4)",
+      "completeText": "事件脉络已拼合完整",
+      "incompleteText": "还差 {n} 篇报道",
+      "emptyText": "还没有收藏任何线索。"
+    }
+  },
+  "jumpPc": {
+    "fileId": "jump-pc",
+    "title": "跳转电脑",
+    "infoLines": [
+      "目标：周工的笔记本（2003）",
+      "状态：连接中断（旧系统保护程序已切断会话）",
+      "需要：回程程序",
+      "提示：去浏览器查查当年发生了什么，或者问问那只猫。"
+    ],
+    "closeLabel": "关闭",
+    "connectLabel": "连接",
+    "returnProgram": {
+      "fileId": "return-exe",
+      "name": "回程.exe",
+      "description": "回程程序（黑猫给的）",
+      "flag": "returnProgramGiven",
+      "progressLines": [
+        "正在通过回程程序重建连接…",
+        "正在回到周工的笔记本…"
+      ],
+      "toScene": "zhou",
+      "durationMs": 2000,
+      "returnedFlag": "returnedToZhou"
+    },
+    "reenter": {
+      "iconId": "jump-pc-reenter",
+      "name": "跳转电脑",
+      "text": "连接正常。正在前往 2026 …",
+      "toScene": "2026",
+      "showIfFlag": "returnedToZhou"
+    }
+  },
+  "merge": {
+    "fileIds": [
+      "handover.part1",
+      "handover.part2"
+    ],
+    "flag": "handoverMerged",
+    "resultFileId": "roster.md",
+    "missingText": "还有一半。",
+    "mergingText": "正在合并…",
+    "doneText": "合并完成。"
+  },
+  "chapterEnd": {
+    "flag": "handoverMerged",
+    "repoId": "wk-01",
+    "branch": "for-chen",
+    "commit": {
+      "author": "zhouyi",
+      "message": "still here",
+      "timeLabel": "今天 03:12"
+    }
+  },
+  "passphrase": {
+    "puzzleId": "pz2-passphrase",
+    "scene": "2026",
+    "successFlag": "passphraseAccepted",
+    "programFlag": "returnProgramGiven",
+    "programFileId": "return-exe",
+    "successText": "……你找到她了。\n\n2003 年 10 月 21 日 02:20，她就在楼下。\n\n这是回程程序。收好。它只认你。\n双击它，就能回到那台笔记本。",
+    "wrongText": "不对。她留给你的，不是这句话。",
+    "notNowText": "……你在说什么？"
+  },
+  "hints": [
+    {
+      "id": "hint-recycle",
+      "title": "回收站里的乱码文件",
+      "steps": [
+        "回收站里那个乱码文件名的字是“坏的”。",
+        "不是加密，是编码错了。还原后看看「编码转换小工具」的预览。",
+        "按 GBK 预览里看到的中文，重新打一遍它的名字。"
+      ]
+    },
+    {
+      "id": "hint-zip",
+      "title": "私人压缩包",
+      "steps": [
+        "解压提示是“我用什么记住每一场比赛”。",
+        "第一章 CodeHub 的 football-live 仓库里，有一行注释写着年份。",
+        "用第一章那行注释里的年份作为密码。"
+      ]
+    },
+    {
+      "id": "hint-duty",
+      "title": "推算出 10-21 的值班人",
+      "steps": [
+        "规则写在表头：一人一天，周末（周六、周日）都不排班，顺延到下周一继续。",
+        "从 10-01 起按名单顺序数有效值班日，一天一天数到 10-21。",
+        "10-21 轮到名单里第一个人。"
+      ]
+    },
+    {
+      "id": "hint-2026-search",
+      "title": "2026 的旧闻检索",
+      "steps": [
+        "桌面的“跳转电脑”缺一个回程程序。去浏览器搜搜当年宏远科技的怪事。",
+        "试试这些词：宏远科技、咨询费、机房、审计。找到的报道记得收藏。",
+        "四篇报道都收下，再回去搜“周工”。"
+      ]
+    },
+    {
+      "id": "hint-2026-source",
+      "title": "周工的日志页",
+      "steps": [
+        "这页看起来没什么可看的……可有些人写东西，从来不写在明面上。",
+        "看看页面的源代码。",
+        "源代码里的注释，是她留给自己的日记。"
+      ]
+    },
+    {
+      "id": "hint-passphrase",
+      "title": "对黑猫说的那句话",
+      "steps": [
+        "那页源代码里最后一句写了怎么用。",
+        "对那只黑猫说一句“地方”。",
+        "她写的是：她当时在哪一层楼。"
+      ]
+    },
+    {
+      "id": "hint-shadow",
+      "title": "影子账号",
+      "steps": [
+        "她的公司账号 zhouyi 不是她真正的账号。",
+        "keys.txt 写了另一半：真正的用户名，以及“密码还是老样子”。",
+        "密码她第一章在抓包文件（capture.txt）里用过一次，没换。"
+      ]
+    },
+    {
+      "id": "hint-merge",
+      "title": "合并两份名单",
+      "steps": [
+        "把其中一份 handover 文件拖到另一份的图标上。",
+        "第一份在 CodeHub 的私有仓库里下载；第二份藏在备份的压缩包里。",
+        "只有一份时合并不了——提示“还有一半”。"
+      ]
+    }
+  ],
+  "clueEmail": {
+    "subject": "名单上第二个人",
+    "text": "名单上第二个人，他的机器还在。\n开机密码是他女儿的生日。他没有女儿。\n\n——老K",
+    "requiredFlag": "handoverMerged"
+  }
+}

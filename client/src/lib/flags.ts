@@ -28,3 +28,14 @@ export function withHintLevel(flags: Flags | undefined | null, hintId: string, l
   base[hintId] = Math.max(0, Math.floor(level));
   return base;
 }
+
+/**
+ * 通用可见条件解析（M2 契约 8.2）：复用邮件 condition 的语法 "flag:<name>"。
+ * 条件为空/未知时按可见处理；flag 仅在严格等于 true 时视为满足。
+ */
+export function matchesCondition(condition: string | null | undefined, flags: Flags | undefined | null): boolean {
+  if (!condition) return true;
+  if (!condition.startsWith("flag:")) return true;
+  const key = condition.slice("flag:".length).trim();
+  return flags?.[key] === true;
+}

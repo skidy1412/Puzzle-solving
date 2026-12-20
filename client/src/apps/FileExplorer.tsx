@@ -8,6 +8,8 @@ import {
   getAccountFiles,
   getDesktopEntries,
 } from "../lib/files";
+import { isFileRestored } from "../lib/restore";
+import { fileScene, getRecycleBinFiles, getSceneRootFiles, resolveActiveScene } from "../lib/scenes";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
 import type { AppProps } from "./types";
@@ -24,6 +26,7 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
   const openFile = useUiStore((s) => s.openFile);
   const openProperties = useUiStore((s) => s.openProperties);
+  const openEncodingTool = useUiStore((s) => s.openEncodingTool);
 
   const [folderId, setFolderId] = useState<string | null>(payload.folderId ?? null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -39,26 +42,43 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
     return getAccountFiles(content, account.id, chapter.flags);
   }, [content, account, chapter]);
 
+  const scene = useMemo(() => {
+    if (!content || !chapter) return null;
+    return resolveActiveScene(content, chapter.flags);
+  }, [content, chapter]);
+
+  // 回收站是虚拟根目录（payload.folderId === "recycle-bin"）
+  const isRecycleRoot = folderId === "recycle-bin";
+
   const currentFolder: GameFile | null = useMemo(() => {
-    if (!folderId) return null;
+    if (!folderId || isRecycleRoot) return null;
     const found = files.find((file) => file.id === folderId && file.type === "folder");
     return found ?? null;
-  }, [files, folderId]);
+  }, [files, folderId, isRecycleRoot]);
 
   const effectiveFolderId = currentFolder ? currentFolder.id : null;
 
   const entries = useMemo(() => {
+    if (!content || !account || !chapter) return [];
+    if (isRecycleRoot) {
+      return getRecycleBinFiles(content, scene, account.id, chapter.flags);
+    }
     if (effectiveFolderId === null) {
-      if (!content || !account || !chapter) return [];
+      if (scene) return getSceneRootFiles(content, scene, account.id, chapter.flags);
       return getDesktopEntries(content, account, chapter.flags);
     }
-    const children = files.filter((file) => file.parentId === effectiveFolderId);
+    const children = files.filter(
+      (file) =>
+        file.parentId === effectiveFolderId &&
+        file.parentId !== "recycle-bin" &&
+        (!scene || fileScene(content, file) === scene.id),
+    );
     return children.slice().sort((a, b) => {
       if (a.type === "folder" && b.type !== "folder") return -1;
       if (a.type !== "folder" && b.type === "folder") return 1;
       return a.name.localeCompare(b.name, "zh-Hans-CN");
     });
-  }, [content, account, chapter, files, effectiveFolderId]);
+  }, [content, account, chapter, files, effectiveFolderId, isRecycleRoot, scene]);
 
   if (!content || !chapter || !account) {
     return <div className="xp-app-empty">无法浏览文件：当前没有登录的账户。</div>;
@@ -75,6 +95,11 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
   }
 
   const goUp = (): void => {
+    if (isRecycleRoot) {
+      setFolderId(null);
+      setSelectedId(null);
+      return;
+    }
     if (!currentFolder) return;
     setFolderId(currentFolder.parentId);
     setSelectedId(null);
@@ -105,7 +130,7 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
           type="button"
           className="xp-btn xp-btn-small"
           onClick={goUp}
-          disabled={!currentFolder}
+          disabled={!currentFolder && !isRecycleRoot}
           title="返回上级"
         >
           ↑ 向上
@@ -117,7 +142,7 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
             setFolderId(null);
             setSelectedId(null);
           }}
-          disabled={!currentFolder}
+          disabled={!currentFolder && !isRecycleRoot}
           title="回到桌面"
         >
           此电脑
@@ -134,13 +159,21 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
           属性
         </button>
         <div className="xp-explorer-address xp-sunken" aria-label="当前地址">
-          此电脑 <span className="xp-explorer-sep">&gt;</span> 桌面
-          {pathChain.map((name, index) => (
-            <span key={`${name}-${index}`}>
-              <span className="xp-explorer-sep"> &gt; </span>
-              {name}
-            </span>
-          ))}
+          {isRecycleRoot ? (
+            <>
+              此电脑 <span className="xp-explorer-sep">&gt;</span> 回收站
+            </>
+          ) : (
+            <>
+              此电脑 <span className="xp-explorer-sep">&gt;</span> 桌面
+              {pathChain.map((name, index) => (
+                <span key={`${name}-${index}`}>
+                  <span className="xp-explorer-sep"> &gt; </span>
+                  {name}
+                </span>
+              ))}
+            </>
+          )}
         </div>
       </div>
 
@@ -195,6 +228,9 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
           onClose={() => setMenu(null)}
           items={[
             { label: "打开", onSelect: () => openEntry(menu.file) },
+            ...(menu.file.restore && !isFileRestored(menu.file, chapter.flags)
+              ? [{ label: "还原", onSelect: () => openEncodingTool(menu.file) }]
+              : []),
             { label: "属性", onSelect: () => openProperties(menu.file) },
           ]}
         />

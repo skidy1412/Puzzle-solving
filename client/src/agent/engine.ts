@@ -6,6 +6,7 @@
  *  - 揭示提示必须通过注入的 revealHint（即 gameStore.revealHint）写 flags.hintLevels 并使 hintsUsed +1。
  */
 import type { Hint } from "../api/types";
+import { buildCh2GreetingText, isChapter02Progress } from "./chapter02";
 import { chooseNextHint, formatHintStep } from "./hints";
 import {
   ANSWER_REFUSALS,
@@ -21,6 +22,11 @@ import { buildStageGuidance, deriveStage } from "./progress";
 import type { AgentIntent, AgentProgress, AgentReply, QuickAction, RevealHintFn } from "./types";
 
 export const MAX_AGENT_INPUT_LENGTH = 200;
+
+/** 提示/引导选择的可选参数（第二章旧闻总数可由 content.webSearch 推导，缺省 4）。 */
+export interface HintOptions {
+  newsTotal?: number;
+}
 
 /** 校验并规范化玩家自由输入：空白或超过 200 字返回 null。 */
 export function normalizeAgentInput(raw: string): string | null {
@@ -72,8 +78,13 @@ export function classifyIntent(input: string): AgentIntent {
  * 揭示提示的回复：选择当前最相关且还有下一级的提示，
  * 调用 revealHint（gameStore 既有动作）揭示新一级并计数。
  */
-export function buildHintReply(p: AgentProgress, hints: Hint[], revealHint: RevealHintFn): AgentReply {
-  const selection = chooseNextHint(p, hints);
+export function buildHintReply(
+  p: AgentProgress,
+  hints: Hint[],
+  revealHint: RevealHintFn,
+  options: HintOptions = {},
+): AgentReply {
+  const selection = chooseNextHint(p, hints, options.newsTotal);
   if (selection.hint) {
     const { hint, level, total } = selection;
     const revealed = revealHint(hint.id, total);
@@ -99,8 +110,9 @@ export function buildHintReply(p: AgentProgress, hints: Hint[], revealHint: Reve
   };
 }
 
-/** 主动打招呼：人设 + 当前阶段的一句轻提示。 */
+/** 主动打招呼：人设 + 当前阶段的一句轻提示（第二章按场景使用对应台词）。 */
 export function buildGreetingText(p: AgentProgress): string {
+  if (isChapter02Progress(p)) return buildCh2GreetingText(p);
   const stage = deriveStage(p);
   const tail = GREETING_TAIL[stage] ?? "";
   return tail
@@ -115,10 +127,11 @@ export function handleQuickAction(
   hints: Hint[],
   deps: { revealHint: RevealHintFn },
   loreIndex = 0,
+  options: HintOptions = {},
 ): AgentReply {
   switch (action) {
     case "hint":
-      return buildHintReply(p, hints, deps.revealHint);
+      return buildHintReply(p, hints, deps.revealHint, options);
     case "goal":
       return { messages: [buildStageGuidance(p)] };
     case "chat":
@@ -151,6 +164,7 @@ export function handleFreeInput(
   hints: Hint[],
   deps: { revealHint: RevealHintFn },
   loreIndex = 0,
+  options: HintOptions = {},
 ): FreeInputResult {
   const input = normalizeAgentInput(rawInput);
   if (input === null) {
@@ -164,7 +178,7 @@ export function handleFreeInput(
   const intent = classifyIntent(input);
   switch (intent) {
     case "hint":
-      return { ...buildHintReply(p, hints, deps.revealHint), intent, llmEligible: false };
+      return { ...buildHintReply(p, hints, deps.revealHint, options), intent, llmEligible: false };
     case "goal":
       return { intent, llmEligible: false, messages: [buildStageGuidance(p)] };
     case "answer":

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { resetAgentSession } from "../agent/session";
 import * as api from "../api/client";
 import { ApiError } from "../api/client";
 import type {
@@ -11,16 +12,25 @@ import type {
   StateResponse,
 } from "../api/types";
 import { syncBgmSettings } from "../audio/bgm";
+import { clearAutoShownAd } from "../lib/adMarker";
+import { canSwitchChapter, findAutoLoginAccount, resolveBootstrapChapterId, sortChapters } from "../lib/chapters";
 import { getHintLevel, withHintLevel } from "../lib/flags";
+import { clearCodehubSessionMarker, useBrowserSession } from "./browserSession";
 import {
+  DEFAULT_MUTED,
+  DEFAULT_VOLUME,
   canRestoreAccount,
   clampVolume,
+  createChapterState,
   createDefaultStats,
   createInitialState,
   emptyChapterState,
   normalizeChapterState,
   normalizeState,
 } from "./initState";
+import { useMailSession } from "./mailSession";
+import { useTerminalSession } from "./terminalSession";
+import { useUiStore } from "./uiStore";
 
 export type Phase = "loading" | "error" | "boot" | "login" | "desktop";
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
@@ -53,7 +63,14 @@ interface GameStore {
   enterAccount: (account: Account) => void;
   unlockAndEnter: (account: Account) => void;
   logout: () => void;
-  resetProgress: () => void;
+  /** M2（8.1）：切换章节（加载目标内容、写 currentChapterId、立即保存、播目标章节 boot）。 */
+  switchChapter: (chapterId: string) => Promise<boolean>;
+  /** M2（8.2）：确保某章节存在 state（缺失时创建空 chapters state 并立即保存）。 */
+  ensureChapterState: (chapterId: string) => ChapterState | null;
+  /** M2（8.1）：仅重置当前章节进度（保留其他章节与 settings），重新进入当前章节 boot。 */
+  resetCurrentChapter: () => void;
+  /** M2（8.1）：重置全部进度（回到 chapter-01，仅保留 settings），进入第一章 boot。 */
+  resetAllProgress: () => Promise<boolean>;
   validate: (puzzleId: string, input: string) => Promise<ValidateResult>;
   recordWrongAttempt: () => void;
   revealHint: (hintId: string, totalSteps: number) => boolean;
@@ -218,6 +235,37 @@ async function saveNowInternal(): Promise<void> {
   await flushSave();
 }
 
+/** 取消尚未执行的防抖保存与重试计时器（切换/重置前调用，避免旧状态回写）。 */
+function clearScheduledSaves(): void {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+  retryCount = 0;
+}
+
+/**
+ * 清理跨章/跨重置的会话态（契约 8.1）：
+ * 终端/邮箱/浏览器会话、窗口层与弹窗、中奖弹窗标记、CodeHub 会话标记、小黑猫 agent 会话。
+ * （不修改 agent 目录，只调用其现有 resetAgentSession 钩子。）
+ */
+function resetCrossChapterSessions(): void {
+  useTerminalSession.getState().reset();
+  useMailSession.getState().reset();
+  useBrowserSession.getState().reset();
+  resetAgentSession();
+  clearAutoShownAd();
+  clearCodehubSessionMarker();
+  useUiStore.getState().closeAllWindows();
+}
+
+/** 切换章节并发序号：防止快速连续切换时旧请求覆盖新选择。 */
+let switchSeq = 0;
+
 export const useGameStore = create<GameStore>()((set, get) => ({
   phase: "loading",
   bootReturnTo: "login",
@@ -233,7 +281,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({ phase: "loading", errorMessage: null });
     try {
       const chaptersRes = await api.getChapters();
-      const chapters = [...(chaptersRes.chapters ?? [])].sort((a, b) => a.order - b.order);
+      const chapters = sortChapters(chaptersRes.chapters ?? []);
       const firstChapter = chapters[0];
       if (!firstChapter) throw new Error("服务器未提供可用章节");
 
@@ -265,25 +313,29 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         stateRes = await api.getPlayerState(player.playerId, player.token);
       }
 
-      const content = await api.getChapterContent(firstChapter.id);
-      const chapterId = content.id;
-      const isNewState = stateRes.state === null || stateRes.state === undefined;
+      const rawState = stateRes.state;
+      const isNewState = rawState === null || rawState === undefined;
+      // M2（8.1）：按 state.currentChapterId 加载；缺失/非法时回退 chapter-01（否则首个章节）
+      const targetChapterId = resolveBootstrapChapterId(
+        chapters,
+        isNewState ? null : (rawState as PlayerState).currentChapterId,
+      );
+      const content = await api.getChapterContent(targetChapterId);
+      const chapterId = content.id || targetChapterId;
       let state: PlayerState;
       let normalizedChanged = false;
 
       if (isNewState) {
-        state = createInitialState(chapters, content);
+        const base = createInitialState(chapters, content);
+        const baseChapter = base.chapters[chapterId] ?? createChapterState(content);
         state = {
-          ...state,
+          ...base,
           currentChapterId: chapterId,
-          chapters: { ...state.chapters, [chapterId]: state.chapters[chapterId] ?? state.chapters[state.currentChapterId] ?? emptyChapterState() },
+          chapters: { [chapterId]: baseChapter },
         };
       } else {
-        const rawState = stateRes.state;
         const normalized = normalizeState(rawState, chapters, content);
-        const chapterState =
-          normalized.chapters[chapterId] ??
-          normalizeChapterState(normalized.chapters[normalized.currentChapterId], content);
+        const chapterState = normalized.chapters[chapterId] ?? normalizeChapterState(undefined, content);
         state = {
           ...normalized,
           currentChapterId: chapterId,
@@ -297,6 +349,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       const restored = canRestoreAccount(state, chapterId, validAccountIds);
       const phase: Phase = restored ? "desktop" : "boot";
 
+      switchSeq += 1;
       set({
         chapters,
         content,
@@ -326,13 +379,23 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   finishBoot: () => {
-    const { state, chapterId, bootReturnTo, phase } = get();
+    const { state, chapterId, bootReturnTo, phase, content } = get();
     if (!state || phase !== "boot") return;
-    const next = updateChapterState(state, chapterId, (chapter) => ({
-      ...chapter,
-      flags: { ...chapter.flags, biosSeen: true },
-    }));
-    set({ state: next, phase: bootReturnTo, bootReturnTo: "login" });
+    // M2（8.1.1）：自动登录（免密单账户，第二章）；无 autoLogin 的章节行为不变（boot → login）。
+    const autoAccount = bootReturnTo === "desktop" ? null : findAutoLoginAccount(content?.accounts);
+    const next = updateChapterState(state, chapterId, (chapter) => {
+      const flags = { ...chapter.flags, biosSeen: true };
+      if (!autoAccount) return { ...chapter, flags };
+      return {
+        ...chapter,
+        unlockedAccounts: chapter.unlockedAccounts.includes(autoAccount.id)
+          ? chapter.unlockedAccounts
+          : [...chapter.unlockedAccounts, autoAccount.id],
+        currentAccountId: autoAccount.id,
+        flags,
+      };
+    });
+    set({ state: next, phase: autoAccount ? "desktop" : bootReturnTo, bootReturnTo: "login" });
     void saveNowInternal();
   },
 
@@ -400,30 +463,128 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     void saveNowInternal();
   },
 
-  resetProgress: () => {
-    const { chapters, content } = get();
-    if (!chapters.length || !content) return;
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
+  switchChapter: async (chapterId) => {
+    const initial = get();
+    const { chapters, state } = initial;
+    if (!state || !chapters.some((chapter) => chapter.id === chapterId)) return false;
+    const currentId = initial.chapterId;
+    if (chapterId === currentId && initial.content?.id === chapterId) return true;
+    // 契约 8.1：chapter-01 永远可切；其他章节仅当 state.chapters[id] 已存在或为当前章节时可切
+    if (!canSwitchChapter(chapters, state, chapterId, currentId)) return false;
+
+    const seq = ++switchSeq;
+    let content: ChapterContent;
+    try {
+      content = await api.getChapterContent(chapterId);
+    } catch {
+      return false;
     }
-    if (retryTimer !== null) {
-      clearTimeout(retryTimer);
-      retryTimer = null;
-    }
-    retryCount = 0;
-    let fresh = createInitialState(chapters, content);
-    fresh = {
-      ...fresh,
-      currentChapterId: content.id,
-      chapters: {
-        ...fresh.chapters,
-        [content.id]: fresh.chapters[content.id] ?? emptyChapterState(),
-      },
+    // 等待期间发生新的切换/重置：丢弃本次结果
+    const latest = get();
+    if (seq !== switchSeq || !latest.state || latest.chapterId !== currentId) return false;
+
+    clearScheduledSaves();
+    const chapterState = latest.state.chapters[chapterId] ?? createChapterState(content);
+    const nextState: PlayerState = {
+      ...latest.state,
+      currentChapterId: chapterId,
+      chapters: { ...latest.state.chapters, [chapterId]: chapterState },
     };
-    set({ state: fresh, chapterId: content.id, phase: "boot", bootReturnTo: "login", saveStatus: "idle" });
-    syncBgmSettings(fresh.settings);
+    resetCrossChapterSessions();
+    set({
+      content,
+      state: nextState,
+      chapterId,
+      phase: "boot",
+      bootReturnTo: "login",
+      errorMessage: null,
+      saveStatus: "idle",
+    });
+    syncBgmSettings(nextState.settings);
+    await saveNowInternal();
+    return true;
+  },
+
+  ensureChapterState: (chapterId) => {
+    const { state, chapters } = get();
+    if (!state || !chapterId) return null;
+    if (!chapters.some((chapter) => chapter.id === chapterId)) return null;
+    const existing = state.chapters[chapterId];
+    if (existing) return existing;
+    const created = emptyChapterState();
+    const next: PlayerState = {
+      ...state,
+      chapters: { ...state.chapters, [chapterId]: created },
+    };
+    set({ state: next });
     void saveNowInternal();
+    return created;
+  },
+
+  resetCurrentChapter: () => {
+    const { state, content, chapterId } = get();
+    if (!state || !content) return;
+    switchSeq += 1;
+    clearScheduledSaves();
+    const freshChapter = createChapterState(content);
+    const nextState: PlayerState = {
+      ...state,
+      currentChapterId: chapterId,
+      chapters: { ...state.chapters, [chapterId]: freshChapter },
+    };
+    resetCrossChapterSessions();
+    set({
+      state: nextState,
+      phase: "boot",
+      bootReturnTo: "login",
+      errorMessage: null,
+      saveStatus: "idle",
+    });
+    syncBgmSettings(nextState.settings);
+    void saveNowInternal();
+  },
+
+  resetAllProgress: async () => {
+    const { chapters, content } = get();
+    if (!chapters.length || !content) return false;
+    const targetChapterId = chapters.some((chapter) => chapter.id === "chapter-01")
+      ? "chapter-01"
+      : (chapters[0] as ChapterSummary).id;
+    let targetContent = content;
+    if (content.id !== targetChapterId) {
+      // 当前不在第一章（例如第二章中重置全部）：需要加载第一章内容以播放其 boot
+      try {
+        targetContent = await api.getChapterContent(targetChapterId);
+      } catch {
+        return false;
+      }
+    }
+    const latest = get();
+    clearScheduledSaves();
+    switchSeq += 1;
+    const settings: PlayerSettings = latest.state?.settings ?? {
+      volume: DEFAULT_VOLUME,
+      muted: DEFAULT_MUTED,
+    };
+    const fresh: PlayerState = {
+      schemaVersion: 1,
+      currentChapterId: targetChapterId,
+      settings,
+      chapters: { [targetChapterId]: createChapterState(targetContent) },
+    };
+    resetCrossChapterSessions();
+    set({
+      content: targetContent,
+      state: fresh,
+      chapterId: targetChapterId,
+      phase: "boot",
+      bootReturnTo: "login",
+      errorMessage: null,
+      saveStatus: "idle",
+    });
+    syncBgmSettings(fresh.settings);
+    await saveNowInternal();
+    return true;
   },
 
   validate: async (puzzleId, input) => {

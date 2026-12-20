@@ -503,7 +503,7 @@ describe("mail session 现实邮箱发信（clue-email）", () => {
     const ok = await useMailSession.getState().submitRealEmail(`  ${playerEmail}  `);
     expect(ok).toBe(true);
     expect(mockedSendClueEmail).toHaveBeenCalledTimes(1);
-    expect(mockedSendClueEmail).toHaveBeenCalledWith("player-1", "token-1", playerEmail);
+    expect(mockedSendClueEmail).toHaveBeenCalledWith("player-1", "token-1", playerEmail, "chapter-01");
     expect(currentFlags().mailFormFilled).toBe(true);
     expect(useMailSession.getState().realEmailSentTo).toBe(playerEmail);
     expect(useMailSession.getState().realEmailError).toBeNull();

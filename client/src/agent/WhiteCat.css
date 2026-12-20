@@ -1,0 +1,245 @@
+/* ---------- 白猫组件（小猫.exe / 合并名单反转台词；类名统一 xp-white-cat 前缀） ---------- */
+
+.xp-white-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  font-family: var(--xp-font, "Tahoma", "PingFang SC", "Microsoft YaHei", sans-serif);
+  color: #1b2138;
+}
+
+.xp-white-cat.is-twist,
+.xp-white-cat.is-replay {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.xp-white-cat:focus-visible {
+  outline: 2px dotted #5b7fd0;
+  outline-offset: -4px;
+}
+
+.xp-white-cat-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 140px;
+}
+
+.xp-white-cat-svg {
+  display: block;
+  width: 160px;
+  height: 160px;
+  max-width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 5px rgba(32, 44, 86, 0.18));
+  will-change: transform;
+}
+
+/* ---------- 动效：呼吸 / 摆尾 / 眨眼 / 站起 ---------- */
+
+.xp-white-cat.is-idle .xp-white-cat-svg {
+  transform-origin: 50% 92%;
+  animation: xp-white-cat-breathe 3.4s ease-in-out infinite;
+}
+
+.xp-white-cat .xp-white-cat-tail {
+  transform-box: fill-box;
+  transform-origin: 8% 92%;
+  animation: xp-white-cat-tail-wag 2.6s ease-in-out infinite;
+}
+
+.xp-white-cat .xp-white-cat-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: xp-white-cat-head-tilt 5.2s ease-in-out infinite;
+}
+
+.xp-white-cat .xp-white-cat-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xp-white-cat-blink 4.6s ease-in-out infinite;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-svg {
+  animation: xp-white-cat-rise 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-tail {
+  animation-duration: 1.5s;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-head {
+  animation: none;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-eyes {
+  animation: none;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-eye-glow {
+  animation: xp-white-cat-glow 1.8s ease-in-out infinite;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-spark {
+  animation: xp-white-cat-spark 1.4s steps(2, end) infinite;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-spark:nth-child(2) {
+  animation-delay: 0.45s;
+}
+
+.xp-white-cat.is-twist .xp-white-cat-spark:nth-child(3) {
+  animation-delay: 0.9s;
+}
+
+@keyframes xp-white-cat-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.012, 0.99);
+  }
+}
+
+@keyframes xp-white-cat-tail-wag {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes xp-white-cat-head-tilt {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0deg);
+  }
+  92% {
+    transform: rotate(-2.2deg);
+  }
+}
+
+@keyframes xp-white-cat-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes xp-white-cat-rise {
+  0% {
+    transform: translateY(10px) scale(0.9, 0.92);
+    opacity: 0.4;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+}
+
+@keyframes xp-white-cat-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes xp-white-cat-spark {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+/* ---------- 台词区（逐字打字 + 光标） ---------- */
+
+.xp-white-cat-lines {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  min-height: 92px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(58, 63, 92, 0.2);
+  color: #1b2138;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+  box-shadow: 0 2px 6px rgba(30, 40, 80, 0.12);
+}
+
+.xp-white-cat-line {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.xp-white-cat-line.is-done {
+  color: #4c5678;
+  opacity: 0.82;
+}
+
+.xp-white-cat-line.is-current {
+  min-height: 1.7em;
+  color: #151b30;
+  font-weight: 600;
+}
+
+.xp-white-cat-caret {
+  display: inline-block;
+  width: 8px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: #4c6fb8;
+  animation: xp-white-cat-caret-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes xp-white-cat-caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-white-cat.is-idle .xp-white-cat-svg,
+  .xp-white-cat .xp-white-cat-tail,
+  .xp-white-cat .xp-white-cat-head,
+  .xp-white-cat .xp-white-cat-eyes,
+  .xp-white-cat.is-twist .xp-white-cat-svg,
+  .xp-white-cat.is-twist .xp-white-cat-eye-glow,
+  .xp-white-cat.is-twist .xp-white-cat-spark,
+  .xp-white-cat-caret {
+    animation: none;
+  }
+}

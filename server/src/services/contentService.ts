@@ -52,9 +52,43 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+/** 第二章可用的内置特殊桌面图标（8.3.1），不需要在 files[] 中存在 */
+export const BUILTIN_SCENE_ICONS: readonly string[] = [
+  "recycle-bin",
+  "browser-2026",
+  "jump-pc",
+  "jump-pc-reenter",
+  "mail",
+];
+
+const BUILTIN_SCENE_ICON_SET = new Set<string>(BUILTIN_SCENE_ICONS);
+
+const ALLOWED_FILE_TYPES = new Set<string>([
+  "folder",
+  "text",
+  "image",
+  "archive",
+  "program",
+  "worksheet",
+]);
+
+/** 校验 files[].showIf（可选）：{ flag: 非空字符串, equals?: boolean } */
+function validateShowIf(value: unknown, label: string, errors: string[]): void {
+  if (!isPlainObject(value)) {
+    errors.push(`${label}.showIf 必须是对象`);
+    return;
+  }
+  if (!isNonEmptyString(value.flag)) {
+    errors.push(`${label}.showIf.flag 必须是非空字符串`);
+  }
+  if (value.equals !== undefined && typeof value.equals !== "boolean") {
+    errors.push(`${label}.showIf.equals 必须是布尔值`);
+  }
+}
+
 /**
  * 校验章节内容结构与引用完整性（纯函数，便于测试）。
- * 规则见 docs/ARCHITECTURE.md 4.2。
+ * 规则见 docs/ARCHITECTURE.md 4.2 与第 8.3 节（M2 可选扩展字段）。
  */
 export function validateChapterContent(
   raw: unknown,
@@ -64,6 +98,7 @@ export function validateChapterContent(
   if (!isPlainObject(raw)) {
     return { chapter: null, errors: ["章节内容必须是 JSON 对象"] };
   }
+  const hasScenesField = raw.scenes !== undefined;
 
   if (raw.schemaVersion !== 1) errors.push(`schemaVersion 必须为 1，实际为 ${String(raw.schemaVersion)}`);
   if (raw.id !== dirName) errors.push(`id（${String(raw.id)}）必须与目录名（${dirName}）一致`);
@@ -133,16 +168,31 @@ export function validateChapterContent(
       }
       if (!isNonEmptyString(account.displayName)) errors.push(`accounts[${index}].displayName 必须是非空字符串`);
       if (!isNonEmptyString(account.avatar)) errors.push(`accounts[${index}].avatar 必须是非空字符串`);
+      if (account.autoLogin !== undefined && typeof account.autoLogin !== "boolean") {
+        errors.push(`accounts[${index}].autoLogin 必须是布尔值`);
+      }
       if (typeof account.isGuest !== "boolean") {
         errors.push(`accounts[${index}].isGuest 必须是布尔值`);
       } else if (account.isGuest) {
         if (account.loginPuzzleId !== null) {
           errors.push(`accounts[${index}]（访客账户）的 loginPuzzleId 必须为 null`);
         }
+      } else if (account.autoLogin === true) {
+        // M2（8.1.1）：自动登录账户免密，loginPuzzleId 可为 null/省略或指向已存在的谜题
+        if (
+          account.loginPuzzleId !== null &&
+          account.loginPuzzleId !== undefined &&
+          (typeof account.loginPuzzleId !== "string" || !puzzleIds.has(account.loginPuzzleId))
+        ) {
+          errors.push(`accounts[${index}].loginPuzzleId 必须为 null 或指向已存在的谜题`);
+        }
       } else if (typeof account.loginPuzzleId !== "string" || !puzzleIds.has(account.loginPuzzleId)) {
         errors.push(`accounts[${index}].loginPuzzleId 必须指向已存在的谜题`);
       }
-      if (!isPlainObject(account.desktop)) {
+      // M2（8.3.1）：有 scenes 时可忽略 account.desktop
+      if (account.desktop === undefined && hasScenesField) {
+        // 允许省略
+      } else if (!isPlainObject(account.desktop)) {
         errors.push(`accounts[${index}].desktop 必须是对象`);
       } else {
         if (!isNonEmptyString(account.desktop.wallpaper)) {
@@ -153,6 +203,50 @@ export function validateChapterContent(
           !account.desktop.icons.every((icon) => typeof icon === "string")
         ) {
           errors.push(`accounts[${index}].desktop.icons 必须是字符串数组`);
+        }
+      }
+    });
+  }
+
+  // scenes（M2 / 8.3.1；第二章必填）
+  const sceneIds = new Set<string>();
+  if (raw.scenes === undefined) {
+    if (dirName === "chapter-02") {
+      errors.push("scenes 为第二章必填字段（必须是非空数组）");
+    }
+  } else if (!Array.isArray(raw.scenes) || raw.scenes.length === 0) {
+    errors.push("scenes 必须是非空数组");
+  } else {
+    raw.scenes.forEach((scene, index) => {
+      if (!isPlainObject(scene)) {
+        errors.push(`scenes[${index}] 必须是对象`);
+        return;
+      }
+      if (!isNonEmptyString(scene.id)) {
+        errors.push(`scenes[${index}].id 必须是非空字符串`);
+      } else if (sceneIds.has(scene.id)) {
+        errors.push(`scenes 中存在重复 id：${scene.id}`);
+      } else {
+        sceneIds.add(scene.id);
+      }
+      for (const key of ["label", "taskbarLabel"] as const) {
+        if (scene[key] !== undefined && typeof scene[key] !== "string") {
+          errors.push(`scenes[${index}].${key} 必须是字符串`);
+        }
+      }
+      if (scene.wallpaper !== undefined && !isNonEmptyString(scene.wallpaper)) {
+        errors.push(`scenes[${index}].wallpaper 必须是非空字符串`);
+      }
+      if (!Array.isArray(scene.icons) || !scene.icons.every((icon) => typeof icon === "string")) {
+        errors.push(`scenes[${index}].icons 必须是字符串数组`);
+      }
+      if (scene.clock !== undefined) {
+        if (!isPlainObject(scene.clock)) {
+          errors.push(`scenes[${index}].clock 必须是对象`);
+        } else if (scene.clock.mode !== "fixed" && scene.clock.mode !== "real") {
+          errors.push(`scenes[${index}].clock.mode 必须是 fixed 或 real`);
+        } else if (scene.clock.mode === "fixed" && typeof scene.clock.text !== "string") {
+          errors.push(`scenes[${index}].clock.text 必须是字符串`);
         }
       }
     });
@@ -190,7 +284,7 @@ export function validateChapterContent(
       if (file.parentId !== null && !isNonEmptyString(file.parentId)) {
         errors.push(`${label} 的 parentId 必须为 null 或字符串`);
       }
-      if (file.type !== "folder" && file.type !== "text" && file.type !== "image") {
+      if (typeof file.type !== "string" || !ALLOWED_FILE_TYPES.has(file.type)) {
         errors.push(`${label} 的 type 非法：${String(file.type)}`);
       }
       if (file.type === "text" && typeof file.content !== "string") {
@@ -208,6 +302,15 @@ export function validateChapterContent(
       if (file.hidden !== undefined && typeof file.hidden !== "boolean") {
         errors.push(`${label} 的 hidden 必须是布尔值`);
       }
+      // M2（8.3.1）：files[].scene 必须属于 scenes id（缺省为第一个场景）
+      if (file.scene !== undefined) {
+        if (!isNonEmptyString(file.scene)) {
+          errors.push(`${label} 的 scene 必须是非空字符串`);
+        } else if (!sceneIds.has(file.scene)) {
+          errors.push(`${label} 的 scene 指向不存在的场景：${file.scene}`);
+        }
+      }
+      if (file.showIf !== undefined) validateShowIf(file.showIf, label, errors);
       if (file.lock !== undefined) {
         if (!isPlainObject(file.lock)) {
           errors.push(`${label} 的 lock 必须是对象`);
@@ -223,6 +326,80 @@ export function validateChapterContent(
           }
         }
       }
+      // M2（8.3.1）：压缩包解压配置
+      if (file.archive !== undefined) {
+        if (!isPlainObject(file.archive)) {
+          errors.push(`${label} 的 archive 必须是对象`);
+        } else {
+          if (typeof file.archive.puzzleId !== "string" || !puzzleIds.has(file.archive.puzzleId)) {
+            errors.push(`${label} 的 archive.puzzleId 必须指向已存在的谜题`);
+          }
+          if (!isNonEmptyString(file.archive.flag)) {
+            errors.push(`${label} 的 archive.flag 必须是非空字符串`);
+          }
+          for (const key of ["prompt", "hint", "wrongText", "successText"] as const) {
+            if (file.archive[key] !== undefined && typeof file.archive[key] !== "string") {
+              errors.push(`${label} 的 archive.${key} 必须是字符串`);
+            }
+          }
+        }
+      }
+      // M2（8.3.1）：可填写工作表配置
+      if (file.worksheet !== undefined) {
+        if (!isPlainObject(file.worksheet)) {
+          errors.push(`${label} 的 worksheet 必须是对象`);
+        } else {
+          if (typeof file.worksheet.puzzleId !== "string" || !puzzleIds.has(file.worksheet.puzzleId)) {
+            errors.push(`${label} 的 worksheet.puzzleId 必须指向已存在的谜题`);
+          }
+          if (file.worksheet.solvedFlag !== undefined && !isNonEmptyString(file.worksheet.solvedFlag)) {
+            errors.push(`${label} 的 worksheet.solvedFlag 必须是非空字符串`);
+          }
+          if (file.worksheet.glitchTrigger !== undefined && typeof file.worksheet.glitchTrigger !== "boolean") {
+            errors.push(`${label} 的 worksheet.glitchTrigger 必须是布尔值`);
+          }
+          for (const key of ["puzzleTitle", "promptLabel", "wrongText", "unlockedContent"] as const) {
+            if (file.worksheet[key] !== undefined && typeof file.worksheet[key] !== "string") {
+              errors.push(`${label} 的 worksheet.${key} 必须是字符串`);
+            }
+          }
+        }
+      }
+      // M2（8.3.1）：回收站文件还原配置
+      if (file.restore !== undefined) {
+        if (!isPlainObject(file.restore)) {
+          errors.push(`${label} 的 restore 必须是对象`);
+        } else {
+          if (typeof file.restore.puzzleId !== "string" || !puzzleIds.has(file.restore.puzzleId)) {
+            errors.push(`${label} 的 restore.puzzleId 必须指向已存在的谜题`);
+          }
+          if (!isNonEmptyString(file.restore.flag)) {
+            errors.push(`${label} 的 restore.flag 必须是非空字符串`);
+          }
+          for (const key of ["renamePrompt", "wrongText"] as const) {
+            if (file.restore[key] !== undefined && typeof file.restore[key] !== "string") {
+              errors.push(`${label} 的 restore.${key} 必须是字符串`);
+            }
+          }
+          if (file.restore.encodingTool !== undefined) {
+            if (!isPlainObject(file.restore.encodingTool)) {
+              errors.push(`${label} 的 restore.encodingTool 必须是对象`);
+            } else {
+              if (
+                file.restore.encodingTool.targetEncodings !== undefined &&
+                (!Array.isArray(file.restore.encodingTool.targetEncodings) ||
+                  !file.restore.encodingTool.targetEncodings.every((item) => typeof item === "string"))
+              ) {
+                errors.push(`${label} 的 restore.encodingTool.targetEncodings 必须是字符串数组`);
+              }
+            }
+          }
+        }
+      }
+      // M2（8.3.1）：type=program 的程序标识（如 "white-cat" | "return-exe"）
+      if (file.programId !== undefined && !isNonEmptyString(file.programId)) {
+        errors.push(`${label} 的 programId 必须是非空字符串`);
+      }
       fileMap.set(file.id, {
         id: file.id,
         accountId: typeof file.accountId === "string" ? file.accountId : "",
@@ -231,9 +408,15 @@ export function validateChapterContent(
       });
     });
 
-    // 第二遍：parentId 引用
+    // 第二遍：parentId 引用（M2：允许 "recycle-bin" 虚拟回收站与 null）
     for (const file of fileMap.values()) {
       if (file.parentId === null) continue;
+      if (file.parentId === "recycle-bin") {
+        if (!hasScenesField) {
+          errors.push(`文件 ${file.id} 的 parentId 指向不存在的文件：recycle-bin`);
+        }
+        continue;
+      }
       const parent = fileMap.get(file.parentId);
       if (!parent) {
         errors.push(`文件 ${file.id} 的 parentId 指向不存在的文件：${file.parentId}`);
@@ -247,10 +430,31 @@ export function validateChapterContent(
     }
   }
 
-  // desktop.icons 引用
+  // scenes[].icons：引用已存在的 files[].id 或允许的内置特殊图标（8.3.1）
+  if (Array.isArray(raw.scenes)) {
+    raw.scenes.forEach((scene, index) => {
+      if (!isPlainObject(scene) || !Array.isArray(scene.icons)) return;
+      const seen = new Set<string>();
+      scene.icons.forEach((iconId) => {
+        if (typeof iconId !== "string") return;
+        if (seen.has(iconId)) {
+          errors.push(`scenes[${index}].icons 存在重复项：${iconId}`);
+          return;
+        }
+        seen.add(iconId);
+        if (BUILTIN_SCENE_ICON_SET.has(iconId)) return;
+        if (!fileMap.has(iconId)) {
+          errors.push(`scenes[${index}].icons 引用了不存在的文件或内置图标：${iconId}`);
+        }
+      });
+    });
+  }
+
+  // desktop.icons 引用（有 scenes 的章节以 scenes[].icons 为准，account.desktop 可忽略）
   if (Array.isArray(accounts)) {
     accounts.forEach((account, index) => {
       if (!isPlainObject(account) || !isPlainObject(account.desktop)) return;
+      if (hasScenesField) return;
       const icons = account.desktop.icons;
       if (!Array.isArray(icons)) return;
       const seen = new Set<string>();
@@ -387,6 +591,8 @@ export function validateChapterContent(
               !puzzleIds.has(account.puzzleId)
             ) {
               errors.push(`websites[${index}].accounts[${aIndex}] 非法或 puzzleId 不存在`);
+            } else if (account.displayName !== undefined && typeof account.displayName !== "string") {
+              errors.push(`websites[${index}].accounts[${aIndex}].displayName 必须是字符串`);
             }
           });
         }
@@ -421,6 +627,17 @@ export function validateChapterContent(
             ) {
               errors.push(`${label}.collaborators 必须是字符串数组`);
             }
+            // M2（8.3.5）：visibility（public/private）与 owner
+            if (
+              project.visibility !== undefined &&
+              project.visibility !== "public" &&
+              project.visibility !== "private"
+            ) {
+              errors.push(`${label}.visibility 必须是 public 或 private`);
+            }
+            if (project.owner !== undefined && !isNonEmptyString(project.owner)) {
+              errors.push(`${label}.owner 必须是非空字符串`);
+            }
             if (project.files !== undefined) {
               if (!Array.isArray(project.files)) {
                 errors.push(`${label}.files 必须是数组`);
@@ -433,6 +650,17 @@ export function validateChapterContent(
                     !isNonEmptyString(file.content)
                   ) {
                     errors.push(`${label}.files[${fIndex}] 必须包含非空 path、language、content`);
+                    return;
+                  }
+                  // M2（8.3.5）：可下载文件字段
+                  if (file.downloadable !== undefined && typeof file.downloadable !== "boolean") {
+                    errors.push(`${label}.files[${fIndex}].downloadable 必须是布尔值`);
+                  }
+                  if (file.fileId !== undefined && !isNonEmptyString(file.fileId)) {
+                    errors.push(`${label}.files[${fIndex}].fileId 必须是非空字符串`);
+                  }
+                  if (file.downloadLabel !== undefined && typeof file.downloadLabel !== "string") {
+                    errors.push(`${label}.files[${fIndex}].downloadLabel 必须是字符串`);
                   }
                 });
               }
@@ -469,6 +697,36 @@ export function validateChapterContent(
                     !isNonEmptyString(issue.body)
                   ) {
                     errors.push(`${label}.issues[${iIndex}] 必须包含 id、title、author、status（open/closed）、body`);
+                    return;
+                  }
+                  // M2（8.2 / 8.3.5）：condition 与 attachment
+                  if (
+                    issue.condition !== undefined &&
+                    issue.condition !== null &&
+                    typeof issue.condition !== "string"
+                  ) {
+                    errors.push(`${label}.issues[${iIndex}].condition 必须是字符串或 null`);
+                  }
+                  if (issue.attachment !== undefined) {
+                    if (!isPlainObject(issue.attachment)) {
+                      errors.push(`${label}.issues[${iIndex}].attachment 必须是对象`);
+                    } else {
+                      if (!isNonEmptyString(issue.attachment.name)) {
+                        errors.push(`${label}.issues[${iIndex}].attachment.name 必须是非空字符串`);
+                      }
+                      if (
+                        issue.attachment.sizeLabel !== undefined &&
+                        typeof issue.attachment.sizeLabel !== "string"
+                      ) {
+                        errors.push(`${label}.issues[${iIndex}].attachment.sizeLabel 必须是字符串`);
+                      }
+                      if (!isNonEmptyString(issue.attachment.grantsFile)) {
+                        errors.push(`${label}.issues[${iIndex}].attachment.grantsFile 必须是非空字符串`);
+                      }
+                      if (!isNonEmptyString(issue.attachment.flag)) {
+                        errors.push(`${label}.issues[${iIndex}].attachment.flag 必须是非空字符串`);
+                      }
+                    }
                   }
                 });
               }
@@ -511,6 +769,33 @@ export function validateChapterContent(
             errors.push(`websites[${index}].zhouEmailInfo 不得包含 password 字段`);
           }
         }
+        // M2（8.3.5）：章末动态 chapterEnd
+        if (site.chapterEnd !== undefined) {
+          if (!isPlainObject(site.chapterEnd)) {
+            errors.push(`websites[${index}].chapterEnd 必须是对象`);
+          } else {
+            if (!isNonEmptyString(site.chapterEnd.flag)) {
+              errors.push(`websites[${index}].chapterEnd.flag 必须是非空字符串`);
+            }
+            if (site.chapterEnd.repoId !== undefined && !isNonEmptyString(site.chapterEnd.repoId)) {
+              errors.push(`websites[${index}].chapterEnd.repoId 必须是非空字符串`);
+            }
+            if (site.chapterEnd.branch !== undefined && !isNonEmptyString(site.chapterEnd.branch)) {
+              errors.push(`websites[${index}].chapterEnd.branch 必须是非空字符串`);
+            }
+            if (site.chapterEnd.commit !== undefined) {
+              if (!isPlainObject(site.chapterEnd.commit)) {
+                errors.push(`websites[${index}].chapterEnd.commit 必须是对象`);
+              } else {
+                for (const key of ["author", "message", "timeLabel"] as const) {
+                  if (!isNonEmptyString(site.chapterEnd.commit[key])) {
+                    errors.push(`websites[${index}].chapterEnd.commit.${key} 必须是非空字符串`);
+                  }
+                }
+              }
+            }
+          }
+        }
       });
     }
   }
@@ -545,7 +830,7 @@ export function validateChapterContent(
     }
   }
 
-  // clueEmail（可选）：存在时须为对象且 subject/text 为非空字符串
+  // clueEmail（可选）：存在时须为对象且 subject/text 为非空字符串；M2 可选 requiredFlag
   if (raw.clueEmail !== undefined) {
     if (!isPlainObject(raw.clueEmail)) {
       errors.push("clueEmail 必须是对象");
@@ -556,11 +841,259 @@ export function validateChapterContent(
       if (!isNonEmptyString(raw.clueEmail.text)) {
         errors.push("clueEmail.text 必须是非空字符串");
       }
+      if (raw.clueEmail.requiredFlag !== undefined && !isNonEmptyString(raw.clueEmail.requiredFlag)) {
+        errors.push("clueEmail.requiredFlag 必须是非空字符串");
+      }
     }
   }
 
   if (raw.triggers !== undefined && !Array.isArray(raw.triggers)) {
     errors.push("triggers 必须是数组");
+  }
+
+  // ---- M2 可选扩展字段（8.3）----
+  // 说明：未在此列出的新字段一律原样接受，不因未知字段拒绝章节。
+
+  // whiteCat（8.3.2）
+  if (raw.whiteCat !== undefined) {
+    if (!isPlainObject(raw.whiteCat)) {
+      errors.push("whiteCat 必须是对象");
+    } else {
+      if (!isNonEmptyString(raw.whiteCat.fileId)) {
+        errors.push("whiteCat.fileId 必须是非空字符串");
+      } else if (!fileMap.has(raw.whiteCat.fileId)) {
+        errors.push(`whiteCat.fileId 指向不存在的文件：${raw.whiteCat.fileId}`);
+      }
+      for (const key of ["openingLines", "twistLines"] as const) {
+        if (
+          raw.whiteCat[key] !== undefined &&
+          (!Array.isArray(raw.whiteCat[key]) || !raw.whiteCat[key].every((line) => typeof line === "string"))
+        ) {
+          errors.push(`whiteCat.${key} 必须是字符串数组`);
+        }
+      }
+    }
+  }
+
+  // glitch（8.3.3）
+  if (raw.glitch !== undefined) {
+    if (!isPlainObject(raw.glitch)) {
+      errors.push("glitch 必须是对象");
+    } else {
+      if (
+        raw.glitch.triggerPuzzleId !== undefined &&
+        (typeof raw.glitch.triggerPuzzleId !== "string" || !puzzleIds.has(raw.glitch.triggerPuzzleId))
+      ) {
+        errors.push("glitch.triggerPuzzleId 必须指向已存在的谜题");
+      }
+      if (
+        raw.glitch.toScene !== undefined &&
+        (typeof raw.glitch.toScene !== "string" || !sceneIds.has(raw.glitch.toScene))
+      ) {
+        errors.push("glitch.toScene 必须指向已存在的场景");
+      }
+      if (
+        raw.glitch.lines !== undefined &&
+        (!Array.isArray(raw.glitch.lines) || !raw.glitch.lines.every((line) => typeof line === "string"))
+      ) {
+        errors.push("glitch.lines 必须是字符串数组");
+      }
+    }
+  }
+
+  // mail（8.3.4）
+  if (raw.mail !== undefined) {
+    if (!isPlainObject(raw.mail)) {
+      errors.push("mail 必须是对象");
+    } else {
+      if (raw.mail.mode !== undefined && raw.mail.mode !== "open") {
+        errors.push(`mail.mode 非法：${String(raw.mail.mode)}`);
+      }
+    }
+  }
+
+  // merge（8.3.8）
+  if (raw.merge !== undefined) {
+    if (!isPlainObject(raw.merge)) {
+      errors.push("merge 必须是对象");
+    } else {
+      if (
+        !Array.isArray(raw.merge.fileIds) ||
+        raw.merge.fileIds.length < 2 ||
+        !raw.merge.fileIds.every((id) => typeof id === "string")
+      ) {
+        errors.push("merge.fileIds 必须是至少包含 2 个文件 id 的字符串数组");
+      } else {
+        for (const id of raw.merge.fileIds) {
+          if (!fileMap.has(id)) errors.push(`merge.fileIds 引用了不存在的文件：${id}`);
+        }
+      }
+      if (raw.merge.flag !== undefined && !isNonEmptyString(raw.merge.flag)) {
+        errors.push("merge.flag 必须是非空字符串");
+      }
+      if (
+        raw.merge.resultFileId !== undefined &&
+        (typeof raw.merge.resultFileId !== "string" || !fileMap.has(raw.merge.resultFileId))
+      ) {
+        errors.push(`merge.resultFileId 指向不存在的文件：${String(raw.merge.resultFileId)}`);
+      }
+    }
+  }
+
+  // jumpPc（8.3.7）
+  if (raw.jumpPc !== undefined) {
+    if (!isPlainObject(raw.jumpPc)) {
+      errors.push("jumpPc 必须是对象");
+    } else {
+      if (raw.jumpPc.returnProgram !== undefined) {
+        if (!isPlainObject(raw.jumpPc.returnProgram)) {
+          errors.push("jumpPc.returnProgram 必须是对象");
+        } else {
+          const toScene = raw.jumpPc.returnProgram.toScene;
+          if (toScene !== undefined && (typeof toScene !== "string" || !sceneIds.has(toScene))) {
+            errors.push("jumpPc.returnProgram.toScene 必须指向已存在的场景");
+          }
+        }
+      }
+      if (raw.jumpPc.reenter !== undefined) {
+        if (!isPlainObject(raw.jumpPc.reenter)) {
+          errors.push("jumpPc.reenter 必须是对象");
+        } else {
+          const toScene = raw.jumpPc.reenter.toScene;
+          if (toScene !== undefined && (typeof toScene !== "string" || !sceneIds.has(toScene))) {
+            errors.push("jumpPc.reenter.toScene 必须指向已存在的场景");
+          }
+        }
+      }
+    }
+  }
+
+  // webSearch（8.3.6）
+  if (raw.webSearch !== undefined) {
+    if (!isPlainObject(raw.webSearch)) {
+      errors.push("webSearch 必须是对象");
+    } else {
+      const webPageIds = new Set<string>();
+      if (raw.webSearch.hotKeywords !== undefined) {
+        if (
+          !Array.isArray(raw.webSearch.hotKeywords) ||
+          !raw.webSearch.hotKeywords.every((item) => typeof item === "string")
+        ) {
+          errors.push("webSearch.hotKeywords 必须是字符串数组");
+        }
+      }
+      if (!Array.isArray(raw.webSearch.pages) || raw.webSearch.pages.length === 0) {
+        errors.push("webSearch.pages 必须是非空数组");
+      } else {
+        raw.webSearch.pages.forEach((page, pIndex) => {
+          if (!isPlainObject(page)) {
+            errors.push(`webSearch.pages[${pIndex}] 必须是对象`);
+            return;
+          }
+          if (!isNonEmptyString(page.id)) {
+            errors.push(`webSearch.pages[${pIndex}].id 必须是非空字符串`);
+          } else if (webPageIds.has(page.id)) {
+            errors.push(`webSearch.pages 中存在重复 id：${page.id}`);
+          } else {
+            webPageIds.add(page.id);
+          }
+          for (const key of [
+            "url",
+            "title",
+            "source",
+            "date",
+            "snippet",
+            "html",
+            "sourceHtml",
+          ] as const) {
+            if (page[key] !== undefined && typeof page[key] !== "string") {
+              errors.push(`webSearch.pages[${pIndex}].${key} 必须是字符串`);
+            }
+          }
+          if (
+            page.keywords !== undefined &&
+            (!Array.isArray(page.keywords) || !page.keywords.every((item) => typeof item === "string"))
+          ) {
+            errors.push(`webSearch.pages[${pIndex}].keywords 必须是字符串数组`);
+          }
+          if (page.collectible !== undefined && typeof page.collectible !== "boolean") {
+            errors.push(`webSearch.pages[${pIndex}].collectible 必须是布尔值`);
+          }
+        });
+      }
+      if (raw.webSearch.gate !== undefined) {
+        if (!isPlainObject(raw.webSearch.gate)) {
+          errors.push("webSearch.gate 必须是对象");
+        } else {
+          const unlockPageId = raw.webSearch.gate.unlockPageId;
+          if (
+            unlockPageId !== undefined &&
+            (typeof unlockPageId !== "string" || !webPageIds.has(unlockPageId))
+          ) {
+            errors.push("webSearch.gate.unlockPageId 必须指向已存在的页面 id");
+          }
+        }
+      }
+    }
+  }
+
+  // passphrase（8.3.10）
+  if (raw.passphrase !== undefined) {
+    if (!isPlainObject(raw.passphrase)) {
+      errors.push("passphrase 必须是对象");
+    } else {
+      if (
+        raw.passphrase.puzzleId !== undefined &&
+        (typeof raw.passphrase.puzzleId !== "string" || !puzzleIds.has(raw.passphrase.puzzleId))
+      ) {
+        errors.push("passphrase.puzzleId 必须指向已存在的谜题");
+      }
+      if (
+        raw.passphrase.scene !== undefined &&
+        (typeof raw.passphrase.scene !== "string" || !sceneIds.has(raw.passphrase.scene))
+      ) {
+        errors.push("passphrase.scene 必须指向已存在的场景");
+      }
+    }
+  }
+
+  // hackerConsole（8.2，第一章入口）
+  if (raw.hackerConsole !== undefined) {
+    if (!isPlainObject(raw.hackerConsole)) {
+      errors.push("hackerConsole 必须是对象");
+    } else {
+      if (raw.hackerConsole.fileId !== undefined && !isNonEmptyString(raw.hackerConsole.fileId)) {
+        errors.push("hackerConsole.fileId 必须是非空字符串");
+      }
+      if (
+        raw.hackerConsole.enterChapterId !== undefined &&
+        !isNonEmptyString(raw.hackerConsole.enterChapterId)
+      ) {
+        errors.push("hackerConsole.enterChapterId 必须是非空字符串");
+      }
+      if (raw.hackerConsole.flag !== undefined && !isNonEmptyString(raw.hackerConsole.flag)) {
+        errors.push("hackerConsole.flag 必须是非空字符串");
+      }
+      if (
+        raw.hackerConsole.timeLimitSec !== undefined &&
+        (typeof raw.hackerConsole.timeLimitSec !== "number" ||
+          !Number.isFinite(raw.hackerConsole.timeLimitSec) ||
+          raw.hackerConsole.timeLimitSec <= 0)
+      ) {
+        errors.push("hackerConsole.timeLimitSec 必须是正数");
+      }
+    }
+  }
+
+  // 顶层 chapterEnd（若内容放在顶层而非 websites[] 内，同样校验）
+  if (raw.chapterEnd !== undefined) {
+    if (!isPlainObject(raw.chapterEnd)) {
+      errors.push("chapterEnd 必须是对象");
+    } else {
+      if (!isNonEmptyString(raw.chapterEnd.flag)) {
+        errors.push("chapterEnd.flag 必须是非空字符串");
+      }
+    }
   }
 
   if (errors.length > 0) return { chapter: null, errors };

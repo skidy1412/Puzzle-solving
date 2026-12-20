@@ -3,6 +3,12 @@
  * 不修改任何状态；不读取 notes、不拼接任何答案。
  */
 import type { ChapterState, Flags } from "../api/types";
+import {
+  buildCh2StageGuidance,
+  ch2ProgressSignature,
+  deriveCh2Stage,
+  isChapter02Progress,
+} from "./chapter02";
 import type { AgentLlmContext, AgentProgress, AgentStage } from "./types";
 
 function toCount(value: unknown): number {
@@ -120,6 +126,7 @@ export const STAGE_ORDER: AgentStage[] = [
  * 并行支线（如 MySQL / 邮箱）在同一阶段内由指引文案细化。
  */
 export function deriveStage(p: AgentProgress): AgentStage {
+  if (isChapter02Progress(p)) return deriveCh2Stage(p);
   if (!isOwnerUnlocked(p)) return "guest-start";
   if (!isMysqlLoggedIn(p) || !isMailBoxOpened(p)) return "owner-explore";
   if (!isEncryptedMemoUnlocked(p) || !isMailReplySent(p)) return "memo-reply";
@@ -137,6 +144,7 @@ export function deriveStage(p: AgentProgress): AgentStage {
  * 文案保持人设口吻，且不点破小黑猫来历。
  */
 export function buildStageGuidance(p: AgentProgress): string {
+  if (isChapter02Progress(p)) return buildCh2StageGuidance(p);
   const stage = deriveStage(p);
   switch (stage) {
     case "guest-start":
@@ -188,6 +196,7 @@ export function buildStageGuidance(p: AgentProgress): string {
 
 /** 进度签名：用于判断玩家是否有新进展（决定“久未进展”计时是否重置）。 */
 export function progressSignature(p: AgentProgress): string {
+  if (isChapter02Progress(p)) return ch2ProgressSignature(p);
   const watchedFlags = [
     "ownerUnlocked",
     "encryptedMemoUnlocked",

@@ -1,15 +1,19 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
-import type { RepoData } from "../api/types";
+import type { Flags, RepoData, RepoFile, RepoIssue } from "../api/types";
 import { PixelIcon } from "../components/PixelIcon";
 import {
   buildRepoTree,
   findRepoFile,
+  getVisibleIssues,
+  issueAttachmentFlag,
   normalizeIssueStatus,
   normalizeRepoFiles,
   pickDefaultRepoFile,
+  repoFileDownloadFlag,
   repoFileLanguage,
   shortCommitHash,
   toCodeLines,
+  type RepoChapterEndView,
   type RepoTreeNode,
 } from "../lib/repo";
 
@@ -24,6 +28,14 @@ interface RepoViewProps {
   onBack: () => void;
   /** 可选：在仓库头部与 Tab 之间插入的附加区域（如攻击已停止的抓包面板）。 */
   beforeTabs?: ReactNode;
+  /** M2（8.2）：当前章节 flags，用于 Issue 条件可见与附件已下载状态。 */
+  flags?: Flags;
+  /** M2（8.2）：点击 Issue 附件【下载】时回调，参数为应写入的 flag 键。 */
+  onDownloadAttachment?: (issue: RepoIssue, flagKey: string) => void;
+  /** M2（8.3.5）：章末动态（flag 触发后显示的新提交与新分支，来自 content.chapterEnd）。 */
+  chapterEnd?: RepoChapterEndView | null;
+  /** M2（8.3.5）：点击可下载文件【下载】时回调，参数为应写入的 flag 键。 */
+  onDownloadFile?: (file: RepoFile, flagKey: string) => void;
 }
 
 type RepoTab = "files" | "commits" | "issues";
@@ -96,15 +108,61 @@ function TreeNodes({
   );
 }
 
+interface IssueAttachmentBlockProps {
+  issue: RepoIssue;
+  flags?: Flags;
+  onDownloadAttachment?: (issue: RepoIssue, flagKey: string) => void;
+}
+
+/** M2（8.2）：Issue 附件区：显示附件名/大小与【下载】按钮；下载写 flag（已下载后禁用）。 */
+function IssueAttachmentBlock({
+  issue,
+  flags,
+  onDownloadAttachment,
+}: IssueAttachmentBlockProps): ReactElement | null {
+  const attachment = issue.attachment;
+  if (!attachment) return null;
+  const flagKey = issueAttachmentFlag(attachment);
+  const downloaded = flags?.[flagKey] === true;
+  return (
+    <div className="xp-issue-attachment" aria-label="附件">
+      <span className="xp-issue-attachment-label">附件</span>
+      <span className="xp-issue-attachment-name">{attachment.name}</span>
+      {attachment.sizeLabel && (
+        <span className="xp-issue-attachment-size">{attachment.sizeLabel}</span>
+      )}
+      <button
+        type="button"
+        className="xp-btn xp-btn-small xp-btn-primary"
+        disabled={downloaded || !onDownloadAttachment}
+        onClick={() => onDownloadAttachment?.(issue, flagKey)}
+      >
+        {downloaded ? "已下载" : (attachment.downloadLabel ?? "下载")}
+      </button>
+      {downloaded && <span className="xp-issue-attachment-hint">已保存到当前账户桌面</span>}
+    </div>
+  );
+}
+
 /**
  * CodeHub 仓库视图（纯前端渲染，数据全部来自 content.websites[0]；不发起任何网络请求）。
  * 文件内容仅以文本节点渲染在 <pre> 中，不执行、不注入任何 HTML。
  */
-export function RepoView({ project, onBack, beforeTabs }: RepoViewProps): ReactElement {
+export function RepoView({
+  project,
+  onBack,
+  beforeTabs,
+  flags,
+  onDownloadAttachment,
+  chapterEnd,
+  onDownloadFile,
+}: RepoViewProps): ReactElement {
   const files = useMemo(() => normalizeRepoFiles(project.files), [project.files]);
   const tree = useMemo(() => buildRepoTree(files), [files]);
   const commits = project.commits ?? [];
-  const issues = project.issues ?? [];
+  const endCommit = chapterEnd?.commit ?? null;
+  const displayCommits = endCommit ? [endCommit, ...commits] : commits;
+  const issues = useMemo(() => getVisibleIssues(project.issues, flags), [project.issues, flags]);
   const defaultBranch = project.defaultBranch?.trim() || "master";
   const collaborators = project.collaborators ?? [];
 
@@ -117,6 +175,8 @@ export function RepoView({ project, onBack, beforeTabs }: RepoViewProps): ReactE
   const activePath = files.some((file) => file.path === selectedPath) ? selectedPath : fallbackPath;
   const activeFile = findRepoFile(files, activePath);
   const codeLines = activeFile ? toCodeLines(activeFile.content) : [];
+  const activeDownloadFlag = activeFile?.downloadable ? repoFileDownloadFlag(activeFile) : null;
+  const activeDownloaded = activeDownloadFlag !== null && flags?.[activeDownloadFlag] === true;
 
   const toggleFolder = (path: string): void => {
     setCollapsed((current) => {
@@ -166,6 +226,21 @@ export function RepoView({ project, onBack, beforeTabs }: RepoViewProps): ReactE
                   {activeFile.path}
                 </span>
                 <span className="xp-code-lang">{repoFileLanguage(activeFile)}</span>
+                {activeFile.downloadable && activeDownloadFlag && (
+                  <span className="xp-repo-download">
+                    <button
+                      type="button"
+                      className="xp-btn xp-btn-small xp-btn-primary"
+                      disabled={activeDownloaded || !onDownloadFile}
+                      onClick={() => onDownloadFile?.(activeFile, activeDownloadFlag)}
+                    >
+                      {activeDownloaded ? "已下载" : (activeFile.downloadLabel ?? "下载")}
+                    </button>
+                    {activeDownloaded && (
+                      <span className="xp-repo-download-hint">已保存到当前账户桌面</span>
+                    )}
+                  </span>
+                )}
               </div>
               <div className="xp-code-scroll">
                 {codeLines.length === 0 ? (
@@ -193,28 +268,41 @@ export function RepoView({ project, onBack, beforeTabs }: RepoViewProps): ReactE
   };
 
   const renderCommits = (): ReactElement => {
-    if (commits.length === 0) {
+    if (displayCommits.length === 0) {
       return <div className="xp-repo-empty">暂无提交记录</div>;
     }
     return (
       <div className="xp-commit-list">
-        <div className="xp-commit-summary">共 {commits.length} 次提交</div>
+        <div className="xp-commit-summary">共 {displayCommits.length} 次提交</div>
+        {chapterEnd?.branch && (
+          <div className="xp-commit-branch-row">
+            <span className="xp-branch-pill xp-branch-end" title="分支">
+              {chapterEnd.branch}
+            </span>
+          </div>
+        )}
         <ul className="xp-commit-items" aria-label="提交记录">
-          {commits.map((commit, index) => (
-            <li key={`${commit.hash}-${index}`} className="xp-commit-item">
-              <span className="xp-commit-hash" title={commit.hash}>
-                {shortCommitHash(commit.hash)}
-              </span>
-              <span className="xp-commit-main">
-                <span className="xp-commit-msg">{commit.message}</span>
-                <span className="xp-commit-meta">
-                  {commit.author}
-                  <span aria-hidden="true"> · </span>
-                  {commit.time}
+          {displayCommits.map((commit, index) => {
+            const isChapterEndCommit = endCommit !== null && index === 0;
+            return (
+              <li
+                key={`${commit.hash}-${index}`}
+                className={`xp-commit-item ${isChapterEndCommit ? "is-new" : ""}`}
+              >
+                <span className="xp-commit-hash" title={commit.hash}>
+                  {shortCommitHash(commit.hash) || "new"}
                 </span>
-              </span>
-            </li>
-          ))}
+                <span className="xp-commit-main">
+                  <span className="xp-commit-msg">{commit.message}</span>
+                  <span className="xp-commit-meta">
+                    {commit.author}
+                    <span aria-hidden="true"> · </span>
+                    {commit.time}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     );
@@ -248,10 +336,18 @@ export function RepoView({ project, onBack, beforeTabs }: RepoViewProps): ReactE
               </button>
               {expanded && (
                 <div className="xp-issue-body">
+                  {issue.time && <div className="xp-issue-time">{issue.time}</div>}
                   {issue.body ? (
                     <pre className="xp-issue-body-text">{issue.body}</pre>
                   ) : (
                     <span className="xp-issue-nobody">（无正文）</span>
+                  )}
+                  {issue.attachment && (
+                    <IssueAttachmentBlock
+                      issue={issue}
+                      flags={flags}
+                      onDownloadAttachment={onDownloadAttachment}
+                    />
                   )}
                 </div>
               )}
@@ -291,6 +387,11 @@ export function RepoView({ project, onBack, beforeTabs }: RepoViewProps): ReactE
           <span className="xp-branch-pill" title="默认分支">
             {defaultBranch}
           </span>
+          {chapterEnd?.branch && (
+            <span className="xp-branch-pill xp-branch-end" title="分支">
+              分支：{chapterEnd.branch}
+            </span>
+          )}
           {project.updatedAt && <span className="xp-repo-updated">更新于 {project.updatedAt}</span>}
           {collaborators.length > 0 && (
             <span className="xp-repo-collab">协作者：{collaborators.join("、")}</span>
@@ -321,7 +422,7 @@ export function RepoView({ project, onBack, beforeTabs }: RepoViewProps): ReactE
           className={`xp-repo-tab ${tab === "commits" ? "is-active" : ""}`}
           onClick={() => setTab("commits")}
         >
-          Commits<span className="xp-repo-tab-count">{commits.length}</span>
+          Commits<span className="xp-repo-tab-count">{displayCommits.length}</span>
         </button>
         <button
           type="button"

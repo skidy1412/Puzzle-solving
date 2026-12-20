@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
-import type { Website, WebsiteProject, ZhouProject } from "../api/types";
+import type { Flags, RepoFile, RepoIssue, Website, WebsiteProject, ZhouProject } from "../api/types";
 import { PixelIcon } from "../components/PixelIcon";
+import { getVisibleWebsiteProjects, isSiteAccessible } from "../lib/browser";
+import { getRepoChapterEnd } from "../lib/repo";
+import { getRealSceneId, resolveActiveScene } from "../lib/scenes";
+import { shouldUseWebSearch } from "../lib/webSearch";
 import { useBrowserSession, type BrowserRole } from "../state/browserSession";
 import { useGameStore } from "../state/gameStore";
+import { useUiStore } from "../state/uiStore";
 import { RepoView, type RepoProjectView } from "./RepoView";
 import type { AppProps } from "./types";
+import { WebSearchView } from "./WebSearchView";
 
 function collaboratorsLabel(collaborators: string[] | undefined): string {
   if (!collaborators || collaborators.length === 0) return "无";
@@ -14,7 +20,7 @@ function collaboratorsLabel(collaborators: string[] | undefined): string {
 function identityLabel(website: Website, role: BrowserRole | null): string {
   if (!role) return "";
   const account = website.accounts.find((item) => item.role === role);
-  if (!account) return role === "admin" ? "管理员" : "周工";
+  if (!account) return role === "admin" ? "管理员" : role === "zhou" ? "周工" : role;
   return `${account.displayName}（${account.username}）`;
 }
 
@@ -24,6 +30,8 @@ interface DdosStoppedPageProps {
   alreadyCaptured: boolean;
   onBack: () => void;
   onCaptured: () => void;
+  flags: Flags;
+  onDownloadAttachment: (issue: RepoIssue, flagKey: string) => void;
 }
 
 /** 攻击停止后的项目页：状态为“攻击已停止”，提供【抓包】入口与模拟动画。 */
@@ -33,6 +41,8 @@ function DdosStoppedPage({
   alreadyCaptured,
   onBack,
   onCaptured,
+  flags,
+  onDownloadAttachment,
 }: DdosStoppedPageProps): ReactElement {
   const project = website.zhouProjects?.find((item) => item.id === projectId);
   const captureFileName = website.capture?.fileName ?? "capture.txt";
@@ -123,16 +133,19 @@ function DdosStoppedPage({
       project={repoProject}
       onBack={onBack}
       beforeTabs={capturePanel}
+      flags={flags}
+      onDownloadAttachment={onDownloadAttachment}
     />
   );
 }
 
 /** 模拟浏览器 + CodeHub 内网代码托管网站（纯前端渲染，不发起任何真实网络请求）。 */
-export function Browser(_props: AppProps): ReactElement {
+export function Browser({ payload }: AppProps): ReactElement {
   const content = useGameStore((s) => s.content);
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
   const flags = chapter?.flags ?? {};
   const website = content?.websites?.[0] ?? null;
+  const webSearchMode = shouldUseWebSearch(content, flags, payload.webSearch === true);
 
   const addressInput = useBrowserSession((s) => s.addressInput);
   const historyIndex = useBrowserSession((s) => s.historyIndex);
@@ -155,10 +168,20 @@ export function Browser(_props: AppProps): ReactElement {
   const openProject = useBrowserSession((s) => s.openProject);
   const backToProjects = useBrowserSession((s) => s.backToProjects);
   const setFlag = useGameStore((s) => s.setFlag);
+  const showNotice = useUiStore((s) => s.showNotice);
+
+  const chapterEndConfig = content?.chapterEnd ?? website?.chapterEnd ?? null;
+  const activeScene = content ? resolveActiveScene(content, flags) : null;
+  const onRealScene = activeScene !== null && getRealSceneId(content) === activeScene.id;
 
   useEffect(() => {
     init(flags);
   }, [init, flags]);
+
+  // M2（8.3.6）：2026 场景 / browser-2026 打开的浏览器直接进入「旧闻检索」，不经过 CodeHub/网址输入
+  if (webSearchMode && content?.webSearch) {
+    return <WebSearchView config={content.webSearch} />;
+  }
 
   const handleGo = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -169,6 +192,18 @@ export function Browser(_props: AppProps): ReactElement {
     event.preventDefault();
     if (loginBusy) return;
     void submitLogin();
+  };
+
+  /** M2（8.2）：Issue 附件下载 → 写 flags[flagKey]=true（立即保存），桌面文件按 showIf 出现。 */
+  const handleDownloadAttachment = (issue: RepoIssue, flagKey: string): void => {
+    void issue;
+    setFlag(flagKey, true, { immediate: true });
+  };
+
+  /** M2（8.3.5）：仓库可下载文件【下载】→ 写 flags["downloaded:<fileId>"]=true（立即保存）并提示。 */
+  const handleDownloadFile = (file: RepoFile, flagKey: string): void => {
+    setFlag(flagKey, true, { immediate: true });
+    showNotice(`已下载：${file.path}`);
   };
 
   const renderSiteHeader = (): ReactElement | null => {
@@ -208,14 +243,24 @@ export function Browser(_props: AppProps): ReactElement {
       description: project.description ?? "周工的个人项目。",
     };
     return (
-      <RepoView key={`${projectId}:${project.id}`} project={repoProject} onBack={backToProjects} />
+      <RepoView
+        key={`${projectId}:${project.id}`}
+        project={repoProject}
+        onBack={backToProjects}
+        flags={flags}
+        onDownloadAttachment={handleDownloadAttachment}
+        chapterEnd={getRepoChapterEnd(chapterEndConfig, project.id, flags)}
+        onDownloadFile={handleDownloadFile}
+      />
     );
   };
 
   const renderProjectSummary = (item: WebsiteProject | ZhouProject): ReactElement => {
     const collaborators = item.collaborators ?? [];
+    const visibility = (item as WebsiteProject).visibility;
     return (
       <span className="xp-repo-cardmeta">
+        {visibility === "private" && <span className="xp-repo-tag xp-repo-tag-private">私有</span>}
         {collaborators.length > 0 && (
           <span className="xp-repo-badge">协作者：{collaboratorsLabel(collaborators)}</span>
         )}
@@ -237,11 +282,34 @@ export function Browser(_props: AppProps): ReactElement {
     }
 
     if (page.type === "start") {
+      // 仅含 scenes 的章节（第二章）在起始页提供内网代码站快捷入口；第一章保持原有起始页不变
+      const canQuickOpenSite =
+        website !== null &&
+        !onRealScene &&
+        content !== null &&
+        Array.isArray(content.scenes) &&
+        content.scenes.length > 0 &&
+        isSiteAccessible(content, flags);
       return (
         <div className="xp-browser-start">
           <PixelIcon name="browser" size={48} />
           <h2>冲浪浏览器 2003</h2>
           <p>在地址栏输入网址，按回车或点击「前往」。</p>
+          {canQuickOpenSite && (
+            <div className="xp-browser-quicklink">
+              <p>
+                内网代码站：<code>{website.domain}</code>
+              </p>
+              <button
+                type="button"
+                className="xp-btn xp-btn-primary"
+                onClick={() => navigate(website.domain)}
+              >
+                打开 {website.title}
+              </button>
+            </div>
+          )}
+          {/* 2026 场景的浏览器由 WebSearchView 接管（旧闻检索首页），不显示本起始页 */}
         </div>
       );
     }
@@ -393,6 +461,49 @@ export function Browser(_props: AppProps): ReactElement {
       );
     }
 
+    // M2（8.3.5）：任意角色（影子账号 wk）的项目列表 / 仓库页；private 仅 owner（当前登录用户名）可见
+    if (page.type === "codehub-user") {
+      const visibleProjects = getVisibleWebsiteProjects(website, role);
+      const account = role ? (website.accounts.find((item) => item.role === role) ?? null) : null;
+      if (page.projectId) {
+        const project = visibleProjects.find((item) => item.id === page.projectId);
+        return (
+          <div className="xp-codehub">
+            {renderSiteHeader()}
+            {renderRepo(project, page.projectId)}
+          </div>
+        );
+      }
+      return (
+        <div className="xp-codehub">
+          {renderSiteHeader()}
+          <div className="xp-codehub-body">
+            <h2 className="xp-codehub-h2">
+              {account ? `${account.displayName} 的仓库` : "仓库"}（{visibleProjects.length}）
+            </h2>
+            {visibleProjects.length === 0 ? (
+              <div className="xp-app-empty">暂无可见项目。</div>
+            ) : (
+              <div className="xp-repo-list">
+                {visibleProjects.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="xp-repo-card"
+                    onClick={() => openProject(item.id)}
+                  >
+                    <span className="xp-repo-name">{item.name}</span>
+                    <span className="xp-repo-desc">{item.description}</span>
+                    {renderProjectSummary(item)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     // 攻击已停止后的项目页（触发全屏攻击时覆盖层在 App 顶层接管）
     if (page.type === "ddos-stopped") {
       return (
@@ -404,6 +515,8 @@ export function Browser(_props: AppProps): ReactElement {
             alreadyCaptured={flags.packetCaptured === true}
             onBack={backToProjects}
             onCaptured={() => setFlag("packetCaptured", true, { immediate: true })}
+            flags={flags}
+            onDownloadAttachment={handleDownloadAttachment}
           />
         </div>
       );

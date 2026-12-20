@@ -135,7 +135,7 @@
 - 鉴权：`Authorization: Bearer <token>`（同 state 接口）；`401 UNAUTHORIZED` / `404 PLAYER_NOT_FOUND`。
 - 请求体：`{ "email": "玩家邮箱" }`（仅此字段；必须为字符串且符合基本邮箱格式 `^[^\s@]+@[^\s@]+\.[^\s@]+$`，长度 ≤ 254；否则 `400 INVALID_EMAIL`）。
 - 前置条件：玩家已存档 state 中 `chapters["chapter-01"].flags.keyInfoFound === true`，否则 `403 KEY_INFO_NOT_FOUND`。
-- 防重复：同一 playerId 只能成功发送一次（`clue_mail_log(player_id TEXT PRIMARY KEY, sent_at TEXT NOT NULL)`，不存邮箱）；已发送过 → `409 CLUE_ALREADY_SENT`。
+- 防重复（M2 更新：每章一次）：`clue_mail_log(player_id TEXT, chapter_id TEXT, sent_at TEXT NOT NULL, PRIMARY KEY(player_id, chapter_id))`，不存邮箱；同一玩家同一章只能成功发送一次，已发送过 → `409 CLUE_ALREADY_SENT`；第二章结束可再发第三章入口邮件（请求需指定 chapterId 或由章节上下文推断，实施时更新契约）。
 - 邮件内容：来自 `chapter.json` 的 `clueEmail` 字段 `{ "subject": "...", "text": "..." }`（正文含 `http://codehub.internal`；具体文本见设计文档第 13 节模板）。
 - SMTP 配置（环境变量；不得写入代码仓库；支持可选加载 `server/.env`，`.env` 加入 .gitignore，提供 `server/.env.example` 占位）：
   - `SMTP_HOST`（默认 `smtp.qq.com`）、`SMTP_PORT`（默认 `465`）、`SMTP_SECURE`（默认 `true`）、`SMTP_USER`（QQ 邮箱地址）、`SMTP_PASS`（QQ 邮箱 SMTP 授权码，不是 QQ 密码）、`MAIL_FROM`（可选，默认同 SMTP_USER）。
@@ -546,3 +546,225 @@
 - 类型检查：`npm run typecheck`。
 - 单元测试：`npm test`（前端至少覆盖状态初始化/合并逻辑；后端至少覆盖校验器 4 种类型与脱敏函数）。
 - 构建：`npm run build`；`npm start` 后访问 `http://localhost:3001` 应可打开整个游戏（生产托管）。
+
+---
+
+## 8. M2 契约（第二章《我在楼下》+ 多章节 + 2026 插曲；2026-12-20）
+
+> 本章新增字段全部为**可选扩展**，第一章内容保持兼容。内容依据：`第二章内容整理.md`（v1.0）、`第二章文案草案.md`（v1.0）。所有答案只存服务端 `puzzles[].answer`；`我在楼下` 仅允许出现在 `webSearch.pages[].sourceHtml` 的注释中（源码线索设计例外）；`记忆` 前端用乱码文件名实时转码计算，内容中不得出现 `resultName`；`matchday99` 不得在第二章任何下发内容中出现。
+
+### 8.1 多章节生命周期与 state
+
+- `state.currentChapterId` 默认 `"chapter-01"`；`state.chapters[chapterId]` 结构沿用第 5 节不变（`unlockedAccounts / solvedPuzzles / currentAccountId / readEmails / flags / notes / stats`）。新增章节的 `stats` 同样 `{ wrongAttempts, hintsUsed }`，缺省按 0（服务端 stateValidator 已容忍未知字段与缺失）。
+- 启动（bootstrap）：`GET /api/chapters` 取列表；`GET /api/players/:id/state` 取存档；按 `state.currentChapterId`（非法/缺失时回退 `chapter-01`）`GET /api/chapters/:chapterId/content` 并渲染。
+- 切换章节 `switchChapter(id)`：校验目标章节在列表中；加载目标内容；`state.currentChapterId = id`（无该章 state 时创建空 state）；立即保存；播放目标章节 `boot`（`boot` 结束逻辑见 8.1.1）。可随时切回 `chapter-01`；切到未解锁章节（非 chapter-01 且 `state.chapters[id]` 不存在且非当前）禁止。开始菜单新增「章节切换」子菜单（列出章节列表；未解锁章节置灰“尚未解锁”）。
+- 重置：
+  - `resetCurrentChapter()`：仅把 `state.chapters[currentChapterId]` 重置为空 chapters state，保留其他章节与 settings，`currentChapterId` 不变；重新进入当前章节的 boot（并重置 black-cat agent 会话，复用现有 reset 钩子）。
+  - `resetAllProgress()`：整份 state 重置为初始（`currentChapterId="chapter-01"`，仅保留 settings），删除/忽略其他章节 state；进入第一章 boot。
+  - `ConfirmResetDialog` 提供两个选项：「重置当前章节」「重置全部章节」。
+- 休眠/切章时：各章会话态（terminalSession/mailSession/browserSession 等）清空或按现有 reset 逻辑处理，不跨章泄漏。
+
+#### 8.1.1 自动登录（免密单账户，第二章）
+
+- `accounts[].autoLogin === true`：boot 最后一行按 Enter 后**跳过登录界面**直接进入该账户桌面（并写入 `unlockedAccounts` 含该账户、`currentAccountId` 为该账户）。第二章唯一账户 `zhouyi` 使用此字段。
+- 无 `autoLogin` 的章节（第一章）行为不变：boot → 登录界面。
+
+### 8.2 第一章 → 第二章衔接（content/chapter-01 增量）
+
+- `websites[].projects[]/zhouProjects[].issues[]` 扩展：
+  ```jsonc
+  { "id": 7, "title": "这台机器我先放这儿了", "author": "zhouyi", "status": "open",
+    "condition": "flag:mailFormFilled",          // 复用现有 issue/email 的条件语法；满足才可见
+    "body": "东西在附件里。别用公司电脑打开。\n——如果有一天有人读到这里，说明我还没能回来。",
+    "attachment": { "name": "wk_backup.img", "sizeLabel": "4.7 MB", "grantsFile": "wk_backup.img", "flag": "wkBackupDownloaded" } }
+  ```
+  - 条件不满足时不显示该 Issue；满足后显示并可点击下载。
+  - 点击附件：写 `flags[attachment.flag||("downloaded:"+name)] = true`（立即保存），当前登录账户桌面出现动态文件（复用 `capture.txt` 的动态桌面文件机制，`files[]` 中该文件带 `showIf: { "flag": "wkBackupDownloaded" }` 或等同机制）。
+- 第一章顶层新增可选 `hackerConsole`：
+  ```jsonc
+  { "fileId": "wk_backup.img", "title": "黑客控制台 v0.3", "targetLabel": "周工的旧笔记本镜像",
+    "timeLimitSec": 45,           // 每阶段倒计时（可重试）
+    "successText": "已接管 zhouyi-laptop", "mountText": "正在挂载 wk_backup.img … 100%",
+    "enterChapterId": "chapter-02", "flag": "hackCompleted" }
+  ```
+  - 双击桌面 `wk_backup.img` 打开「黑客控制台」全屏/模态模拟小游戏：三阶段（① 端口扫描：倒计时内点亮全部开放端口；② 防火墙：点击匹配的同源代码端口对，避开红色蜜罐，错点扣时间；③ 会话注入：输入本局随机生成的短码）。全程纯前端模拟、无真实网络/命令；失败/超时仅提示并可重试，不写 flag、不计入 `wrongAttempts`。
+  - 成功：`flags.hackCompleted=true` + `flags.imageMounted=true`（立即保存）→ 播放 `mountText` 进度 → 若 `state.chapters["chapter-02"]` 不存在则创建空 state → `switchChapter("chapter-02")`。
+  - 已 `hackCompleted` 后再双击 `wk_backup.img`：显示“已接管”并提供【进入第二章】按钮（可重复进入第二章）。
+
+### 8.3 第二章内容 schema 扩展（`chapter-02/chapter.json`）
+
+在现有 schema 基础上新增以下可选字段（未列出者沿用第 4 节）：
+
+#### 8.3.1 `scenes`（场景；第二章必填）
+
+```jsonc
+"scenes": [
+  { "id": "zhou", "label": "周工的笔记本", "taskbarLabel": "2003 · 周工的笔记本",
+    "wallpaper": "pitch-old",              // 内置 key 或 /content-assets/... URL（前端需新增 pitch-old、terminal-2026 内置壁纸，未知 key 回退）
+    "icons": ["backup", "cat-exe", "recycle-bin", "work-doc", "company-docs", "duty-table.xls", "keys.txt", "handover.part2", "handover.part1", "roster.md", "jump-pc-reenter", "mail"],
+    "clock": { "mode": "fixed", "text": "2003-11-02 03:12" } },
+  { "id": "2026", "label": "2026 · 你的电脑", "taskbarLabel": "2026 · 你的电脑",
+    "wallpaper": "terminal-2026",
+    "icons": ["browser-2026", "jump-pc", "return-exe"],
+    "clock": { "mode": "real" } }
+]
+```
+- 场景按数组顺序，第一个为默认场景。`account.desktop` 在有 `scenes` 时可忽略。
+- `flags.activeScene`（字符串，默认第一个场景 id）记录当前场景，刷新按此恢复；`flags.on2026 === true` 与 `activeScene === "2026"` 同步维护。
+- `scenes[].icons` 元素：特殊内置图标 id 或 `files[].id`（文件归属由 `files[]` 决定）。内置特殊图标：
+  - `"recycle-bin"`：回收站（渲染 `files[]` 中 `parentId === "recycle-bin"` 的已删除文件；支持右键“还原”）。
+  - `"browser-2026"`：打开 Browser（2026 旧闻检索，见 8.3.6）。
+  - `"jump-pc"` / `"jump-pc-reenter"`：见 8.3.7（前者在 2026 场景，后者在周工场景且 `showIf flag:returnedToZhou`）。
+  - `"mail"`：打开邮件客户端（见 8.3.9）。
+- `files[].scene`：`"zhou"`（默认）| `"2026"`。`files[].parentId`: `null`=场景桌面；`"recycle-bin"`=回收站；其他=某文件夹 id。
+- `files[].showIf`：`{ "flag": "flagName", "equals": true }`（`equals` 默认 `true`）；条件不满足时该文件/图标不显示、不可交互。可见性由前端根据当前章 `flags`/`solvedPuzzles` 实时计算。压缩包释放、下载文件、回程程序等均用 `showIf` 控制，**不要求**动态修改 icons。
+- 属性/文件类型 `files[].type` 扩展：`"folder" | "text" | "image" | "archive" | "program" | "worksheet"`：
+  - `archive`：`archive: { "puzzleId": "pz2-zip-password", "prompt": "请输入解压密码。", "hint": "我用什么记住每一场比赛。", "wrongText": "密码不正确。", "successText": "解压成功。", "flag": "zipOpened" }`；解压成功写 `flags.zipOpened=true`，被释放文件以 `showIf: {"flag":"zipOpened"}` 显示。
+  - `worksheet`：`worksheet: { "puzzleId": "pz2-duty-table", "puzzleTitle": "算出 10-21 的值班人", "promptLabel": "请填写 10-21 当天的值班人：", "wrongText": "不对。从 10-01 按顺序一天一天数下去，周末不算。", "solvedFlag": "dutySolved", "unlockedContent": "（校验通过后追加显示的批注文本）", "glitchTrigger": true }`；`unlockedContent` 只在 `solvedPuzzles` 含 `puzzleId`（或 `flags[solvedFlag]`）后渲染；`glitchTrigger: true` 时校验成功显示批注后触发 8.3.5 故障。
+  - `program`：`programId: "white-cat" | "return-exe"`（分别打开白猫窗口 / 触发回程流程）。
+  - 回收站内待还原文件：`parentId: "recycle-bin"` 且带 `restore`：`restore: { "puzzleId": "pz2-recycle-name", "encodingTool": { "title": "编码转换小工具", "description": "检测到文件名使用了其他编码。请选择预览：", "sourceEncoding": "latin1", "targetEncodings": ["GBK", "Latin-1"], "confirmLabel": "确认并重命名" }, "renamePrompt": "请输入正确的文件名（不含扩展名）：", "wrongText": "这个名字不对。再看看工具里的预览。", "flag": "memoRestored" }`。前端用 `name` 乱码串（`¼ÇÒä.txt`）按 Latin-1 取字节再用 `TextDecoder('gbk')` 计算 GBK 预览（不把正确中文写入内容）；重命名输入走后端 `validate`；成功写 `flags.memoRestored=true`，文件回到桌面（`parentId=null`）、名字更新为通过校验时输入+原扩展名。注：`restore` 不提供“正确答案”字段，内容中不得出现“记忆”。
+- 拖拽合并（8.3.8）：两个 handover 文件均可在桌面显示（`handover.part1` 由网站下载后 `showIf flag:downloaded:handover.part1`；`handover.part2` 由压缩包 `showIf flag:zipOpened`）；把其中一个拖到另一个图标上触发合并。
+
+#### 8.3.2 白猫 `whiteCat`
+
+```jsonc
+"whiteCat": { "fileId": "cat-exe", "name": "小猫.exe",
+  "openingLines": ["……我不认识你。", "……", "……"],
+  "twistLines": ["（猫站起来，屏幕轻微的电流声）", "你走到这里了。", "……", "——周"],
+  "twistTriggerFlag": "handoverMerged", "twistSeenFlag": "twistSeen" }
+```
+- 双击 `小猫.exe`：打开窗口，显示白猫（`client/src/agent/WhiteCat.tsx` 由 agent 工程师提供，前端在 `apps/` 中套窗口）与 `openingLines`（逐句/打字效果由前端定）。
+- 当 `handoverMerged` 变 true 且 `twistSeen` 未 true：**在合并动画结束后自动弹出白猫窗口**逐句播放 `twistLines`，播放完写 `flags.twistSeen=true`（立即保存）。刷新后不重复自动播放；可在白猫窗口「重看」。
+- 白猫不提及 Claude。
+
+#### 8.3.3 `glitch`（故障转场）
+
+```jsonc
+"glitch": { "triggerPuzzleId": "pz2-duty-table", "delayMs": 1000, "flag": "glitchedTo2026",
+  "toScene": "2026", "lines": ["CONNECTION LOST", "保护程序已中断会话", "SYSTEM ERROR 0x2003", "正在重连到宿主主机 …"],
+  "durationMs": 2600 }
+```
+- 触发：`pz2-duty-table` 校验成功且批注已显示后延迟 `delayMs`（一次性；`flags.glitchedTo2026` 已 true 则不重复）；播放花屏/扫描线（约 1s）→ 蓝屏文字（约 `durationMs`）→ 切到 `toScene` 场景（写 `flags.glitchedTo2026=true`、`flags.on2026=true`、`flags.activeScene="2026"`，立即保存）。
+- 刷新恢复：按 `flags.activeScene` 恢复 2026 场景；若 `glitchedTo2026=true && on2026` 也在 2026；**若异常（如在 2026 场景但 on2026 不一致）以 activeScene 为准并修正 on2026**。
+- 无需真实全屏/锁定；不阻塞操作、不报错；可在任意时刻回看第一章。
+
+#### 8.3.4 第二章邮件 `mail`
+
+```jsonc
+"mail": { "mode": "open", "title": "内网邮箱", "accountLabel": "周工 <zhouyi@mail.hongyuan.internal>" }
+```
+- `mode: "open"`：邮件客户端无需登录/密码，直接展示本章 `emails[]`（按 `folder` 分收件箱/已发送，`readEmails` 沿用）；第一章无 `mail` 字段，行为不变。
+- 第二章 `emails[]` 仅 2 封氛围邮件（见文案草案 §8），不放关键凭证。
+
+#### 8.3.5 `websites`（内嵌 CodeHub）扩展
+
+- 网站 `accounts[]`：`{ "username": "wk01", "role": "wk", "puzzleId": "pz2-shadow-account", "displayName": "wk01" }`。
+- 项目 `visibility`：`"public" | "private"`；`owner`：所属用户名（如 `"wk01"`）。前端：登录后显示 `visibility !== "private"` 或 `owner === 当前登录用户名` 的项目；未登录只显示 public。
+- `wk-01` 项目文件：`{ "path": "handover.part1", "language": "Markdown", "content": "……", "downloadable": true, "fileId": "handover.part1", "downloadLabel": "下载" }`；点击下载写 `flags["downloaded:handover.part1"]=true`（立即保存）→ 周工场景桌面出现 `handover.part1` 文件（其 `showIf: {"flag":"downloaded:handover.part1"}`）。
+- 章末动态（仅 `flags[chapterEnd.flag]` 为 true 后显示于 `wk-01` 仓库页/CodeHub 顶部）：
+  ```jsonc
+  "chapterEnd": { "flag": "handoverMerged", "repoId": "wk-01", "branch": "for-chen",
+    "commit": { "author": "zhouyi", "message": "still here", "timeLabel": "今天 03:12" } }
+  ```
+  `timeLabel` 固定“今天 03:12”（按文案/大纲；可含当前日期由前端可选显示，不硬编码年份）。同时章末桌面的时钟若 `clock.mode === "real"` 则已是现实时间（白猫台词要求“时钟从 2003 跳到当前时间”：合并后周工场景时钟切换为现实时间，直到重置）。
+- 后端脱敏保持仅移除 `puzzles[].answer`；上述字段原样下发（不含答案）。
+
+#### 8.3.6 `webSearch`（2026 旧闻检索）
+
+```jsonc
+"webSearch": {
+  "engineName": "旧闻检索", "placeholder": "搜索 2003 年的旧闻…", "searchLabel": "搜索",
+  "hotKeywords": ["宏远科技", "咨询费", "机房", "审计"],
+  "noResultText": "没有找到相关内容。换个关键词试试。",
+  "gate": { "requiresCollected": ["news-1", "news-2", "news-3", "news-4"],
+            "lockedKeywords": ["周工", "周某", "周工 宏远", "周某 宏远", "周工 周某"],
+            "lockMessage": "相关资料不足：先去收集当年的相关报道（{n}/4）。",
+            "unlockPageId": "zhouyi-log" },
+  "pages": [
+    { "id": "news-1", "url": "http://newsarchive.example/...", "title": "…", "source": "滨海晚报", "date": "2003-11-05",
+      "snippet": "…", "keywords": ["宏远", "宏远科技", "林工", "林向东", "失联", "失踪", "怪事", "前员工", "程序员"],
+      "collectible": true, "html": "<article>…</article>" },
+    { "id": "zhouyi-log", "url": "http://oldweb.example/~zhouyi/2003/", "title": "《周工的工作记录（2003 归档）》",
+      "source": "旧网页存档", "date": "2003", "snippet": "…", "keywords": ["周工", "周某", "周工 宏远", "周某 宏远", "周工 周某"],
+      "collectible": false, "html": "<h1>…</h1>…", "sourceHtml": "<!DOCTYPE html>…<!-- 日记/口令 -->…",
+      "viewSourceLabel": "查看源代码", "sourceHint": "查看源代码" }
+  ],
+  "clipping": { "title": "剪报夹", "countLabel": "剪报夹 ({n}/4)", "completeText": "事件脉络已拼合完整", "incompleteText": "还差 {n} 篇报道", "emptyText": "还没有收藏任何线索。" }
+}
+```
+- 搜索规则（纯前端、离线、无真实网络请求）：忽略大小写与首尾空白；查询按空白拆词，每个词都需在 `keywords`/`title`/`snippet`/`source` 中命中（子串匹配）；结果列出标题、来源/日期、摘要、URL。
+- 门控：若查询命中 `gate.lockedKeywords`（规范化后包含/等于）且已收藏数 < `requiresCollected.length` → 仅显示一条不可点提示 `lockMessage`（`{n}` 替换为已收藏数）；已集齐 → 返回 `unlockPageId` 对应页面（同时其它命中页面照常可列）。未集齐时 `zhouyi-log` 不得出现在任何搜索结果中（除非在 `gate.lockedKeywords` 命中场景）。
+- 页面视图：渲染 `html`（仅静态标签，链接不跳转真实网络；前端可做白名单清洗）；`collectible: true` 页面提供【收藏线索】→ 写 `flags.newsClues[pageId]=true`（立即保存；`newsClues` 为对象）并可取消收藏？“收藏线索”一次性（已收藏显示“已收藏”，不可取消）；`sourceHtml` 存在时提供【查看源代码】/【返回正文】切换（源码视图用等宽字体转义显示 `sourceHtml` 原文，注释必须可见）；打开 `zhouyi-log` 时若 `sourceHint` 存在，页面角落显示不显眼的“查看源代码”小字入口（弱引导）。
+- 剪报夹：浏览器工具栏显示 `countLabel`；点开列出已收藏新闻标题/来源/摘要，可点开回看（原页面视图）；集齐显示 `completeText`，否则显示 `incompleteText`。刷新按 `flags.newsClues` 恢复。
+- 2026 场景中双击 `browser-2026` 打开 Browser 窗口并直接进入搜索首页（不经过第一章的网址输入/CodeHub 页面）。
+
+#### 8.3.7 `jumpPc`（跳转电脑 + 回程程序）
+
+```jsonc
+"jumpPc": {
+  "fileId": "jump-pc", "title": "跳转电脑",
+  "infoLines": ["目标：周工的笔记本（2003）", "状态：连接中断（旧系统保护程序已切断会话）", "需要：回程程序", "提示：去浏览器查查当年发生了什么，或者问问那只猫。"],
+  "closeLabel": "关闭", "connectLabel": "连接",
+  "returnProgram": { "fileId": "return-exe", "name": "回程.exe", "description": "回程程序（黑猫给的）",
+    "flag": "returnProgramGiven", "progressLines": ["正在通过回程程序重建连接…", "正在回到周工的笔记本…"],
+    "toScene": "zhou", "durationMs": 2000, "returnedFlag": "returnedToZhou" },
+  "reenter": { "iconId": "jump-pc-reenter", "name": "跳转电脑", "text": "连接正常。正在前往 2026 …", "toScene": "2026", "showIfFlag": "returnedToZhou" }
+}
+```
+- 2026 场景双击 `jump-pc`：若 `flags[returnProgramGiven] !== true` → 打开窗口显示 `infoLines` +【关闭】（不写 flag、不报错、不计错误）；若已有回程程序 → 等同双击 `回程.exe` 执行回程。
+- 回程：播放进度（`progressLines`，`durationMs`，可点击加速/跳过）→ 写 `flags[returnedFlag]=true`、`flags.on2026=false`、`flags.activeScene="zhou"`（立即保存）→ 切回 zhou 场景（窗口状态尽量保持，至少已读 flags 保留；可关闭已开窗口重开）。
+- 周工场景双击 `jump-pc-reenter`（`showIfFlag: returnedToZhou` 可见）→ 提示 `reenter.text` → 切到 2026 场景（写 `activeScene="2026"`、`on2026=true`，立即保存）→ 可继续看新闻/剪报（`newsClues` 保留）。
+
+#### 8.3.8 `merge`（拖拽合并名单）
+
+```jsonc
+"merge": {
+  "fileIds": ["handover.part1", "handover.part2"], "flag": "handoverMerged",
+  "resultFileId": "roster.md", "missingText": "还有一半。", "mergingText": "正在合并…",
+  "doneText": "合并完成。"
+}
+```
+- 两个文件都在当前场景桌面可见时，把一个文件图标拖到另一个图标上释放：若二者 id 集合等于 `fileIds` → 播放合并动画（约 1.5~2.5s 进度/逐行）→ 写 `flags[flag]=true`（立即保存）；`resultFileId` 对应 `files[]` 条目（`showIf: {"flag":"handoverMerged"}`）出现在桌面并可打开（即 `名单.md` 文案）。
+- 只拿到其中之一时拖拽无效或提示 `missingText`（不写 flag）。
+- `handoverMerged` 变 true 后依次：白猫窗口自动弹出逐字播放 `twistLines`（播完 `twistSeen=true`）→ 周工场景时钟切换为现实时间（`twistSeen` 或 `handoverMerged` 后）→ CodeHub `wk-01` 出现章末提交与分支（8.3.5）→ 邮件客户端/桌面出现第三章入口邮件发送入口（复用第一章 clue-email 表单，见 8.4）。
+- `for-chen` 分支与 `still here` 提交内容来自 `chapterEnd`（8.3.5），不得在前端硬编码。
+
+#### 8.3.9 `clueEmail` 扩展
+
+- `clueEmail` 增加可选 `requiredFlag`（字符串，如第二章 `"handoverMerged"`）：后端校验 `state.chapters[chapterId].flags[requiredFlag] === true` 才允许发送，否则 `403 KEY_INFO_NOT_FOUND`；缺省时保持旧规则（第一章 `keyInfoFound`）。
+- 第二章结束后（`handoverMerged === true`）前端在邮件客户端或章末界面提供与第一章一致的“留邮箱收后续线索”表单，调用 `POST /api/players/:playerId/clue-email`，请求体 `{ "email": "...", "chapterId": "chapter-02" }`；响应/错误码/隐私规则同 3.9。第二章 `clueEmail` 主题/正文见文案草案 §9.2。
+
+#### 8.3.10 `hints` / 黑猫配置 `passphrase`
+
+- `hints[]` 同现有结构；第二章 hints 覆盖 回收站、压缩包、排班表、2026 搜索、源码、口令、影子账号、合并 等。
+- 顶层 `passphrase`（供黑猫 agent 使用，见 8.3.11）：
+  ```jsonc
+  "passphrase": { "puzzleId": "pz2-passphrase", "scene": "2026",
+    "successFlag": "passphraseAccepted", "programFlag": "returnProgramGiven", "programFileId": "return-exe",
+    "successText": "……", "wrongText": "不对。她留给你的，不是这句话。", "notNowText": "……你在说什么？" }
+  ```
+- 口令校验必须走后端 `POST /api/chapters/chapter-02/validate`，前端不得硬编码口令或答案。
+
+#### 8.3.11 黑猫 agent（第二章 + 2026 段）职责边界
+
+- agent 工程师只改 `client/src/agent/**`（及必要时 `server/src/agent/**`），不改其他前端文件；对外保持 `BlackCatAgent` 组件零 props 挂载可用，通过现有 `useGameStore` 读取 `chapterId/content/state`、调用 `validate`/`setFlag`/`recordWrongAttempt`。
+- 第二章进度识别：`chapterId === "chapter-02"` 时按 flags（`memoRestored/zipOpened/dutySolved/glitchedTo2026/on2026/newsClues/passphraseAccepted/returnProgramGiven/returnedToZhou/downloaded:handover.part1/handoverMerged/twistSeen` 等）选择提示；hints 文本来自 `content.hints`（id 对应：`hint-recycle`、`hint-zip`、`hint-duty`、`hint-2026-search`、`hint-2026-source`、`hint-passphrase`、`hint-shadow`、`hint-merge`）。
+- 2026 段自由输入处理顺序：`flags.on2026 === true`（且 `content.passphrase` 存在）且未 `passphraseAccepted` 时，先调用 `validate(puzzleId, input)`：成功 → 回复 `successText` + 写 `flags[successFlag]=true`、`flags[programFlag]=true`（立即保存，桌面即出现 `回程.exe`）；失败（非空输入）→ 回复 `wrongText` 并 `recordWrongAttempt()`（不再走 LLM/普通对话）；空输入不处理不计数。非 2026 阶段输入该口令不校验、不触发，回复 `notNowText` 或普通回应。
+- 2026 段提示（三级）按 8.3.10 hints 与 `newsClues` 进度：集齐 4 篇后提示搜“周工”；打开周工页后主动弹一次 `sourceHint` 类启发台词（不出现口令原文）。
+- 白猫组件：`client/src/agent/WhiteCat.tsx`（+样式），props 约定 `{ lines: string[]; mode: "idle" | "twist" | "replay"; onFinished?: () => void; className?: string }`，自行管理逐句/打字显示；不引入外部素材（SVG/CSS 绘制白猫，风格与黑猫一致）；不提及 Claude。
+
+### 8.4 API 变更（后端）
+
+- `POST /api/players/:playerId/clue-email`：请求体扩展为 `{ "email": "...", "chapterId"?: "chapter-01" | "chapter-02" }`（`chapterId` 缺省 `"chapter-01"`，保持兼容；未知章节 `404 CHAPTER_NOT_FOUND`）。服务端读取该章 `chapter.json` 的 `clueEmail.requiredFlag`（缺省 `keyInfoFound`）校验前置条件；邮件主题/正文取该章 `clueEmail`。`clue_mail_log` 迁移为 `PRIMARY KEY(player_id, chapter_id)`（旧库自动迁移：保留旧记录映射到 `chapter-01`）；每玩家每章一次 → `409 CLUE_ALREADY_SENT`。
+- `POST /api/chapters/:chapterId/validate`：无需改动（通用校验）。
+- `GET /api/chapters`：加载多个章节按 `order` 升序（已支持 `content/chapters/*/chapter.json`）。
+- `GET /api/chapters/:chapterId/content`：脱敏仍只移除 `puzzles[].answer`；新增字段原样下发。内容校验（contentService）需接受 8.3 新字段并对第二章做基本结构校验（`scenes/files/puzzles` 引用、`webSearch.pages` 唯一 id 等），非法章节记录错误并拒绝提供。
+- `POST /api/agent/chat`：`context.chapterId` 允许 `chapter-02`（及已有值）。
+
+### 8.5 第二章 flags 汇总（前端维护，键名固定）
+
+`hackCompleted`（第一章）、`imageMounted`（第一章）、`wkBackupDownloaded`（第一章）、`memoRestored`、`zipOpened`、`dutySolved`、`glitchedTo2026`、`on2026`、`activeScene`、`newsClues`（对象 `{ "news-1": true, ... }`）、`passphraseAccepted`、`returnProgramGiven`、`returnedToZhou`、`downloaded:handover.part1`、`handoverMerged`、`twistSeen`、`hintLevels`（沿用）。第二章 `stats` 同第一章结构。
+
+### 8.6 验收命令
+
+- `npm run typecheck`、`npm test`（server + client）、`npm run build` 全通过；新增测试覆盖：多章节切换/重置、黑客小游戏成功进第二章、第二章各谜题校验、2026 门控与源码线索、黑猫口令、回程、合并、每章一次线索邮件、脱敏不含答案。

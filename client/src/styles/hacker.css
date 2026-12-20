@@ -1,0 +1,353 @@
+/* ---------- 黑客控制台小游戏覆盖层（M2 契约 8.2） ---------- */
+/* 层级：高于桌面(1~200)/小黑猫(900/950)/Modal(1000)，低于 DDoS 覆盖层(2147483000) */
+
+.xp-hacker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: auto;
+  background: radial-gradient(circle at 50% 20%, #04210f 0%, #020a05 58%, #000000 100%);
+  color: #9dffb0;
+  font-family: var(--xp-mono);
+  user-select: none;
+}
+
+.xp-hacker-panel {
+  position: relative;
+  width: min(780px, calc(100vw - 32px));
+  min-height: 420px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #1f8a4c;
+  background: rgba(2, 14, 7, 0.94);
+  box-shadow:
+    0 0 0 1px #031a0c,
+    0 0 24px rgba(31, 138, 76, 0.35);
+}
+
+.xp-hacker-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #145c34;
+  background: #061d0f;
+}
+
+.xp-hacker-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.xp-hacker-title {
+  font-weight: bold;
+  font-size: 14px;
+  color: #c8ffd6;
+  letter-spacing: 0.5px;
+}
+
+.xp-hacker-target {
+  font-size: 11.5px;
+  color: #6fcf8c;
+}
+
+.xp-hacker-timer {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid #1f8a4c;
+  font-size: 13px;
+  font-weight: bold;
+  color: #c8ffd6;
+}
+
+.xp-hacker-timer.is-urgent {
+  border-color: #ff5a5a;
+  color: #ff7a7a;
+  animation: xp-hacker-pulse 0.6s steps(2) infinite;
+}
+
+.xp-hacker-topbtns {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+
+.xp-hacker-guide {
+  padding: 4px 12px;
+  font-size: 11.5px;
+  color: #6fcf8c;
+  border-bottom: 1px dashed #145c34;
+}
+
+.xp-hacker-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 18px 18px;
+  overflow: auto;
+}
+
+.xp-hacker-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xp-hacker-h2 {
+  margin: 0 0 2px;
+  font-size: 20px;
+  color: #d9ffe4;
+  letter-spacing: 1px;
+}
+
+.xp-hacker-h2.xp-hacker-success {
+  color: #7dff9f;
+  text-shadow: 0 0 10px rgba(125, 255, 159, 0.45);
+}
+
+.xp-hacker-h2.xp-hacker-error-title {
+  color: #ff7a7a;
+}
+
+.xp-hacker-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #b9ffcb;
+}
+
+.xp-hacker-dim {
+  color: #6fcf8c;
+}
+
+.xp-hacker-error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #ff8a8a;
+}
+
+.xp-hacker-error-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xp-hacker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.xp-hacker-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xp-hacker-stage-title {
+  margin: 0;
+  font-size: 15px;
+  color: #d9ffe4;
+}
+
+.xp-hacker-step {
+  color: #6fcf8c;
+}
+
+.xp-hacker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 8px;
+}
+
+.xp-hacker-port,
+.xp-hacker-fw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 6px 4px;
+  border: 1px solid #1f8a4c;
+  background: #04210f;
+  color: #9dffb0;
+  font-family: var(--xp-mono);
+  cursor: pointer;
+}
+
+.xp-hacker-port-num {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.xp-hacker-port-state {
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
+}
+
+.xp-hacker-port.is-open {
+  border-color: #38d97a;
+  color: #c8ffd6;
+  animation: xp-hacker-pulse 0.9s ease-in-out infinite;
+}
+
+.xp-hacker-port.is-open:hover:not(:disabled) {
+  background: #0b3a1f;
+}
+
+.xp-hacker-port.is-closed {
+  border-color: #1c3a28;
+  color: #3f6f52;
+  cursor: default;
+}
+
+.xp-hacker-port.is-lit {
+  border-color: #7dff9f;
+  background: #0d4a27;
+  color: #eafff0;
+  animation: none;
+  cursor: default;
+}
+
+.xp-hacker-port:disabled,
+.xp-hacker-fw:disabled {
+  opacity: 1;
+}
+
+.xp-hacker-fw.is-service {
+  border-color: #1f8a4c;
+}
+
+.xp-hacker-fw.is-service:hover:not(:disabled) {
+  background: #0b3a1f;
+}
+
+.xp-hacker-fw.is-honeypot {
+  border-color: #c93030;
+  background: #3a0808;
+  color: #ff8a8a;
+}
+
+.xp-hacker-fw.is-honeypot:hover:not(:disabled) {
+  background: #520b0b;
+}
+
+.xp-hacker-fw.is-selected {
+  outline: 2px solid #ffe66d;
+  outline-offset: 1px;
+  background: #123d24;
+}
+
+.xp-hacker-fw.is-matched {
+  border-color: #7dff9f;
+  background: #0d4a27;
+  color: #eafff0;
+  cursor: default;
+}
+
+.xp-hacker-fw-src {
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+.xp-hacker-fw-tag {
+  font-size: 10.5px;
+}
+
+.xp-hacker-feedback {
+  min-height: 18px;
+  font-size: 12px;
+  color: #ffe66d;
+}
+
+.xp-hacker-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  border: 1px dashed #1f8a4c;
+  background: #031a0c;
+}
+
+.xp-hacker-code-label {
+  font-size: 10.5px;
+  letter-spacing: 2px;
+  color: #6fcf8c;
+}
+
+.xp-hacker-code-value {
+  font-size: 34px;
+  font-weight: bold;
+  letter-spacing: 6px;
+  color: #eafff0;
+  text-shadow: 0 0 12px rgba(125, 255, 159, 0.55);
+}
+
+.xp-hacker-inject-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.xp-hacker-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--xp-mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.xp-hacker-mountbar {
+  height: 16px;
+  border: 1px solid #1f8a4c;
+  background: #031a0c;
+  padding: 2px;
+}
+
+.xp-hacker-mountbar-fill {
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #38d97a 0 8px, #1f8a4c 8px 12px);
+  transition: width 30ms linear;
+}
+
+.xp-hacker-paused {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(0, 8, 4, 0.86);
+  font-size: 16px;
+  color: #d9ffe4;
+}
+
+.xp-hacker-paused p {
+  margin: 0;
+}
+
+@keyframes xp-hacker-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(56, 217, 122, 0);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(56, 217, 122, 0.55);
+  }
+}

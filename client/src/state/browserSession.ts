@@ -2,8 +2,10 @@ import { create } from "zustand";
 import type { Flags, Website } from "../api/types";
 import {
   findSiteAccount,
+  isSiteAccessible,
   matchesSiteDomain,
   normalizeAddress,
+  resolveCodehubRoleFromMarker,
   siteLoginFlag,
   siteRoleFromFlags,
 } from "../lib/browser";
@@ -13,7 +15,7 @@ import { useGameStore } from "./gameStore";
  * 模拟浏览器会话状态：不发起任何真实网络请求，页面全部由前端本地渲染。
  */
 
-export type BrowserRole = "admin" | "zhou";
+export type BrowserRole = string;
 
 export type BrowserPage =
   | { type: "start" }
@@ -21,6 +23,8 @@ export type BrowserPage =
   | { type: "codehub-login" }
   | { type: "codehub-admin"; projectId: string | null }
   | { type: "codehub-zhou"; projectId: string | null }
+  /** M2（8.3.5）：任意账号角色（第二章影子账号）的 CodeHub 项目列表/仓库页。 */
+  | { type: "codehub-user"; projectId: string | null }
   | { type: "ddos-stopped"; projectId: string };
 
 export type BrowserLoginError = "wrong" | "network" | null;
@@ -65,16 +69,17 @@ const initialState = {
   loginError: null as BrowserLoginError,
 };
 
-function siteSnapshot(): { website: Website | null; flags: Flags } {
+function siteSnapshot(): { content: ReturnType<typeof useGameStore.getState>["content"]; website: Website | null; flags: Flags } {
   const game = useGameStore.getState();
   const website = game.content?.websites?.[0] ?? null;
   const flags = game.state?.chapters[game.chapterId]?.flags ?? {};
-  return { website, flags };
+  return { content: game.content, website, flags };
 }
 
 function dashboardPage(role: BrowserRole | null): BrowserPage {
   if (role === "admin") return { type: "codehub-admin", projectId: null };
   if (role === "zhou") return { type: "codehub-zhou", projectId: null };
+  if (typeof role === "string" && role.length > 0) return { type: "codehub-user", projectId: null };
   return { type: "codehub-login" };
 }
 
@@ -82,8 +87,8 @@ function resolvePage(raw: string | null, role: BrowserRole | null): BrowserPage 
   if (raw === null) return { type: "start" };
   const normalized = normalizeAddress(raw);
   if (!normalized) return { type: "start" };
-  const { website, flags } = siteSnapshot();
-  const unlocked = flags.siteDomainUnlocked === true;
+  const { content, website, flags } = siteSnapshot();
+  const unlocked = isSiteAccessible(content, flags);
   if (website && unlocked && matchesSiteDomain(normalized, website.domain)) {
     return dashboardPage(role);
   }
@@ -98,11 +103,11 @@ function resolvePage(raw: string | null, role: BrowserRole | null): BrowserPage 
 const CODEHUB_SESSION_KEY = "puzzle-computer:codehub-session";
 type CodehubSessionValue = BrowserRole | "logged-out";
 
-function readCodehubSession(): CodehubSessionValue | null {
+function readCodehubSession(): string | null {
   try {
     if (typeof window === "undefined") return null;
     const value = window.sessionStorage.getItem(CODEHUB_SESSION_KEY);
-    if (value === "admin" || value === "zhou" || value === "logged-out") return value;
+    if (typeof value === "string" && value.length > 0) return value;
     return null;
   } catch {
     return null;
@@ -128,19 +133,16 @@ export function clearCodehubSessionMarker(): void {
   }
 }
 
-function resolveSessionRole(flags: Flags | undefined): BrowserRole | null {
-  const marker = readCodehubSession();
-  if (marker === "logged-out") return null;
-  if (marker === null) return siteRoleFromFlags(flags);
-  const flag = siteLoginFlag(marker);
-  return flag && flags?.[flag] === true ? marker : siteRoleFromFlags(flags);
+function resolveSessionRole(flags: Flags | undefined, website: Website | null): BrowserRole | null {
+  return resolveCodehubRoleFromMarker(readCodehubSession(), flags, website);
 }
 
 function sessionFromFlags(flags: Flags | undefined): Partial<BrowserSessionState> {
   const game = useGameStore.getState();
-  const website = game.content?.websites?.[0] ?? null;
+  const content = game.content;
+  const website = content?.websites?.[0] ?? null;
   if (website && flags?.siteDomainUnlocked === true) {
-    const role = resolveSessionRole(flags);
+    const role = resolveSessionRole(flags, website);
     const url = normalizeAddress(website.domain) ?? website.domain;
     return {
       initialized: true,
@@ -149,6 +151,53 @@ function sessionFromFlags(flags: Flags | undefined): Partial<BrowserSessionState
       historyIndex: 0,
       page: dashboardPage(role),
       role,
+      usernameInput: "",
+      passwordInput: "",
+      loginBusy: false,
+      loginError: null,
+    };
+  }
+  // 第二章（scenes 章节）：无需域名解锁即可访问内网站点；未登录时停在起始页（提供快捷入口），
+  // 会话内登录过的角色（如影子账号）按 sessionStorage 标记恢复。
+  if (website && isSiteAccessible(content, flags)) {
+    const role = resolveSessionRole(flags, website);
+    const url = normalizeAddress(website.domain) ?? website.domain;
+    if (role) {
+      return {
+        initialized: true,
+        addressInput: url,
+        history: [url],
+        historyIndex: 0,
+        page: dashboardPage(role),
+        role,
+        usernameInput: "",
+        passwordInput: "",
+        loginBusy: false,
+        loginError: null,
+      };
+    }
+    // 主动退出后刷新：停在 CodeHub 登录页（与第一章一致）
+    if (readCodehubSession() === "logged-out") {
+      return {
+        initialized: true,
+        addressInput: url,
+        history: [url],
+        historyIndex: 0,
+        page: { type: "codehub-login" },
+        role: null,
+        usernameInput: "",
+        passwordInput: "",
+        loginBusy: false,
+        loginError: null,
+      };
+    }
+    return {
+      initialized: true,
+      addressInput: "",
+      history: [],
+      historyIndex: -1,
+      page: { type: "start" },
+      role: null,
       usernameInput: "",
       passwordInput: "",
       loginBusy: false,
@@ -189,9 +238,9 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
       set({ addressInput: raw });
       return;
     }
-    const { website, flags } = siteSnapshot();
+    const { content, website, flags } = siteSnapshot();
     const role = get().role;
-    const reachable = !!website && flags.siteDomainUnlocked === true && matchesSiteDomain(normalized, website.domain);
+    const reachable = !!website && isSiteAccessible(content, flags) && matchesSiteDomain(normalized, website.domain);
     const displayUrl = reachable && website ? (normalizeAddress(website.domain) ?? website.domain) : normalized;
     const page: BrowserPage = reachable ? dashboardPage(role) : { type: "unreachable", url: normalized };
 
@@ -253,8 +302,9 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
     set({ loginBusy: true, loginError: null });
     const result = await useGameStore.getState().validate(account.puzzleId, `${username}:${passwordInput}`);
     if (result.ok) {
-      const nextRole: BrowserRole = account.role === "zhou" ? "zhou" : "admin";
-      const flag = siteLoginFlag(account.role);
+      // M2（8.3.5）：角色来自账号配置（admin/zhou 写历史 flag；其他角色如影子账号仅在本会话内保持）
+      const nextRole: BrowserRole = typeof account.role === "string" && account.role.length > 0 ? account.role : "admin";
+      const flag = siteLoginFlag(nextRole);
       if (flag) useGameStore.getState().setFlag(flag, true, { immediate: true });
       writeCodehubSession(nextRole);
       set({
@@ -302,6 +352,11 @@ export const useBrowserSession = create<BrowserSessionState>()((set, get) => ({
       } else {
         set({ page: { type: "codehub-zhou", projectId } });
       }
+      return;
+    }
+    if (typeof role === "string" && role.length > 0) {
+      // M2（8.3.5）：其他角色（影子账号 wk）的项目页；私有可见性在渲染层校验
+      set({ page: { type: "codehub-user", projectId } });
     }
   },
 

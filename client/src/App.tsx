@@ -5,9 +5,14 @@ import { bgmConfig } from "./config/audio";
 import { Wallpaper } from "./components/Wallpaper";
 import { Desktop } from "./desktop/Desktop";
 import { useGameStore } from "./state/gameStore";
+import { useUiStore } from "./state/uiStore";
 import { BootScreen } from "./system/BootScreen";
 import { DdosAttackOverlay } from "./system/DdosAttackOverlay";
+import { GlitchTransition } from "./system/GlitchTransition";
+import { HackerConsole } from "./system/HackerConsole";
 import { LoginScreen } from "./system/LoginScreen";
+import { ReenterTransition } from "./system/ReenterTransition";
+import { ReturnTransition } from "./system/ReturnTransition";
 
 function LoadingScreen(): ReactElement {
   return (
@@ -49,6 +54,10 @@ export function App(): ReactElement {
   const phase = useGameStore((s) => s.phase);
   const errorMessage = useGameStore((s) => s.errorMessage);
   const bootstrap = useGameStore((s) => s.bootstrap);
+  const hackerConsoleOpen = useUiStore((s) => s.hackerConsoleOpen);
+  const glitchActive = useUiStore((s) => s.glitchActive);
+  const returnTransitionActive = useUiStore((s) => s.returnTransitionActive);
+  const reenterTransition = useUiStore((s) => s.reenterTransition);
 
   useEffect(() => {
     void bootstrap();
@@ -84,6 +93,13 @@ export function App(): ReactElement {
     <>
       {renderScreen()}
       {phase === "desktop" && <BlackCatAgent />}
+      {/* M2（8.2）：黑客控制台全屏覆盖层（z-index 高于桌面/agent/Modal，低于 DDoS 覆盖层） */}
+      {phase === "desktop" && hackerConsoleOpen && <HackerConsole />}
+      {/* M2（8.3.3）：故障转场覆盖层（高于普通窗口/Modal/黑客控制台，低于 DDoS 覆盖层） */}
+      {phase === "desktop" && glitchActive && <GlitchTransition />}
+      {/* M2（8.3.7）：回程程序连接进度覆盖层 / 再次前往 2026 的短过渡（低于 DDoS 覆盖层） */}
+      {phase === "desktop" && returnTransitionActive && <ReturnTransition />}
+      {phase === "desktop" && reenterTransition && <ReenterTransition />}
       <DdosAttackOverlay />
     </>
   );

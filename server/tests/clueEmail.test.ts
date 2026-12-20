@@ -200,23 +200,37 @@ async function createPlayer(
   return { playerId, token };
 }
 
-function clueMailLogRows(db: DatabaseSync): Array<{ player_id: string; sent_at: string }> {
-  return db.prepare("SELECT player_id, sent_at FROM clue_mail_log").all() as unknown as Array<{
+function clueMailLogRows(
+  db: DatabaseSync,
+): Array<{ player_id: string; chapter_id: string; sent_at: string }> {
+  return db
+    .prepare("SELECT player_id, chapter_id, sent_at FROM clue_mail_log")
+    .all() as unknown as Array<{
     player_id: string;
+    chapter_id: string;
     sent_at: string;
   }>;
 }
 
 describe("clueMailValidator 纯函数", () => {
-  it("邮箱校验：trim、必填、长度上限 254、基本格式", () => {
+  it("邮箱校验：trim、必填、长度上限 254、基本格式；chapterId 缺省 chapter-01", () => {
     expect(parseClueEmailRequest({ email: "  player@example.com  " })).toEqual({
       ok: true,
       email: "player@example.com",
+      chapterId: "chapter-01",
     });
-    expect(parseClueEmailRequest({ email: "a@b.c" })).toEqual({ ok: true, email: "a@b.c" });
+    expect(parseClueEmailRequest({ email: "a@b.c" })).toEqual({
+      ok: true,
+      email: "a@b.c",
+      chapterId: "chapter-01",
+    });
     const localAtLimit = "a".repeat(248) + "@b.com";
     expect(localAtLimit.length).toBe(254);
-    expect(parseClueEmailRequest({ email: localAtLimit })).toEqual({ ok: true, email: localAtLimit });
+    expect(parseClueEmailRequest({ email: localAtLimit })).toEqual({
+      ok: true,
+      email: localAtLimit,
+      chapterId: "chapter-01",
+    });
     expect(parseClueEmailRequest({ email: "a".repeat(249) + "@b.com" })).toEqual({ ok: false });
 
     const invalidBodies: unknown[] = [
@@ -237,6 +251,24 @@ describe("clueMailValidator 纯函数", () => {
     ];
     for (const body of invalidBodies) {
       expect(parseClueEmailRequest(body), JSON.stringify(body)).toEqual({ ok: false });
+    }
+  });
+
+  it("chapterId 解析：缺省 chapter-01、合法值保留、非字符串/空白/非法字符返回 null（→404）", () => {
+    expect(parseClueEmailRequest({ email: "a@b.c", chapterId: "chapter-02" })).toEqual({
+      ok: true,
+      email: "a@b.c",
+      chapterId: "chapter-02",
+    });
+    expect(parseClueEmailRequest({ email: "a@b.c", chapterId: "  chapter-02  " })).toEqual({
+      ok: true,
+      email: "a@b.c",
+      chapterId: "chapter-02",
+    });
+    // 缺少章节不合法：由路由返回 404 CHAPTER_NOT_FOUND（不是 400）
+    for (const chapterId of [null, 123, "", "   ", "chapter/02", "chapter 02", "chapter-02/../x", {}, []]) {
+      const result = parseClueEmailRequest({ email: "a@b.c", chapterId });
+      expect(result, JSON.stringify(chapterId)).toEqual({ ok: true, email: "a@b.c", chapterId: null });
     }
   });
 
@@ -335,14 +367,15 @@ describe("POST /api/players/:playerId/clue-email", () => {
     expect(ctx.transporter.messages[0].subject).toBe("来自旧电脑的后续线索");
     expect(ctx.transporter.messages[0].text).toContain("http://codehub.internal");
 
-    // 数据库：clue_mail_log 只有 player_id 与 sent_at 两列，不存邮箱
+    // 数据库：clue_mail_log 为 player_id/chapter_id/sent_at 三列，不存邮箱
     const columns = (ctx.db.prepare("PRAGMA table_info(clue_mail_log)").all() as unknown as Array<{
       name: string;
     }>).map((column) => column.name);
-    expect(columns).toEqual(["player_id", "sent_at"]);
+    expect(columns).toEqual(["player_id", "chapter_id", "sent_at"]);
     const rows = clueMailLogRows(ctx.db);
     expect(rows).toHaveLength(1);
     expect(rows[0].player_id).toBe(playerId);
+    expect(rows[0].chapter_id).toBe("chapter-01");
     expect(rows[0].sent_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 
     // 原始数据库文件与存档中均不出现邮箱

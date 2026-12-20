@@ -612,6 +612,45 @@ describe("POST /api/agent/chat（HTTP 契约）", () => {
     expect(upstreamText).not.toContain(sensitiveAnswer);
   });
 
+  it("M2：context.chapterId 允许 chapter-02（其余校验与白名单摘要不变）", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ choices: [{ message: { content: "喵，有些话不会写在明面上。" } }] }),
+    );
+    const { ctx } = await createTestContext({ fetchImpl: fetchMock as unknown as typeof fetch });
+    const extraSecret = "extra.private@example.com";
+    const res = await ctx.request("POST", "/api/agent/chat", {
+      body: {
+        message: "我在楼下是什么意思",
+        context: {
+          chapterId: "chapter-02",
+          stage: "2026-search",
+          solvedPuzzles: ["pz2-duty-table"],
+          hintLevels: { "hint-2026-source": 1 },
+          wrongAttempts: 1,
+          hintsUsed: 2,
+          on2026: true,
+          email: extraSecret,
+        },
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ reply: "喵，有些话不会写在明面上。", source: "llm" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const upstreamText = String(init.body);
+    const upstreamBody = JSON.parse(upstreamText) as {
+      messages: Array<{ role: string; content: string }>;
+    };
+    const system = upstreamBody.messages[0]?.content ?? "";
+    expect(system).toContain('"chapterId":"chapter-02"');
+    expect(system).toContain('"stage":"2026-search"');
+    expect(system).toContain('"pz2-duty-table"');
+    // 白名单之外字段（on2026、邮箱）不会转发给上游
+    expect(upstreamText).not.toContain(extraSecret);
+    expect(upstreamText).not.toContain("on2026");
+  });
+
   it("上游失败/非法响应：502 LLM_FAILED，不泄露 API Key / 上游细节 / 玩家消息", async () => {
     const playerMessage = "这是玩家输入的唯一秘密句子";
     const upstreamErrorBody = `upstream exploded key=${TEST_API_KEY} msg=${playerMessage}`;
