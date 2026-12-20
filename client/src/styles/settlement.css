@@ -114,6 +114,84 @@
   color: #444;
 }
 
+/* T-444（§20）：启动首屏注册提醒弹窗（复古系统提示风格） */
+
+.xp-auth-reminder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.xp-auth-reminder-dialog {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+}
+
+.xp-auth-reminder-body {
+  color: #111;
+}
+
+.xp-auth-reminder-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.xp-auth-reminder-icon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--xp-navy);
+  color: #ffffff;
+  font-family: var(--xp-mono);
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1;
+  box-shadow:
+    inset -1px -1px 0 #000040,
+    inset 1px 1px 0 #6f8fe0;
+}
+
+.xp-auth-reminder-text {
+  min-width: 0;
+}
+
+.xp-auth-reminder-headline {
+  margin: 2px 0 6px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #000;
+}
+
+.xp-auth-reminder-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #222;
+}
+
+.xp-auth-reminder-actions {
+  margin-top: 16px;
+  gap: 8px;
+}
+
+.xp-auth-reminder-actions .xp-btn {
+  min-width: 92px;
+}
+
+.xp-auth-reminder-actions .xp-btn:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -5px;
+}
+
 /* ---------- 通用结算面板 ---------- */
 
 .xp-settlement {

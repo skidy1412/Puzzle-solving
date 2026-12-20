@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChapterContent } from "./api/types";
+import { AUTH_REMINDER_STORAGE_KEY, resetAuthReminderSession } from "./lib/authReminder";
 
 const storeMock = vi.hoisted(() => {
   interface MockChapter {
@@ -153,6 +154,12 @@ function setGame(phase: string, content: ChapterContent): void {
 
 beforeEach(() => {
   setGame("login", ch3Content);
+  resetAuthReminderSession();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetAuthReminderSession();
 });
 
 describe("BUG-416-01 第三章登录页挂载黑猫", () => {
@@ -177,5 +184,36 @@ describe("BUG-416-01 第三章登录页挂载黑猫", () => {
     const ch1Html = renderToStaticMarkup(createElement(App));
     expect(ch1Html).not.toContain("xp-chen-login-screen");
     expect(ch1Html).not.toContain("mock-black-cat");
+  });
+});
+
+describe("T-444 启动首屏注册提醒（§20）", () => {
+  it("仅 phase === auth 且未看过时显示提醒；loading/error/boot/login/desktop 阶段均不显示", () => {
+    // 未看过提醒（node 环境无 localStorage 标记）
+    setGame("auth", ch1Content);
+    const authHtml = renderToStaticMarkup(createElement(App));
+    expect(authHtml).toContain("xp-auth-reminder");
+    expect(authHtml).toContain("首次游玩请先注册账号");
+
+    for (const phase of ["loading", "error", "boot", "login", "desktop"]) {
+      setGame(phase, phase === "login" || phase === "desktop" ? ch3Content : ch1Content);
+      const html = renderToStaticMarkup(createElement(App));
+      expect(html).not.toContain("xp-auth-reminder");
+      expect(html).not.toContain("首次游玩请先注册账号");
+    }
+  });
+
+  it("auth 阶段但本机已看过提醒（localStorage 标记）→ 不显示，直接显示注册/登录页", () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === AUTH_REMINDER_STORAGE_KEY ? "1" : null),
+        setItem: () => undefined,
+        removeItem: () => undefined,
+      },
+    });
+    setGame("auth", ch1Content);
+    const html = renderToStaticMarkup(createElement(App));
+    expect(html).toContain("xp-auth-screen");
+    expect(html).not.toContain("xp-auth-reminder");
   });
 });
