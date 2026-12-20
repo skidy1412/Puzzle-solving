@@ -4,11 +4,14 @@
  *  - resetAllProgress() / resetCurrentChapter() 调用 resetAgentSession() 显式清空 tracker 并递增 generation，
  *    BlackCatAgent 据此按“首次进入桌面”重新初始化并问候；
  *  - generation 用于让仍然挂载的 BlackCatAgent 也能察觉重置并清空本地对话记录；
- *  - 第二章一次性主动台词（seenKeys 中 ch2: 前缀的 key）同步持久化到 sessionStorage：
+ *  - 第一章（v1.1，ch1: 前缀）、第二章（ch2: 前缀）与第三章（ch3: 前缀）一次性主动台词
+ *    （seenKeys 中 ch1:/ch2:/ch3: 前缀的 key）同步持久化到 sessionStorage：
  *    刷新页面不重复（同标签页），重置进度（resetAgentSession）后清空 → 可重新触发。
  */
 import { CH2_SEEN_PREFIX } from "./chapter02";
+import { CH3_SEEN_PREFIX } from "./chapter03";
 import { createProactiveTracker, noteActivity, type ProactiveTracker } from "./proactive";
+import { CH1_SEEN_PREFIX } from "./progress";
 import { clearCh2SilenceAsked } from "./silence";
 
 export const AGENT_HEARD_STORAGE_KEY = "puzzle-computer:agent-heard";
@@ -26,7 +29,14 @@ function getSessionStorage(): Storage | null {
 function filterPersistedKeys(keys: readonly unknown[]): string[] {
   const unique = new Set<string>();
   for (const key of keys) {
-    if (typeof key === "string" && key.startsWith(CH2_SEEN_PREFIX)) unique.add(key);
+    if (typeof key !== "string") continue;
+    if (
+      key.startsWith(CH2_SEEN_PREFIX) ||
+      key.startsWith(CH1_SEEN_PREFIX) ||
+      key.startsWith(CH3_SEEN_PREFIX)
+    ) {
+      unique.add(key);
+    }
   }
   return [...unique];
 }

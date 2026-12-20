@@ -150,7 +150,10 @@ export function getSceneClock(
 /** 任务栏场景标识文本。 */
 export function getSceneTaskbarLabel(scene: SceneConfig | null | undefined): string | null {
   if (!scene) return null;
-  const label = typeof scene.taskbarLabel === "string" && scene.taskbarLabel.trim().length > 0 ? scene.taskbarLabel : scene.label;
+  const label =
+    typeof scene.taskbarLabel === "string" && scene.taskbarLabel.trim().length > 0
+      ? scene.taskbarLabel
+      : (scene.label ?? "");
   return label && label.trim().length > 0 ? label : null;
 }
 

@@ -84,6 +84,18 @@ function makeState(chapters: Record<string, Record<string, unknown>>): Record<st
   };
 }
 
+/** 以当前真实内容目录的全部章节构造“全部通关”存档；overrides 覆盖指定章节（适配第二章/第三章落盘） */
+function makeFullState(
+  ctx: M3Context,
+  overrides: Record<string, Record<string, unknown>> = {},
+): Record<string, unknown> {
+  const chapters: Record<string, Record<string, unknown>> = {};
+  for (const chapter of ctx.contentStore.getChapterList()) {
+    chapters[chapter.id] = overrides[chapter.id] ?? makeChapterState();
+  }
+  return makeState(chapters);
+}
+
 async function saveState(
   ctx: M3Context,
   creds: { playerId: string; token: string },
@@ -213,7 +225,7 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
     await saveState(
       ctx,
       creds,
-      makeState({
+      makeFullState(ctx, {
         "chapter-01": makeChapterState({ activeTimeMs: 60000, wrongAttempts: 0, hintsUsed: 0 }),
         "chapter-02": makeChapterState({ activeTimeMs: 90000, wrongAttempts: 2, hintsUsed: 1 }),
       }),
@@ -249,8 +261,9 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
     expect(Number.isNaN(Date.parse(settlement.finalizedAt))).toBe(false);
 
     const chapterList = ctx.contentStore.getChapterList();
-    expect(chapterList.map((c) => c.id)).toEqual(["chapter-01", "chapter-02"]);
-    expect(settlement.chapters).toHaveLength(2);
+    expect(chapterList.map((c) => c.id).slice(0, 2)).toEqual(["chapter-01", "chapter-02"]);
+    expect(chapterList.length).toBeGreaterThanOrEqual(2);
+    expect(settlement.chapters).toHaveLength(chapterList.length);
     const [c1, c2] = settlement.chapters as SettlementChapterDetail[];
     expect(c1).toMatchObject({
       chapterId: "chapter-01",
@@ -272,6 +285,17 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
       hintsUsed: 1,
       achievementScore: 95,
     });
+    if (chapterList.length > 2) {
+      expect(settlement.chapters[2]).toMatchObject({
+        chapterId: "chapter-03",
+        title: chapterList[2].title,
+        chapterTitle: chapterList[2].title,
+        activeTimeMs: 0,
+        wrongAttempts: 0,
+        hintsUsed: 0,
+        achievementScore: 100,
+      });
+    }
 
     // 三榜：每榜只有当前玩家，rank 1，isMe=true
     const boards = getLeaderboards(res);
@@ -312,7 +336,7 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
     expect(row.title).toBe("独立思考");
     expect(row.finalized_at).toBe(settlement.finalizedAt);
     const storedChapters = JSON.parse(String(row.chapters_json)) as SettlementChapterDetail[];
-    expect(storedChapters).toHaveLength(2);
+    expect(storedChapters).toHaveLength(ctx.contentStore.getChapterList().length);
     expect(storedChapters[0].chapterId).toBe("chapter-01");
   });
 
@@ -322,7 +346,7 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
     await saveState(
       ctx,
       creds,
-      makeState({
+      makeFullState(ctx, {
         // 第一章缺 stats
         "chapter-01": makeChapterState({ omitStats: true }),
         // 第二章：小数 time、负数 wrong、字符串 hints
@@ -370,7 +394,7 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
     await saveState(
       ctx,
       creds,
-      makeState({
+      makeFullState(ctx, {
         "chapter-01": makeChapterState({
           activeTimeMs: 30 * 60 * 1000,
           wrongAttempts: 4,
@@ -401,7 +425,7 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
     await saveState(
       ctx,
       weak,
-      makeState({
+      makeFullState(ctx, {
         "chapter-01": makeChapterState({
           activeTimeMs: 46 * 60 * 1000,
           wrongAttempts: 11,
@@ -427,7 +451,7 @@ describe("POST /api/players/:playerId/settlement — 成功结算", () => {
     const ctx = await setup();
     const creds = await registerPlayer(ctx, "Repeat");
     const clearState = (time: number, wrong: number, hints: number) =>
-      makeState({
+      makeFullState(ctx, {
         "chapter-01": makeChapterState({ activeTimeMs: time, wrongAttempts: wrong, hintsUsed: hints }),
         "chapter-02": makeChapterState({ activeTimeMs: 0, wrongAttempts: 0, hintsUsed: 0 }),
       });
@@ -591,7 +615,7 @@ describe("排行榜排序、并列规则与公开接口", () => {
     await saveState(
       ctx,
       viewer,
-      makeState({
+      makeFullState(ctx, {
         "chapter-01": makeChapterState({ activeTimeMs: 999999, wrongAttempts: 100, hintsUsed: 100 }),
         "chapter-02": makeChapterState({ activeTimeMs: 0, wrongAttempts: 0, hintsUsed: 0 }),
       }),
@@ -637,7 +661,7 @@ describe("排行榜排序、并列规则与公开接口", () => {
     await saveState(
       ctx,
       first,
-      makeState({
+      makeFullState(ctx, {
         "chapter-01": makeChapterState({ activeTimeMs: 10000, wrongAttempts: 1, hintsUsed: 0 }),
         "chapter-02": makeChapterState({ activeTimeMs: 0, wrongAttempts: 0, hintsUsed: 0 }),
       }),
@@ -645,7 +669,7 @@ describe("排行榜排序、并列规则与公开接口", () => {
     await saveState(
       ctx,
       second,
-      makeState({
+      makeFullState(ctx, {
         "chapter-01": makeChapterState({ activeTimeMs: 5000, wrongAttempts: 0, hintsUsed: 0 }),
         "chapter-02": makeChapterState({ activeTimeMs: 0, wrongAttempts: 0, hintsUsed: 0 }),
       }),

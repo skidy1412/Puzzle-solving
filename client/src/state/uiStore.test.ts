@@ -221,3 +221,26 @@ describe("BUG-306-02：反转未看完时打开小猫.exe 保持 twist", () => {
     expect(currentFlags().catExeOpened).toBeUndefined();
   });
 });
+
+describe("T-417 BUG-416-03：外发通道改选模式状态（不持久化）", () => {
+  it("openBridgeRevise 打开并标记改选；openBridge 复位为普通模式；closeBridge/closeAllWindows 清理", () => {
+    useUiStore.setState({ bridgeOpen: false, bridgeRevise: false });
+    useUiStore.getState().openBridgeRevise();
+    expect(useUiStore.getState().bridgeOpen).toBe(true);
+    expect(useUiStore.getState().bridgeRevise).toBe(true);
+
+    useUiStore.getState().openBridge();
+    expect(useUiStore.getState().bridgeOpen).toBe(true);
+    expect(useUiStore.getState().bridgeRevise).toBe(false);
+
+    useUiStore.getState().openBridgeRevise();
+    useUiStore.getState().closeBridge();
+    expect(useUiStore.getState().bridgeOpen).toBe(false);
+    expect(useUiStore.getState().bridgeRevise).toBe(false);
+
+    useUiStore.getState().openBridgeRevise();
+    useUiStore.getState().closeAllWindows();
+    expect(useUiStore.getState().bridgeOpen).toBe(false);
+    expect(useUiStore.getState().bridgeRevise).toBe(false);
+  });
+});

@@ -1,4 +1,14 @@
-import type { ChapterEndConfig, Flags, IssueAttachment, RepoCommit, RepoFile, RepoIssue } from "../api/types";
+import type {
+  ChapterEndConfig,
+  Flags,
+  ForgePuzzleConfig,
+  IssueAttachment,
+  RepoAttachment,
+  RepoBranch,
+  RepoCommit,
+  RepoFile,
+  RepoIssue,
+} from "../api/types";
 import { matchesCondition } from "./flags";
 
 /**
@@ -234,4 +244,132 @@ export function getRepoChapterEnd(
     };
   }
   return view.branch || view.commit ? view : null;
+}
+
+/**
+ * 第一章 v1.1（§12.1）：提交判断题的已解出提交记录 flag 键（值为玩家点选的 commit.hash）。
+ * 与 solvedFlag 一起写入，用于刷新后恢复“该提交行置灰 + 标签”。
+ */
+export const FORGE_SOLVED_HASH_FLAG = "forgeCommitHash";
+
+/** 提交作者展示文本：有 email 时为 `author <email>`，否则仅 author。 */
+export function formatCommitAuthor(commit: Pick<RepoCommit, "author" | "email">): string {
+  const author = typeof commit.author === "string" ? commit.author.trim() : "";
+  const email = typeof commit.email === "string" ? commit.email.trim() : "";
+  if (!email) return author;
+  return author ? `${author} <${email}>` : `<${email}>`;
+}
+
+export type DiffLineKind = "add" | "del" | "hunk" | "context";
+
+export interface DiffLine {
+  text: string;
+  kind: DiffLineKind;
+}
+
+/** 将 unified diff 纯文本拆分为行并标注类型：+ 新增 / - 删除 / @@ 段头 / 其余普通。 */
+export function toDiffLines(diff: string | undefined | null): DiffLine[] {
+  const lines = toCodeLines(diff);
+  return lines.map((text) => {
+    let kind: DiffLineKind = "context";
+    if (text.startsWith("+")) kind = "add";
+    else if (text.startsWith("-")) kind = "del";
+    else if (text.startsWith("@@")) kind = "hunk";
+    return { text, kind };
+  });
+}
+
+/** 配置是否有效（驱动 UI，不硬编码任何文案/答案）。 */
+export function isValidForgePuzzle(config: ForgePuzzleConfig | null | undefined): config is ForgePuzzleConfig {
+  return Boolean(
+    config &&
+      typeof config.puzzleId === "string" &&
+      config.puzzleId.trim().length > 0 &&
+      typeof config.solvedFlag === "string" &&
+      config.solvedFlag.trim().length > 0 &&
+      typeof config.buttonLabel === "string" &&
+      config.buttonLabel.trim().length > 0,
+  );
+}
+
+/** 提交判断题按钮是否显示：带配置且 solvedFlag 未为 true。 */
+export function isForgePuzzleVisible(
+  config: ForgePuzzleConfig | null | undefined,
+  flags: Flags | undefined | null,
+): boolean {
+  if (!isValidForgePuzzle(config)) return false;
+  return flags?.[config.solvedFlag] !== true;
+}
+
+/** 某条提交是否已被判定为伪造（仅 solvedFlag === true 且记录了同一提交 hash 时为是）。 */
+export function isForgeCommitMarked(
+  config: ForgePuzzleConfig | null | undefined,
+  flags: Flags | undefined | null,
+  commitHash: string,
+): boolean {
+  if (!isValidForgePuzzle(config) || flags?.[config.solvedFlag] !== true) return false;
+  const recorded = flags?.[FORGE_SOLVED_HASH_FLAG];
+  if (typeof recorded !== "string" || recorded.trim().length === 0) return false;
+  const selected = shortCommitHash(commitHash);
+  const target = shortCommitHash(recorded);
+  return selected.length > 0 && selected === target;
+}
+
+/** 解出提交判断题后要写入的 flags 片段（solvedFlag + 玩家所选的提交 hash）。 */
+export function forgeSolvedFlags(config: ForgePuzzleConfig, commitHash: string): Record<string, unknown> {
+  return {
+    [config.solvedFlag]: true,
+    [FORGE_SOLVED_HASH_FLAG]: shortCommitHash(commitHash) || commitHash,
+  };
+}
+
+/**
+ * 第三章（§13.1）：CodeHub 项目分支辅助函数。
+ * 分支按 showIfFlag 可见（缺省/空视为始终可见）；附件 flag 缺省为 downloaded:<附件名>。
+ */
+
+/** 规范化分支名（去首尾空白）。 */
+export function normalizeBranchName(name: string | undefined | null): string {
+  return typeof name === "string" ? name.trim() : "";
+}
+
+/** 当前 flags 下可见的分支（保持输入顺序；过滤非法/重名项）。 */
+export function getVisibleRepoBranches(
+  branches: RepoBranch[] | undefined | null,
+  flags: Flags | undefined | null,
+): RepoBranch[] {
+  const out: RepoBranch[] = [];
+  const seen = new Set<string>();
+  for (const branch of branches ?? []) {
+    if (!branch || typeof branch.name !== "string") continue;
+    const name = normalizeBranchName(branch.name);
+    if (!name || seen.has(name)) continue;
+    const showIfFlag = typeof branch.showIfFlag === "string" ? branch.showIfFlag.trim() : "";
+    if (showIfFlag && flags?.[showIfFlag] !== true) continue;
+    seen.add(name);
+    out.push({ ...branch, name, commits: Array.isArray(branch.commits) ? branch.commits : [] });
+  }
+  return out;
+}
+
+/** 在可见分支列表中按名称查找（找不到返回 null）。 */
+export function findRepoBranch(branches: RepoBranch[] | undefined | null, name: string | undefined | null): RepoBranch | null {
+  const target = normalizeBranchName(name);
+  if (!target) return null;
+  return (branches ?? []).find((branch) => normalizeBranchName(branch.name) === target) ?? null;
+}
+
+/** 分支提交附件下载后写入的 flag 键：attachment.flag 优先，否则 downloaded:<附件名>。 */
+export function repoAttachmentFlag(attachment: Pick<RepoAttachment, "name" | "flag">): string {
+  const explicit = typeof attachment.flag === "string" ? attachment.flag.trim() : "";
+  return explicit || `downloaded:${attachment.name}`;
+}
+
+/** 分支提交附件是否已下载（按 flag 判定）。 */
+export function isRepoAttachmentDownloaded(
+  attachment: Pick<RepoAttachment, "name" | "flag"> | undefined | null,
+  flags: Flags | undefined | null,
+): boolean {
+  if (!attachment) return false;
+  return flags?.[repoAttachmentFlag(attachment)] === true;
 }

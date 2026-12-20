@@ -1339,6 +1339,10 @@
 }
 
 .xp-commit-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 6px 12px;
   border-bottom: 1px solid #d0d7de;
   background: #f6f8fa;
@@ -1353,15 +1357,31 @@
 }
 
 .xp-commit-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 12px;
+  display: block;
   border-bottom: 1px solid #eaeef2;
 }
 
 .xp-commit-item:last-child {
   border-bottom: none;
+}
+
+.xp-commit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xp-commit-row:hover {
+  background: #f6f8fa;
 }
 
 .xp-commit-hash {
@@ -1391,6 +1411,234 @@
 .xp-commit-meta {
   font-size: 11.5px;
   color: #57606a;
+}
+
+.xp-commit-caret {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #8c959f;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* 第一章 v1.1（§12.1）：提交判断题——点选模式全部提交行统一加粗高亮，不加任何异常标记 */
+.xp-commit-item.is-pickable .xp-commit-row {
+  background: #f0f6ff;
+  cursor: pointer;
+}
+
+.xp-commit-item.is-pickable .xp-commit-row:hover {
+  background: #e2efff;
+  outline: 1px solid #0969da;
+  outline-offset: -1px;
+}
+
+.xp-commit-item.is-pickable .xp-commit-msg,
+.xp-commit-item.is-pickable .xp-commit-hash,
+.xp-commit-item.is-pickable .xp-commit-meta {
+  font-weight: 700;
+  color: #24292f;
+}
+
+.xp-commit-item.is-forged .xp-commit-row {
+  cursor: default;
+}
+
+.xp-commit-item.is-forged .xp-commit-msg,
+.xp-commit-item.is-forged .xp-commit-meta,
+.xp-commit-item.is-forged .xp-commit-hash {
+  color: #8c959f;
+  opacity: 0.85;
+}
+
+.xp-commit-item.is-forged .xp-commit-hash {
+  background: #f6f8fa;
+  border-color: #d8dee4;
+}
+
+.xp-commit-tag {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid #b6b6b6;
+  border-radius: 2px;
+  background: #e6e6e6;
+  color: #555555;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.xp-commit-forge-btn.is-active {
+  box-shadow:
+    inset 1px 1px 0 var(--xp-darkest),
+    inset -1px -1px 0 var(--xp-light);
+}
+
+.xp-commit-forge-error {
+  padding: 6px 12px;
+  border-bottom: 1px solid #d0d7de;
+  background: #fff4f4;
+  color: #a40000;
+  font-size: 12.5px;
+}
+
+.xp-commit-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 10px 12px;
+}
+
+.xp-commit-nochanges {
+  font-size: 12px;
+  color: #8c959f;
+}
+
+.xp-commit-details > .xp-commit-nochanges {
+  padding: 2px 0;
+}
+
+.xp-commit-change {
+  border: 1px solid #d0d7de;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.xp-commit-change-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #f6f8fa;
+  border-bottom: 1px solid #d0d7de;
+  font-family: var(--xp-mono);
+  font-size: 11.5px;
+}
+
+.xp-commit-change-file {
+  color: #24292f;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.xp-commit-change-stat {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.xp-diff-stat.is-add {
+  color: #1a7f37;
+}
+
+.xp-diff-stat.is-del {
+  color: #cf222e;
+}
+
+.xp-commit-diff {
+  margin: 0;
+  padding: 6px 0;
+  overflow-x: auto;
+  background: #ffffff;
+  color: #24292f;
+  font-family: var(--xp-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.xp-diff-line {
+  display: block;
+  padding: 0 8px;
+  white-space: pre;
+}
+
+.xp-diff-line.is-add {
+  background: #dafbe1;
+  color: #116329;
+}
+
+.xp-diff-line.is-del {
+  background: #ffebe9;
+  color: #82071e;
+}
+
+.xp-diff-line.is-hunk {
+  background: #f6f8fa;
+  color: #57606a;
+}
+
+.xp-diff-line.is-context {
+  color: #24292f;
+}
+
+.xp-forge-confirm-text,
+.xp-ghost-confirm-text {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* 第二章 v1.2（§12.2）：工作文件夹判断题与阅读记录 */
+.xp-explorer-ghostbtn {
+  flex: 0 0 auto;
+  font-weight: bold;
+}
+
+.xp-ghost-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xp-ghost-dates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.xp-ghost-date {
+  padding: 8px 6px;
+  border: none;
+  background: var(--xp-face);
+  color: #000000;
+  font-family: var(--xp-mono);
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-ghost-date:hover {
+  background: #eef3fb;
+}
+
+.xp-ghost-date:active {
+  box-shadow:
+    inset 1px 1px 0 var(--xp-darkest),
+    inset -1px -1px 0 var(--xp-light);
+}
+
+.xp-ghost-error {
+  padding: 6px 8px;
+  border: 1px solid #e3b5b5;
+  background: #fff4f4;
+  color: #a40000;
+  font-size: 12.5px;
+}
+
+.xp-textviewer-ghost-reveal {
+  flex: 0 0 auto;
+  padding: 8px 16px 0;
+  color: #888888;
+  font-size: 12.5px;
+  line-height: 1.5;
+  user-select: none;
 }
 
 .xp-issue-list {

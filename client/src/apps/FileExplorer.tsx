@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
 import type { GameFile } from "../api/types";
-import { ContextMenu } from "../components/ContextMenu";
+import { ContextMenu, type ContextMenuItem } from "../components/ContextMenu";
+import { Modal } from "../components/Modal";
 import { PixelIcon, iconForFile } from "../components/PixelIcon";
+import { isPhotoCompareAvailable } from "../lib/chapter3";
 import {
   DATE_LOOKUP_NETWORK_TEXT,
   DATE_LOOKUP_OPEN_LABEL,
@@ -15,6 +17,14 @@ import {
   getAccountFiles,
   getDesktopEntries,
 } from "../lib/files";
+import {
+  countWorkLogsRead,
+  findGhostEntryFolderById,
+  findVisibleWorkLogFile,
+  getWorkLogDateOptions,
+  ghostSolvedFlags,
+  isGhostEntryButtonVisible,
+} from "../lib/ghostEntry";
 import { isFileRestored, isFloppyFileRestored } from "../lib/restore";
 import {
   FLOPPY_ROOT_ID,
@@ -35,6 +45,8 @@ interface ExplorerMenuState {
   file: GameFile;
 }
 
+type GhostStage = "closed" | "pick" | "confirm";
+
 /** BUG-306-05：工具栏“↑ 向上”/“此电脑”是否可用（桌面根目录不可用；软盘/回收站等虚拟根目录可返回桌面）。 */
 export function canExplorerGoUp(
   currentFolder: GameFile | null,
@@ -47,11 +59,14 @@ export function canExplorerGoUp(
 /** 复古文件管理器：只能浏览当前登录系统账户的文件，可进入文件夹/返回上级/打开文件/查看属性。 */
 export function FileExplorer({ payload }: AppProps): ReactElement {
   const content = useGameStore((s) => s.content);
+  const playerState = useGameStore((s) => s.state);
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
   const openFile = useUiStore((s) => s.openFile);
   const openProperties = useUiStore((s) => s.openProperties);
   const openEncodingTool = useUiStore((s) => s.openEncodingTool);
   const setFlag = useGameStore((s) => s.setFlag);
+  const setFlags = useGameStore((s) => s.setFlags);
+  const validate = useGameStore((s) => s.validate);
 
   const [folderId, setFolderId] = useState<string | null>(payload.folderId ?? null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -59,6 +74,10 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
   const [dateInput, setDateInput] = useState("");
   const [dateBusy, setDateBusy] = useState(false);
   const [dateError, setDateError] = useState<string | null>(null);
+  const [ghostStage, setGhostStage] = useState<GhostStage>("closed");
+  const [ghostPickedDate, setGhostPickedDate] = useState<string | null>(null);
+  const [ghostBusy, setGhostBusy] = useState(false);
+  const [ghostError, setGhostError] = useState<string | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -119,6 +138,27 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
       return a.name.localeCompare(b.name, "zh-Hans-CN");
     });
   }, [content, account, chapter, files, effectiveFolderId, isRecycleRoot, isFloppyRoot, scene]);
+
+  // M2 v1.2（§12.2）：带 ghostEntry 配置的工作文件夹（阅读记录/判断型谜题）。
+  const ghostFolder = useMemo(() => findGhostEntryFolderById(content, effectiveFolderId), [content, effectiveFolderId]);
+  const ghostConfig = ghostFolder?.ghostEntry ?? null;
+  const ghostDateOptions = useMemo(
+    () => (ghostFolder ? getWorkLogDateOptions(content, ghostFolder.id) : []),
+    [content, ghostFolder],
+  );
+  const ghostReadCount = useMemo(
+    () => countWorkLogsRead(chapter?.flags, ghostDateOptions),
+    [chapter?.flags, ghostDateOptions],
+  );
+  const showGhostButton =
+    ghostConfig !== null && isGhostEntryButtonVisible(ghostConfig, chapter?.flags, ghostReadCount);
+
+  useEffect(() => {
+    setGhostStage("closed");
+    setGhostPickedDate(null);
+    setGhostBusy(false);
+    setGhostError(null);
+  }, [effectiveFolderId]);
 
   const lookupConfig = currentFolder?.dateLookup ?? null;
 
@@ -223,6 +263,67 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
     setDateError(DATE_LOOKUP_NETWORK_TEXT);
   };
 
+  /** M2 v1.2（§12.2）：关闭工作文件夹判断题的选择/确认界面。 */
+  const closeGhostUi = (): void => {
+    if (ghostBusy) return;
+    setGhostStage("closed");
+    setGhostPickedDate(null);
+    setGhostError(null);
+  };
+
+  /** 选择某一天 → 进入确认步骤（不加任何异常标记，选项等宽高亮）。 */
+  const pickGhostDate = (date: string): void => {
+    setGhostPickedDate(date);
+    setGhostError(null);
+    setGhostStage("confirm");
+  };
+
+  /**
+   * M2 v1.2（§12.2）：确认所选日期 → store.validate(ghostEntry.puzzleId, 所选日期)。
+   * 失败：显示 wrongText 并回到选择界面可重选（不列判据；validate 已计一次错误）。
+   * 成功：写 solvedFlag + ghostEntryFile（玩家所选日期对应的文件名）；若该日志当前可见则直接打开。
+   */
+  const handleGhostConfirm = async (): Promise<void> => {
+    if (!ghostConfig || !ghostFolder || !ghostPickedDate || ghostBusy) return;
+    const chosenDate = ghostPickedDate;
+    setGhostBusy(true);
+    setGhostError(null);
+    const startChapterId = useGameStore.getState().chapterId;
+    const startEpoch = getStateEpoch();
+    const result = await validate(ghostConfig.puzzleId, chosenDate);
+    if (
+      !mountedRef.current ||
+      useGameStore.getState().chapterId !== startChapterId ||
+      getStateEpoch() !== startEpoch
+    ) {
+      if (mountedRef.current) setGhostBusy(false);
+      return;
+    }
+    setGhostBusy(false);
+    if (result.error) {
+      setGhostError(DATE_LOOKUP_NETWORK_TEXT);
+      setGhostPickedDate(null);
+      setGhostStage("pick");
+      return;
+    }
+    if (!result.ok) {
+      setGhostError(ghostConfig.wrongText);
+      setGhostPickedDate(null);
+      setGhostStage("pick");
+      return;
+    }
+    const solvedFlags = ghostSolvedFlags(ghostConfig, chosenDate);
+    setFlags(solvedFlags, { immediate: true });
+    setGhostStage("closed");
+    setGhostPickedDate(null);
+    setGhostError(null);
+    const game = useGameStore.getState();
+    const latestFlags = game.state?.chapters[game.chapterId]?.flags ?? { ...chapter.flags, ...solvedFlags };
+    const latestFiles = getAccountFiles(content, account.id, latestFlags);
+    const target = findVisibleWorkLogFile(latestFiles, ghostFolder.id, chosenDate);
+    if (target) openFile(target);
+  };
+
   const selected = entries.find((file) => file.id === selectedId) ?? null;
 
   const openMenu = (event: MouseEvent, file: GameFile): void => {
@@ -289,6 +390,19 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
             </>
           )}
         </div>
+        {showGhostButton && ghostConfig && (
+          <button
+            type="button"
+            className="xp-btn xp-btn-small xp-explorer-ghostbtn"
+            onClick={() => {
+              setGhostError(null);
+              setGhostPickedDate(null);
+              setGhostStage("pick");
+            }}
+          >
+            {ghostConfig.buttonLabel}
+          </button>
+        )}
       </div>
 
       <div className="xp-explorer-list" role="grid" aria-label="文件列表">
@@ -399,11 +513,72 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
                 ...(menu.file.restore && !isFileRestored(menu.file, chapter.flags)
                   ? [{ label: "还原", onSelect: () => openEncodingTool(menu.file) }]
                   : []),
+                ...(content.photoCompare && menu.file.programId === "image-compare"
+                  ? [
+                      {
+                        label: content.photoCompare.label?.trim() || "与第一章对照",
+                        disabled: !isPhotoCompareAvailable(content.photoCompare, playerState),
+                        onSelect: () => openFile(menu.file),
+                      } satisfies ContextMenuItem,
+                    ]
+                  : []),
                 { label: "属性", onSelect: () => openProperties(menu.file) },
               ]}
             />
           );
         })()}
+
+      {ghostConfig && ghostStage !== "closed" && (
+        <Modal title={ghostConfig.buttonLabel} width={440} onClose={closeGhostUi}>
+          {ghostStage === "confirm" && ghostPickedDate !== null ? (
+            <div className="xp-ghost-body">
+              <p className="xp-ghost-confirm-text">{ghostConfig.confirmText}</p>
+              <div className="xp-modal-actions">
+                <button
+                  type="button"
+                  className="xp-btn"
+                  disabled={ghostBusy}
+                  onClick={() => {
+                    if (ghostBusy) return;
+                    setGhostPickedDate(null);
+                    setGhostStage("pick");
+                  }}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="xp-btn xp-btn-primary"
+                  disabled={ghostBusy}
+                  onClick={() => void handleGhostConfirm()}
+                >
+                  {ghostBusy ? "…" : "确定"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="xp-ghost-body">
+              {ghostError && (
+                <div className="xp-ghost-error" role="alert">
+                  {ghostError}
+                </div>
+              )}
+              <div className="xp-ghost-dates" role="group" aria-label={ghostConfig.buttonLabel}>
+                {ghostDateOptions.map((date) => (
+                  <button
+                    key={date}
+                    type="button"
+                    className="xp-ghost-date"
+                    onClick={() => pickGhostDate(date)}
+                  >
+                    {date}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }

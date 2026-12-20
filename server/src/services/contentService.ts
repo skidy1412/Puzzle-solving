@@ -88,6 +88,78 @@ function validateShowIf(value: unknown, label: string, errors: string[]): void {
 }
 
 /**
+ * 校验项目提交记录（projects[].commits 与 branches[].commits 共用）。
+ * 含 v1.1（§12.1）email/changes 与 §13.1 attachment 基本字段校验。
+ */
+function validateCommitEntry(commit: unknown, label: string, errors: string[]): void {
+  if (
+    !isPlainObject(commit) ||
+    !isNonEmptyString(commit.hash) ||
+    !isNonEmptyString(commit.author) ||
+    !isNonEmptyString(commit.message) ||
+    !isNonEmptyString(commit.time)
+  ) {
+    errors.push(`${label} 必须包含非空 hash、author、message、time`);
+    return;
+  }
+  // v1.1（§12.1）：提交者邮箱（可选字符串）
+  if (commit.email !== undefined && typeof commit.email !== "string") {
+    errors.push(`${label}.email 必须是字符串`);
+  }
+  // v1.1（§12.1）：提交改动列表（可选数组）
+  if (commit.changes !== undefined) {
+    if (!Array.isArray(commit.changes)) {
+      errors.push(`${label}.changes 必须是数组`);
+    } else {
+      commit.changes.forEach((change, chIndex) => {
+        const changeLabel = `${label}.changes[${chIndex}]`;
+        if (!isPlainObject(change)) {
+          errors.push(`${changeLabel} 必须是对象`);
+          return;
+        }
+        if (!isNonEmptyString(change.file)) {
+          errors.push(`${changeLabel}.file 必须是非空字符串`);
+        }
+        if (typeof change.diff !== "string") {
+          errors.push(`${changeLabel}.diff 必须是字符串`);
+        }
+        for (const key of ["additions", "deletions"] as const) {
+          if (
+            change[key] !== undefined &&
+            (typeof change[key] !== "number" ||
+              !Number.isFinite(change[key]) ||
+              (change[key] as number) < 0)
+          ) {
+            errors.push(`${changeLabel}.${key} 必须是非负数字`);
+          }
+        }
+      });
+    }
+  }
+  // 第三章入口（§13.1）：提交附件（可选对象；name/grantsFile/flag 非空字符串，sizeLabel/statusText 字符串）
+  if (commit.attachment !== undefined) {
+    const attachmentLabel = `${label}.attachment`;
+    if (!isPlainObject(commit.attachment)) {
+      errors.push(`${attachmentLabel} 必须是对象`);
+    } else {
+      if (!isNonEmptyString(commit.attachment.name)) {
+        errors.push(`${attachmentLabel}.name 必须是非空字符串`);
+      }
+      for (const key of ["sizeLabel", "statusText"] as const) {
+        if (commit.attachment[key] !== undefined && typeof commit.attachment[key] !== "string") {
+          errors.push(`${attachmentLabel}.${key} 必须是字符串`);
+        }
+      }
+      for (const key of ["grantsFile", "flag"] as const) {
+        if (commit.attachment[key] !== undefined && !isNonEmptyString(commit.attachment[key])) {
+          errors.push(`${attachmentLabel}.${key} 必须是非空字符串`);
+        }
+      }
+    }
+  }
+}
+
+/**
  * 校验章节内容结构与引用完整性（纯函数，便于测试）。
  * 规则见 docs/ARCHITECTURE.md 4.2 与第 8.3 节（M2 可选扩展字段）。
  */
@@ -144,7 +216,7 @@ export function validateChapterContent(
         errors.push(`puzzles[${index}].title 必须是字符串`);
       }
       if (!isValidAnswer(puzzle.answer)) {
-        errors.push(`puzzles[${index}]（${String(puzzle.id)}）的 answer 校验规则非法`);
+        errors.push(`puzzles[${index}].answer（${String(puzzle.id)}）校验规则非法`);
       }
     });
   }
@@ -430,9 +502,61 @@ export function validateChapterContent(
           }
         }
       }
+      // M2 v1.2（§12.2）：文件夹“这页不是她写的”判断题配置
+      if (file.ghostEntry !== undefined) {
+        if (!isPlainObject(file.ghostEntry)) {
+          errors.push(`${label} 的 ghostEntry 必须是对象`);
+        } else {
+          if (typeof file.ghostEntry.puzzleId !== "string" || !puzzleIds.has(file.ghostEntry.puzzleId)) {
+            errors.push(`${label} 的 ghostEntry.puzzleId 必须指向已存在的谜题`);
+          }
+          for (const key of ["buttonLabel", "confirmText", "wrongText", "solvedFlag", "revealedText"] as const) {
+            if (!isNonEmptyString(file.ghostEntry[key])) {
+              errors.push(`${label} 的 ghostEntry.${key} 必须是非空字符串`);
+            }
+          }
+          if (
+            typeof file.ghostEntry.minReadCount !== "number" ||
+            !Number.isInteger(file.ghostEntry.minReadCount) ||
+            file.ghostEntry.minReadCount <= 0
+          ) {
+            errors.push(`${label} 的 ghostEntry.minReadCount 必须是正整数`);
+          }
+        }
+      }
       // M2（8.3.1）：type=program 的程序标识（如 "white-cat" | "return-exe"）
       if (file.programId !== undefined && !isNonEmptyString(file.programId)) {
         errors.push(`${label} 的 programId 必须是非空字符串`);
+      }
+      // 第三章（§13.2）：打开该文件时写入的 flag（可选非空字符串）
+      if (file.onOpenFlag !== undefined && !isNonEmptyString(file.onOpenFlag)) {
+        errors.push(`${label} 的 onOpenFlag 必须是非空字符串`);
+      }
+      // 第三章入口（§13.1）：chen_ws.img 挂载进度配置（可选）
+      if (file.mountImage !== undefined) {
+        if (!isPlainObject(file.mountImage)) {
+          errors.push(`${label} 的 mountImage 必须是对象`);
+        } else {
+          if (!isNonEmptyString(file.mountImage.enterChapterId)) {
+            errors.push(`${label} 的 mountImage.enterChapterId 必须是非空字符串`);
+          }
+          if (!isNonEmptyString(file.mountImage.flag)) {
+            errors.push(`${label} 的 mountImage.flag 必须是非空字符串`);
+          }
+          if (
+            typeof file.mountImage.durationMs !== "number" ||
+            !Number.isFinite(file.mountImage.durationMs) ||
+            file.mountImage.durationMs <= 0
+          ) {
+            errors.push(`${label} 的 mountImage.durationMs 必须是正数`);
+          }
+          if (
+            !Array.isArray(file.mountImage.lines) ||
+            !file.mountImage.lines.every((line: unknown) => typeof line === "string")
+          ) {
+            errors.push(`${label} 的 mountImage.lines 必须是字符串数组`);
+          }
+        }
       }
       fileMap.set(file.id, {
         id: file.id,
@@ -710,16 +834,59 @@ export function validateChapterContent(
                 errors.push(`${label}.commits 必须是数组`);
               } else {
                 project.commits.forEach((commit, cIndex) => {
-                  if (
-                    !isPlainObject(commit) ||
-                    !isNonEmptyString(commit.hash) ||
-                    !isNonEmptyString(commit.author) ||
-                    !isNonEmptyString(commit.message) ||
-                    !isNonEmptyString(commit.time)
-                  ) {
-                    errors.push(`${label}.commits[${cIndex}] 必须包含非空 hash、author、message、time`);
+                  validateCommitEntry(commit, `${label}.commits[${cIndex}]`, errors);
+                });
+              }
+            }
+            // 第三章入口（§13.1）：项目分支（可选；如 wk-01 的 for-chen）
+            if (project.branches !== undefined) {
+              if (!Array.isArray(project.branches)) {
+                errors.push(`${label}.branches 必须是数组`);
+              } else {
+                project.branches.forEach((branch, bIndex) => {
+                  const branchLabel = `${label}.branches[${bIndex}]`;
+                  if (!isPlainObject(branch)) {
+                    errors.push(`${branchLabel} 必须是对象`);
+                    return;
+                  }
+                  if (!isNonEmptyString(branch.name)) {
+                    errors.push(`${branchLabel}.name 必须是非空字符串`);
+                  }
+                  if (branch.showIfFlag !== undefined && !isNonEmptyString(branch.showIfFlag)) {
+                    errors.push(`${branchLabel}.showIfFlag 必须是非空字符串`);
+                  }
+                  if (!Array.isArray(branch.commits)) {
+                    errors.push(`${branchLabel}.commits 必须是数组`);
+                  } else {
+                    branch.commits.forEach((commit, cIndex) => {
+                      validateCommitEntry(commit, `${branchLabel}.commits[${cIndex}]`, errors);
+                    });
                   }
                 });
+              }
+            }
+            // v1.1（§12.1）：提交记录判断题配置（可选）
+            if (project.forgePuzzle !== undefined) {
+              if (!isPlainObject(project.forgePuzzle)) {
+                errors.push(`${label}.forgePuzzle 必须是对象`);
+              } else {
+                if (
+                  typeof project.forgePuzzle.puzzleId !== "string" ||
+                  !puzzleIds.has(project.forgePuzzle.puzzleId)
+                ) {
+                  errors.push(`${label}.forgePuzzle.puzzleId 必须指向已存在的谜题`);
+                }
+                for (const key of ["buttonLabel", "confirmText", "wrongText", "solvedFlag"] as const) {
+                  if (!isNonEmptyString(project.forgePuzzle[key])) {
+                    errors.push(`${label}.forgePuzzle.${key} 必须是非空字符串`);
+                  }
+                }
+                if (
+                  project.forgePuzzle.solvedTag !== undefined &&
+                  typeof project.forgePuzzle.solvedTag !== "string"
+                ) {
+                  errors.push(`${label}.forgePuzzle.solvedTag 必须是字符串`);
+                }
               }
             }
             if (project.issues !== undefined) {
@@ -883,6 +1050,10 @@ export function validateChapterContent(
       }
       if (raw.clueEmail.requiredFlag !== undefined && !isNonEmptyString(raw.clueEmail.requiredFlag)) {
         errors.push("clueEmail.requiredFlag 必须是非空字符串");
+      }
+      // 第三章（§13.2）：邮件页顶部系统说明文字（可选字符串）
+      if (raw.clueEmail.headerText !== undefined && typeof raw.clueEmail.headerText !== "string") {
+        errors.push("clueEmail.headerText 必须是字符串");
       }
     }
   }

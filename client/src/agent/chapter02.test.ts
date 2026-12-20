@@ -15,8 +15,12 @@ import {
   buildCh2GreetingText,
   buildCh2StageGuidance,
   countNewsClues,
+  countWorkLogsRead,
   deriveCh2Stage,
+  hasReadEnoughWorkLogs,
+  hasCh2ProgressActivity,
   isCh2HintPending,
+  isGhostEntryFound,
   isOn2026,
   readNewsTotal,
 } from "./chapter02";
@@ -55,6 +59,10 @@ const FORBIDDEN_FRAGMENTS: string[] = [
   ["02", "03"].join(""),
   "缺",
   ["少了", "一天"].join(""),
+  // v1.2 新增答案与禁用词（拆分写法，避免在测试源码里出现明文）
+  ["10", "-19"].join(""),
+  ["不是", "她写的"].join(""),
+  ["篡", "改"].join(""),
 ];
 
 /** 第二章阶段/指引额外禁用的“泄底”词（仅用于指引与主动台词）。 */
@@ -121,6 +129,7 @@ const CH2_HINTS: Hint[] = [
   { id: "hint-recycle", title: "回收站里的文件", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-zip", title: "压缩包", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-log-gap", title: "按日期打开的日志", steps: ["第一级", "第二级", "第三级"] },
+  { id: "hint-ghost-entry", title: "每一页的写法", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-duty", title: "值班表", steps: ["第一级", "第二级", "第三级"] },
   { id: "hint-2026-search", title: "2026 旧闻检索", steps: ["搜旧闻", "换关键词", "再搜人物"] },
   { id: "hint-2026-source", title: "页面源代码", steps: ["正文之外", "看看源代码", "注释"] },
@@ -508,12 +517,15 @@ describe("第二章进度判定 deriveCh2Stage / buildStageGuidance", () => {
 });
 
 describe("第二章提示选择（hints 数据驱动）", () => {
-  it("HINT_ORDER 含 v0.3 三条新提示且顺序正确", () => {
-    expect(HINT_ORDER.slice(9)).toEqual([...CH2_HINT_ORDER]);
+  it("HINT_ORDER 含 v0.3/v1.2 新提示且顺序正确（hint-commit-forge 在第一章末尾，hint-ghost-entry 在 log-gap 后 duty 前）", () => {
+    // 第一章 9 条 + v1.1 hint-commit-forge = 10 条，其后为第二章提示
+    expect(HINT_ORDER.slice(9, 10)).toEqual(["hint-commit-forge"]);
+    expect(HINT_ORDER.slice(10)).toEqual([...CH2_HINT_ORDER]);
     const expectedOrder: string[] = [
       "hint-recycle",
       "hint-zip",
       "hint-log-gap",
+      "hint-ghost-entry",
       "hint-duty",
       "hint-2026-search",
       "hint-2026-source",
@@ -525,8 +537,10 @@ describe("第二章提示选择（hints 数据驱动）", () => {
     ];
     expect([...CH2_HINT_ORDER]).toEqual(expectedOrder);
     for (let i = 0; i < expectedOrder.length; i += 1) {
-      expect(HINT_ORDER.indexOf(expectedOrder[i] as (typeof HINT_ORDER)[number])).toBe(i + 9);
+      expect(HINT_ORDER.indexOf(expectedOrder[i] as (typeof HINT_ORDER)[number])).toBe(i + 10);
     }
+    expect(CH2_HINT_ORDER.indexOf("hint-ghost-entry")).toBe(CH2_HINT_ORDER.indexOf("hint-log-gap") + 1);
+    expect(CH2_HINT_ORDER.indexOf("hint-ghost-entry")).toBe(CH2_HINT_ORDER.indexOf("hint-duty") - 1);
   });
 
   it("周工笔记本阶段按顺序给出 hint-recycle → hint-zip → hint-log-gap → hint-duty", () => {
@@ -670,7 +684,228 @@ describe("第二章提示选择（hints 数据驱动）", () => {
     expect(chooseNextHint(ch1, CH2_HINTS).hint).toBeNull();
     expect(isHintPending("hint-owner-password", ch2Progress())).toBe(false);
     expect(isHintPending("hint-recycle", ch2Progress())).toBe(true);
+    // v1.1/v1.2 新提示同样不跨章串号
+    expect(
+      isHintPending(
+        "hint-ghost-entry",
+        ch1Progress({
+          memoRestored: true,
+          zipOpened: true,
+          workLogsRead: Object.fromEntries(
+            Array.from({ length: 23 }, (_, i) => [`10-${String(i + 1).padStart(2, "0")}`, true]),
+          ),
+        }),
+      ),
+    ).toBe(false);
+    expect(isHintPending("hint-commit-forge", ch2Progress({ siteAdminLoggedIn: true }))).toBe(false);
   });
+
+describe("第二章 v1.2 pz2-ghost-entry 的 agent 支持", () => {
+  function logsRead(count: number): Record<string, boolean> {
+    const result: Record<string, boolean> = {};
+    for (let i = 1; i <= count; i += 1) result[`10-${String(i).padStart(2, "0")}`] = true;
+    return result;
+  }
+
+  it("countWorkLogsRead 兼容对象与数组、去重并过滤非法值", () => {
+    expect(countWorkLogsRead(ch2Progress())).toBe(0);
+    expect(countWorkLogsRead(ch2Progress({ workLogsRead: logsRead(23) }))).toBe(23);
+    expect(
+      countWorkLogsRead(
+        ch2Progress({ workLogsRead: { "10-01": true, "10-02": false, "bad": true, "10-03": true } }),
+      ),
+    ).toBe(2);
+    // 数组形式（可含 .txt 后缀、重复项）
+    expect(
+      countWorkLogsRead(ch2Progress({ workLogsRead: ["10-01", "10-01.txt", "10-02", "nope", 42] })),
+    ).toBe(2);
+    expect(countWorkLogsRead(ch2Progress({ workLogsRead: "bad" }))).toBe(0);
+    expect(hasReadEnoughWorkLogs(ch2Progress({ workLogsRead: logsRead(22) }))).toBe(false);
+    expect(hasReadEnoughWorkLogs(ch2Progress({ workLogsRead: logsRead(23) }))).toBe(true);
+    expect(hasReadEnoughWorkLogs(ch2Progress({ workLogsRead: logsRead(24) }))).toBe(true);
+  });
+
+  it("读 23 页前不待办；读满后待办且位于 hint-log-gap 之后、hint-duty 之前", () => {
+    const twentyTwo = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      workLogsRead: logsRead(22),
+    });
+    expect(isCh2HintPending("hint-ghost-entry", twentyTwo)).toBe(false);
+    expect(chooseNextHint(twentyTwo, CH2_HINTS).hint?.id).toBe("hint-log-gap");
+
+    const readAll = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      workLogsRead: logsRead(23),
+    });
+    expect(isCh2HintPending("hint-ghost-entry", readAll)).toBe(true);
+    expect(getActiveHints(readAll, CH2_HINTS).map((h) => h.id)).toEqual([
+      "hint-log-gap",
+      "hint-ghost-entry",
+      "hint-duty",
+    ]);
+    // log-gap 的三级看完 → 顺延到 hint-ghost-entry（在 hint-duty 之前）
+    const logGapExhausted = ch2Progress(
+      { memoRestored: true, zipOpened: true, workLogsRead: logsRead(23) },
+      { hintLevels: { "hint-log-gap": 3 } },
+    );
+    expect(chooseNextHint(logGapExhausted, CH2_HINTS).hint?.id).toBe("hint-ghost-entry");
+    // 即使没解 log-gap，ghost-entry 看完也会顺延到 hint-duty，不阻塞主线
+    const ghostExhausted = ch2Progress(
+      { memoRestored: true, zipOpened: true, workLogsRead: logsRead(23) },
+      { hintLevels: { "hint-log-gap": 3, "hint-ghost-entry": 3 } },
+    );
+    expect(chooseNextHint(ghostExhausted, CH2_HINTS).hint?.id).toBe("hint-duty");
+  });
+
+  it("读完 23 页后即使已解 log-gap / 已过 duty 仍待办；解出后不再待办", () => {
+    const logGapSolved = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      logGapSolved: true,
+      workLogsRead: logsRead(23),
+    });
+    expect(getActiveHints(logGapSolved, CH2_HINTS).map((h) => h.id)).toEqual([
+      "hint-ghost-entry",
+      "hint-duty",
+    ]);
+    expect(chooseNextHint(logGapSolved, CH2_HINTS).hint?.id).toBe("hint-ghost-entry");
+
+    const dutySolved = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      logGapSolved: true,
+      dutySolved: true,
+      workLogsRead: logsRead(23),
+    });
+    expect(deriveCh2Stage(dutySolved)).toBe("ch2-duty");
+    expect(isCh2HintPending("hint-ghost-entry", dutySolved)).toBe(true);
+
+    const found = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      logGapSolved: true,
+      workLogsRead: logsRead(23),
+      ghostEntryFound: true,
+    });
+    expect(isGhostEntryFound(found)).toBe(true);
+    expect(isCh2HintPending("hint-ghost-entry", found)).toBe(false);
+    expect(chooseNextHint(found, CH2_HINTS).hint?.id).toBe("hint-duty");
+    // 仅 solvedPuzzles 记录也视为已解出
+    expect(
+      isGhostEntryFound(ch2Progress({}, { solvedPuzzles: ["pz2-ghost-entry"] })),
+    ).toBe(true);
+    // 数组形式的已读记录同样生效
+    const arrayRead = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      logGapSolved: true,
+      workLogsRead: Array.from({ length: 23 }, (_, i) => `10-${String(i + 1).padStart(2, "0")}.txt`),
+    });
+    expect(isCh2HintPending("hint-ghost-entry", arrayRead)).toBe(true);
+  });
+
+  it("2026 / 已返回 / 已合并场景不挂 hint-ghost-entry（2026 仍只挂 2026 提示）", () => {
+    const on2026 = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      logGapSolved: true,
+      dutySolved: true,
+      glitchedTo2026: true,
+      on2026: true,
+      workLogsRead: logsRead(24),
+    });
+    expect(getActiveHints(on2026, CH2_HINTS).map((h) => h.id)).toEqual(["hint-2026-search"]);
+    expect(isCh2HintPending("hint-ghost-entry", on2026)).toBe(false);
+
+    // 故障转场开始但尚未进入 2026：也不再挂旧提示
+    const glitching = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      logGapSolved: true,
+      dutySolved: true,
+      glitchedTo2026: true,
+      workLogsRead: logsRead(24),
+    });
+    expect(isCh2HintPending("hint-ghost-entry", glitching)).toBe(false);
+
+    const returned = ch2Progress({
+      ...RETURNED_FLAGS,
+      workLogsRead: logsRead(24),
+    });
+    expect(isCh2HintPending("hint-ghost-entry", returned)).toBe(false);
+    expect(getActiveHints(returned, CH2_HINTS).map((h) => h.id)).not.toContain("hint-ghost-entry");
+
+    const merged = ch2Progress({
+      ...RETURNED_FLAGS,
+      "downloaded:handover.part1": true,
+      handoverMerged: true,
+      workLogsRead: logsRead(24),
+    });
+    expect(isCh2HintPending("hint-ghost-entry", merged)).toBe(false);
+    expect(getActiveHints(merged, CH2_HINTS).map((h) => h.id)).toEqual(["hint-cleanup"]);
+  });
+
+  it("content.hints 缺 hint-ghost-entry 时安全跳过、不崩溃", () => {
+    const withoutGhost = CH2_HINTS.filter((h) => h.id !== "hint-ghost-entry");
+    const readAll = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      logGapSolved: true,
+      workLogsRead: logsRead(23),
+    });
+    expect(chooseNextHint(readAll, withoutGhost).hint?.id).toBe("hint-duty");
+    const logGapStage = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      workLogsRead: logsRead(23),
+    });
+    expect(chooseNextHint(logGapStage, withoutGhost).hint?.id).toBe("hint-log-gap");
+  });
+
+  it("ghostEntryFound / workLogsRead / ghostEntryFile 纳入活动与进度签名（重置识别与久未进展重置）", () => {
+    expect(hasCh2ProgressActivity(ch2Progress())).toBe(false);
+    expect(hasCh2ProgressActivity(ch2Progress({ workLogsRead: logsRead(1) }))).toBe(true);
+    expect(hasCh2ProgressActivity(ch2Progress({ ghostEntryFound: true }))).toBe(true);
+    expect(hasCh2ProgressActivity(ch2Progress({ ghostEntryFile: "log.txt" }))).toBe(true);
+
+    const base = progressSignature(ch2Progress({ memoRestored: true, zipOpened: true }));
+    expect(progressSignature(ch2Progress({ memoRestored: true, zipOpened: true, workLogsRead: logsRead(2) }))).not.toBe(base);
+    expect(
+      progressSignature(ch2Progress({ memoRestored: true, zipOpened: true, workLogsRead: logsRead(2), ghostEntryFound: true })),
+    ).not.toBe(progressSignature(ch2Progress({ memoRestored: true, zipOpened: true, workLogsRead: logsRead(2) })));
+    // 同一份已读记录（对象/数组形式）签名一致
+    const asObject = logsRead(5);
+    const asArray = Object.keys(asObject);
+    expect(
+      progressSignature(ch2Progress({ memoRestored: true, zipOpened: true, workLogsRead: asObject })),
+    ).toBe(
+      progressSignature(ch2Progress({ memoRestored: true, zipOpened: true, workLogsRead: asArray })),
+    );
+
+    // 进度重置识别：上一份有已读日志痕迹、现在归零 → 重新播入场台词
+    let tracker = createProactiveTracker();
+    const withLogs = ch2Progress({ memoRestored: true, zipOpened: true, workLogsRead: logsRead(23) });
+    tracker = evaluateProactive(ch2Progress(), tracker, { now: 1_000 }).tracker;
+    tracker = evaluateProactive(withLogs, tracker, { now: 2_000 }).tracker;
+    const afterReset = evaluateProactive(ch2Progress(), tracker, { now: 3_000 });
+    expect(afterReset.messages.map((m) => m.key)).toEqual(["ch2:enter"]);
+  });
+
+  it("v1.2 固定台词/指引/新提示占位文案安全（无答案与禁用词）", () => {
+    const ghostHint = CH2_HINTS.find((h) => h.id === "hint-ghost-entry");
+    expect(ghostHint).toBeDefined();
+    assertSafeCh2(`${ghostHint?.title ?? ""}${(ghostHint?.steps ?? []).join("")}`, "hint-ghost-entry");
+    const readAll = ch2Progress({
+      memoRestored: true,
+      zipOpened: true,
+      workLogsRead: logsRead(23),
+    });
+    assertSafeGuidance(buildCh2StageGuidance(readAll), "log-gap-stage-with-logs");
+    assertSafeGuidance(buildCh2StageGuidance(ch2Progress({ memoRestored: true, zipOpened: true, logGapSolved: true })), "duty-stage");
+  });
+});
 
   it("旧闻总数按 content.webSearch 推导（传出 newsTotal 时生效）", () => {
     const twoOfThree = ch2Progress({ ...AFTER_DUTY, newsClues: newsClues(2) });

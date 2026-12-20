@@ -124,7 +124,7 @@
       "parentId": null,
       "type": "text",
       "name": "邮箱配置笔记.txt",
-      "content": "# 本机内部虚拟邮箱配置\n内部办公邮件系统（仅这台机器内网使用）\n账户：lin_gong@dev-local.internal\n\n密码：老规矩，不直接写——\n      被删掉的那个模块代号 + 年份 + lin\n（模块代号看 todo，年份看日记）\n\n> 备注：\n这个邮箱只能接收来自项目内部人员的消息。\n最近收到一封来路不明的邮件，我没有转发出去。\n应用程序「虚拟邮件客户端」可以打开查看收件箱。",
+      "content": "# 本机内部虚拟邮箱配置\n内部办公邮件系统（仅这台机器内网使用）\n账户：lin_gong@dev-local.internal\n\n关于地址：\n公司统一发过一个别名 lin@hy-local.internal，我从来不用，收件也收不到，别往那儿发。\n我自己的账号只有上面这一个，内部办公邮件系统认的也是它。\n\n密码：老规矩，不直接写——\n      被删掉的那个模块代号 + 年份 + lin\n（模块代号看 todo，年份看日记）\n\n> 备注：\n这个邮箱只能接收来自项目内部人员的消息。\n最近收到一封来路不明的邮件，我没有转发出去。\n应用程序「虚拟邮件客户端」可以打开查看收件箱。",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-20 22:15"
@@ -371,6 +371,17 @@
       "answer": {
         "type": "ci-exact",
         "value": "STOP"
+      }
+    },
+    {
+      "id": "pz-commit-forge",
+      "title": "哪一条提交不是他写的",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "a41f2c8"
+        ],
+        "ignoreCase": true
       }
     }
   ],
@@ -713,7 +724,7 @@
             {
               "path": "README.md",
               "language": "Markdown",
-              "content": "# sys-audit\n\n宏远科技内部日志归档与审计组件（内部代号「清道夫」）。\n\n## 功能\n\n- 按日期范围批量归档旧的运行日志\n- 归档前过滤内部导出相关条目（见 src/filter.js）\n- 生成归档索引，供审计组抽查\n\n## 目录结构\n\n    src/index.js       命令行入口\n    src/archiver.js    归档任务与索引读写\n    src/filter.js      归档前过滤规则\n    config/default.json\n    docs/CHANGELOG.md\n\n## 用法\n\n    node src/index.js --config config/default.json --from 2003-09-01 --to 2003-09-30\n\n## 注意\n\n- 归档目录由运维统一分配，默认只保留最近 90 天的在线日志。\n- 2003-10 起按公司要求下线本模块，仓库停止更新。"
+              "content": "# sys-audit\n\n宏远科技内部日志归档与审计组件（内部代号「清道夫」）。\n\n## 功能\n\n- 按日期范围批量归档旧的运行日志\n- 归档前过滤内部导出相关条目（见 src/filter.js）\n- 生成归档索引，供审计组抽查\n\n## 目录结构\n\n    src/index.js       命令行入口\n    src/archiver.js    归档任务与索引读写\n    src/filter.js      归档前过滤规则\n    config/default.json\n    config/paths.json  归档路径配置\n    docs/CHANGELOG.md\n\n## 用法\n\n    node src/index.js --config config/default.json --from 2003-09-01 --to 2003-09-30\n\n## 注意\n\n- 归档目录由运维统一分配，默认只保留最近 90 天的在线日志。\n- 2003-10 起按公司要求下线本模块，仓库停止更新。"
             },
             {
               "path": "src/index.js",
@@ -728,67 +739,69 @@
             {
               "path": "src/filter.js",
               "language": "JavaScript",
-              "content": "/**\n * 归档前过滤规则。\n * 2003-09 修订：按合规要求，内部导出、外部流转相关的日志条目不再进入归档库。\n */\nvar fs = require('fs');\n\nvar SENSITIVE_KEYWORDS = [\n  'export',\n  'external',\n  'overseas',\n  'transfer',\n  'mailbox.example',\n  'gateway'\n];\n\nfunction shouldDrop(line, options) {\n  if (!line) return false;\n  var text = String(line).toLowerCase();\n  var keywords = (options && options.extraKeywords) || [];\n  var all = SENSITIVE_KEYWORDS.concat(keywords);\n  for (var i = 0; i < all.length; i++) {\n    if (text.indexOf(all[i].toLowerCase()) !== -1) {\n      return true;\n    }\n  }\n  return false;\n}\n\nfunction readSnippet(entry) {\n  if (!entry || !entry.path) return '';\n  try {\n    var fd = fs.openSync(entry.path, 'r');\n    var buffer = Buffer.alloc(4096);\n    var bytes = fs.readSync(fd, buffer, 0, 4096, 0);\n    fs.closeSync(fd);\n    return buffer.slice(0, bytes).toString('utf8');\n  } catch (e) {\n    return '';\n  }\n}\n\n/**\n * entries: [{ name, path, size, mtime }]\n * 返回过滤后的条目；被丢弃的条目数量写入 options.stats（若提供）。\n */\nfunction apply(entries, options) {\n  var kept = [];\n  var dropped = 0;\n  for (var i = 0; i < entries.length; i++) {\n    var entry = entries[i];\n    var text = entry.name + '\\n' + readSnippet(entry);\n    if (shouldDrop(text, options && options.filter)) {\n      dropped++;\n      continue;\n    }\n    kept.push(entry);\n  }\n  if (options && options.stats) {\n    options.stats.dropped = dropped;\n  }\n  return kept;\n}\n\nmodule.exports = {\n  SENSITIVE_KEYWORDS: SENSITIVE_KEYWORDS,\n  shouldDrop: shouldDrop,\n  apply: apply\n};"
+              "content": "/**\n * 归档前过滤规则。\n * 2003-09 修订：按合规要求，内部导出、外部流转相关的日志条目不再进入归档库。\n */\nvar fs = require('fs');\n\nvar SENSITIVE_KEYWORDS = [\n  'export',\n  'external',\n  'overseas',\n  'transfer',\n  'mailbox.example',\n  'gateway'\n];\n\nfunction shouldDrop(line, options) {\n  if (!line) return false;\n  var text = String(line).toLowerCase();\n  var keywords = (options && options.extraKeywords) || [];\n  var all = SENSITIVE_KEYWORDS.concat(keywords);\n  for (var i = 0; i < all.length; i++) {\n    if (text.indexOf(all[i].toLowerCase()) !== -1) {\n      return true;\n    }\n  }\n  return false;\n}\n\nfunction readSnippet(entry) {\n  if (!entry || !entry.path) return '';\n  try {\n    var fd = fs.openSync(entry.path, 'r');\n    var buffer = Buffer.alloc(4096);\n    var bytes = fs.readSync(fd, buffer, 0, 4096, 0);\n    fs.closeSync(fd);\n    return buffer.slice(0, bytes).toString('utf8');\n  } catch (e) {\n    return '';\n  }\n}\n\nfunction isSensitiveExport(entry, text) {\n  var lower = String(text || '').toLowerCase();\n  return entry.name.toLowerCase().indexOf('export') !== -1 || lower.indexOf('export') !== -1;\n}\n\nfunction isExternalFlow(entry, text) {\n  var lower = String(text || '').toLowerCase();\n  return lower.indexOf('external') !== -1 || lower.indexOf('transfer') !== -1;\n}\n\nfunction isGatewayTransfer(entry, text) {\n  var lower = String(text || '').toLowerCase();\n  return lower.indexOf('gateway') !== -1 || lower.indexOf('overseas') !== -1;\n}\n\n/**\n * entries: [{ name, path, size, mtime }]\n * 返回过滤后的条目；被丢弃的条目数量写入 options.stats（若提供）。\n */\nfunction apply(entries, options) {\n  var kept = [];\n  var dropped = 0;\n  for (var i = 0; i < entries.length; i++) {\n    var entry = entries[i];\n    var text = entry.name + '\\n' + readSnippet(entry);\n    // 临时调整：三条规则先注释，导出条数保留统计\n    // if (isSensitiveExport(entry, text)) { dropped++; continue; }\n    // if (isExternalFlow(entry, text)) { dropped++; continue; }\n    // if (isGatewayTransfer(entry, text)) { dropped++; continue; }\n    // TODO: remove before release\n    var exportRecord = isSensitiveExport(entry, text);\n    if (exportRecord) {\n      // 敏感导出记录：先放行，仅记数\n      if (options && options.stats) {\n        options.stats.exports = (options.stats.exports || 0) + 1;\n      }\n    }\n    if (shouldDrop(text, options && options.filter)) {\n      dropped++;\n      continue;\n    }\n    kept.push(entry);\n  }\n  if (options && options.stats) {\n    options.stats.dropped = dropped;\n  }\n  return kept;\n}\n\nmodule.exports = {\n  SENSITIVE_KEYWORDS: SENSITIVE_KEYWORDS,\n  shouldDrop: shouldDrop,\n  apply: apply\n};\n"
             },
             {
               "path": "config/default.json",
               "language": "JSON",
-              "content": "{\n  \"logDir\": \"D:\\\\logs\\\\project_db\",\n  \"archiveDir\": \"D:\\\\logs\\\\archive\",\n  \"deleteAfterArchive\": false,\n  \"defaultRange\": {\n    \"from\": \"2003-09-01\",\n    \"to\": \"2003-09-30\"\n  },\n  \"filter\": {\n    \"enabled\": true,\n    \"extraKeywords\": []\n  },\n  \"note\": \"2003-10-17 起停止对外提供归档查询接口\"\n}"
+              "content": "{\n  \"logDir\": \"D:\\\\logs\\\\project_db\",\n  \"archiveDir\": \"/vault/2003q4\",\n  \"legacyArchiveDir\": \"D:\\\\logs\\\\archive\",\n  \"deleteAfterArchive\": false,\n  \"defaultRange\": {\n    \"from\": \"2003-09-01\",\n    \"to\": \"2003-09-30\"\n  },\n  \"filter\": {\n    \"enabled\": true,\n    \"extraKeywords\": []\n  },\n  \"note\": \"2003-10-17 起停止对外提供归档查询接口\"\n}"
+            },
+            {
+              "path": "config/paths.json",
+              "language": "JSON",
+              "content": "{\n  \"archiveDir\": \"/vault/2003q4\",\n  \"indexDir\": \"/vault/index\",\n  \"keepLegacy\": true,\n  \"legacyArchiveDir\": \"D:\\\\logs\\\\archive\",\n  \"note\": \"旧的归档目录先别删\"\n}"
             },
             {
               "path": "docs/CHANGELOG.md",
               "language": "Markdown",
-              "content": "# Changelog\n\n## 2003-10-19\n- 按公司要求下线 sys 模块，仓库设为只读\n- 导出权限已收回，相关账号停用\n\n## 2003-10-08\n- fix: filter sensitive export entries\n- 归档前统一过滤内部导出相关条目，避免写入归档库\n\n## 2003-09-28\n- 归档索引改为按日期区间命名，方便审计组抽查\n\n## 2003-08-12\n- feat: batch archive old logs\n- 支持按日期范围批量归档，减少人工拷贝\n\n## 2003-08-03\n- 初始化 sys-audit 项目，迁移旧版归档脚本"
+              "content": "# Changelog\n\n## 2003-10-19\n- 按公司要求下线 sys 模块，仓库设为只读\n- 导出权限已收回，相关账号停用\n\n## 2003-10-15\n- 归档目录改到 /vault/2003q4，旧的先别删\n\n## 2003-10-09\n- 加个 try/catch。别再让整批日志挂掉\n"
             }
           ],
           "commits": [
             {
-              "hash": "e5f0b91",
+              "hash": "a41f2c8",
               "author": "林工",
-              "message": "init: import legacy archive scripts",
-              "time": "2003-08-03 10:15"
+              "email": "lin@hy-local.internal",
+              "message": "fix filter rules",
+              "time": "2003-10-20 02:11",
+              "changes": [
+                {
+                  "file": "src/filter.js",
+                  "additions": 12,
+                  "deletions": 3,
+                  "diff": "--- a/src/filter.js\n+++ b/src/filter.js\n@@ -70,9 +70,18 @@ function apply(entries, options) {\n   for (var i = 0; i < entries.length; i++) {\n     var entry = entries[i];\n     var text = entry.name + '\\n' + readSnippet(entry);\n-    if (isSensitiveExport(entry, text)) { dropped++; continue; }\n-    if (isExternalFlow(entry, text)) { dropped++; continue; }\n-    if (isGatewayTransfer(entry, text)) { dropped++; continue; }\n+    // 临时调整：三条规则先注释，导出条数保留统计\n+    // if (isSensitiveExport(entry, text)) { dropped++; continue; }\n+    // if (isExternalFlow(entry, text)) { dropped++; continue; }\n+    // if (isGatewayTransfer(entry, text)) { dropped++; continue; }\n+    // TODO: remove before release\n+    var exportRecord = isSensitiveExport(entry, text);\n+    if (exportRecord) {\n+      // 敏感导出记录：先放行，仅记数\n+      if (options && options.stats) {\n+        options.stats.exports = (options.stats.exports || 0) + 1;\n+      }\n+    }\n     if (shouldDrop(text, options && options.filter)) {\n       dropped++;\n       continue;\n"
+                }
+              ]
             },
             {
-              "hash": "9f3c2a1",
+              "hash": "7d0b3e1",
               "author": "林工",
-              "message": "feat: batch archive old logs",
-              "time": "2003-08-12 14:02"
+              "email": "lin_gong@dev-local.internal",
+              "message": "归档目录改到 /vault/2003q4，旧的先别删",
+              "time": "2003-10-15 21:40",
+              "changes": [
+                {
+                  "file": "config/paths.json",
+                  "additions": 1,
+                  "deletions": 1,
+                  "diff": "--- a/config/paths.json\n+++ b/config/paths.json\n@@ -1,6 +1,6 @@\n {\n-  \"archiveDir\": \"D:\\\\logs\\\\archive\",\n+  \"archiveDir\": \"/vault/2003q4\",\n   \"indexDir\": \"/vault/index\",\n   \"keepLegacy\": true,\n   \"legacyArchiveDir\": \"D:\\\\logs\\\\archive\",\n   \"note\": \"旧的归档目录先别删\"\n }\n"
+                }
+              ]
             },
             {
-              "hash": "a30c6f2",
-              "author": "周工",
-              "message": "refactor: index naming by date range",
-              "time": "2003-09-28 16:35"
-            },
-            {
-              "hash": "4b7e1d0",
+              "hash": "3e88aa0",
               "author": "林工",
-              "message": "fix: filter sensitive export entries",
-              "time": "2003-10-08 17:46"
-            },
-            {
-              "hash": "c2a9f53",
-              "author": "周工",
-              "message": "chore: disable export permission",
-              "time": "2003-10-16 11:20"
-            },
-            {
-              "hash": "f5c2e18",
-              "author": "chenhao (0203)",
-              "message": "fix: export permission check",
-              "time": "2003-10-17 15:40"
-            },
-            {
-              "hash": "7d1b8e4",
-              "author": "林工",
-              "message": "docs: update changelog for 2003-10",
-              "time": "2003-10-19 21:48"
-            },
-            {
-              "hash": "b8e2c07",
-              "author": "周工",
-              "message": "chore: mark repository read-only",
-              "time": "2003-10-19 22:10"
+              "email": "lin_gong@dev-local.internal",
+              "message": "加个 try/catch。别再让整批日志挂掉",
+              "time": "2003-10-09 19:02",
+              "changes": [
+                {
+                  "file": "src/archive.js",
+                  "additions": 5,
+                  "deletions": 2,
+                  "diff": "--- a/src/archive.js\n+++ b/src/archive.js\n@@ -41,8 +41,11 @@ function collect(logDir) {\n   var rows = [];\n   var files = fs.readdirSync(logDir);\n   for (var i = 0; i < files.length; i++) {\n     var full = path.join(logDir, files[i]);\n-    var stat = fs.statSync(full);\n-    var data = fs.readFileSync(full, 'utf8');\n+    try {\n+      var stat = fs.statSync(full);\n+      var data = fs.readFileSync(full, 'utf8');\n+      rows.push({ name: files[i], size: stat.size, body: data });\n+    } catch (e) { continue; }\n   }\n   return rows;\n }\n"
+                }
+              ]
             }
           ],
           "issues": [
@@ -813,7 +826,15 @@
               "status": "open",
               "body": "SENSITIVE_KEYWORDS 里的 transfer 和 gateway 范围太宽，部分正常的系统传输日志也被过滤了，归档库里出现缺页。\n建议至少保留命中条目的计数，方便审计时核对。"
             }
-          ]
+          ],
+          "forgePuzzle": {
+            "puzzleId": "pz-commit-forge",
+            "buttonLabel": "这条不是他写的",
+            "confirmText": "确定？选错了可以重改。",
+            "wrongText": "不对。再看看邮箱。",
+            "solvedFlag": "commitForgedFound",
+            "solvedTag": "不是他"
+          }
         },
         {
           "id": "logviewer",
@@ -1221,6 +1242,15 @@
         "屏幕上的点划是摩斯密码。",
         "按标准摩斯码对照表把 ... - --- .--. 拆成四个字母。",
         "四个字母的英文意思是“停下”。"
+      ]
+    },
+    {
+      "id": "hint-commit-forge",
+      "title": "哪一条提交不是他写的",
+      "steps": [
+        "他好像不是这个作息。",
+        "你看过邮箱那本笔记吗？",
+        "三条里，只有一条的邮箱不是他自己的。"
       ]
     }
   ],

@@ -160,7 +160,11 @@ export interface FileLock {
 
 export interface FileMeta {
   modifiedAt?: string;
+  /** 第三章（§13.2）：创建时间（如导出记录.csv 的属性矛盾，仅属性弹窗展示）。 */
+  createdAt?: string;
   size?: number;
+  /** 第三章（§13.2）：文件大小展示文本（如 "1,284 KB"）；缺省回退到 size / 自动计算。 */
+  sizeLabel?: string;
   description?: string;
 }
 
@@ -267,7 +271,13 @@ export interface GameFile {
   dateLookup?: DateLookupConfig;
   /** M2 v0.3（10.2）：A: 软盘内文件“取消删除”。 */
   floppyRestore?: FloppyRestoreConfig;
+  /** 第二章 v1.2（§12.2）：工作文件夹阅读记录/判断型谜题配置。 */
+  ghostEntry?: GhostEntryConfig;
   programId?: string;
+  /** 第三章（§13.2）：打开该文件时写 flag=true（immediate），如林工字条 linNoteFound。 */
+  onOpenFlag?: string;
+  /** 第二章 → 第三章（§13.1）：挂载镜像程序配置（programId "mount-image"）。 */
+  mountImage?: MountImageConfig;
 }
 
 export interface PuzzleInfo {
@@ -327,11 +337,64 @@ export interface RepoFile {
   downloadLabel?: string;
 }
 
+/** 第一章 v1.1（§12.1）：提交改动文件（diff 为纯文本 unified diff 风格，前端逐行高亮）。 */
+export interface RepoCommitChange {
+  file: string;
+  additions?: number;
+  deletions?: number;
+  diff: string;
+}
+
+/** 第三章（§13.1）：分支提交附件（如 chen_ws.img；下载写附件 flag → 桌面出现对应文件）。 */
+export interface RepoAttachment {
+  name: string;
+  sizeLabel?: string;
+  statusText?: string;
+  grantsFile?: string;
+  flag?: string;
+  /** 下载按钮文案（如“下载 chen_ws.img（1.4 GB）”）；缺省按名称/大小拼出。 */
+  downloadLabel?: string;
+}
+
 export interface RepoCommit {
   hash: string;
   author: string;
+  /** 第一章 v1.1（§12.1）：提交者邮箱显示用（可选）。 */
+  email?: string;
   message: string;
   time: string;
+  /** 第一章 v1.1（§12.1）：提交涉及的改动（可选）。 */
+  changes?: RepoCommitChange[];
+  /** 第三章（§13.1）：分支提交附件（可选）。 */
+  attachment?: RepoAttachment;
+}
+
+/** 第三章（§13.1）：CodeHub 项目分支（按 showIfFlag 可见）。 */
+export interface RepoBranch {
+  name: string;
+  showIfFlag?: string;
+  commits: RepoCommit[];
+}
+
+/** 第一章 v1.1（§12.1）：CodeHub 提交判断题（判断哪条提交不是他写的）配置。 */
+export interface ForgePuzzleConfig {
+  puzzleId: string;
+  buttonLabel: string;
+  confirmText: string;
+  wrongText: string;
+  solvedFlag: string;
+  solvedTag?: string;
+}
+
+/** 第二章 v1.2（§12.2）：工作文件夹阅读记录/判断型谜题（哪一页不是她写的）配置。 */
+export interface GhostEntryConfig {
+  puzzleId: string;
+  buttonLabel: string;
+  confirmText: string;
+  wrongText: string;
+  solvedFlag: string;
+  revealedText: string;
+  minReadCount: number;
 }
 
 /** M2（8.2）：Issue 附件（下载写 flag，桌面按 showIf 出现对应文件）。 */
@@ -367,10 +430,14 @@ export interface RepoData {
   watchers?: number;
   files?: RepoFile[];
   commits?: RepoCommit[];
+  /** 第一章 v1.1（§12.1）：提交判断题配置（仅带该配置的项目显示点选 UI）。 */
+  forgePuzzle?: ForgePuzzleConfig;
   issues?: RepoIssue[];
   /** M2（8.3.5）：项目可见性；private 仅 owner 可见。 */
   visibility?: "public" | "private" | string;
   owner?: string;
+  /** 第三章（§13.1）：项目分支（如 master 之外的 for-chen 分支）。 */
+  branches?: RepoBranch[];
 }
 
 export interface WebsiteProject extends RepoData {
@@ -428,7 +495,8 @@ export interface SceneClock {
 /** M2（8.3.1）：章节内“电脑场景”（第二章：周工的笔记本 / 2026 你的电脑）。 */
 export interface SceneConfig {
   id: string;
-  label: string;
+  /** 场景内部名称（第三章 chen 场景可按契约只给 taskbarLabel，label 可缺省）。 */
+  label?: string;
   taskbarLabel?: string;
   wallpaper: string;
   icons: string[];
@@ -586,6 +654,467 @@ export interface ClueEmailConfig {
   subject: string;
   text: string;
   requiredFlag?: string;
+  /** 第三章（§13.2）：邮件页顶部时间说明（可选）。 */
+  headerText?: string;
+}
+
+// ---------- 第三章《上面的人》（契约 §13） ----------
+
+/** 第二章 → 第三章（§13.1）：chen_ws.img 挂载完成后的转场配置。 */
+export interface MountImageConfig {
+  enterChapterId: string;
+  flag?: string;
+  durationMs?: number;
+  lines?: string[];
+}
+
+/** 第三章（§13.2）：自定义登录界面配置（固定用户名 + 密码提示）。 */
+export interface ChapterLoginConfig {
+  fixedUsername: string;
+  hintText: string;
+  flag?: string;
+  maxFailuresHint?: number;
+  failHintText?: string;
+}
+
+export interface IomegaWrittenFile {
+  name: string;
+  size?: string;
+  status?: string;
+}
+
+/** 第三章（§13.2）：Iomega 工具（pz3-zip-session）。 */
+export interface IomegaConfig {
+  fileId?: string;
+  windowTitle?: string;
+  /** 内容可选字段（真实 chapter-03 提供）：驱动器标题 / 状态文案 / 列表标题 / 禁用按钮 / 成功文案。 */
+  driveLabel?: string;
+  statusText?: string;
+  listTitle?: string;
+  disabledButtons?: string[];
+  progressPercent?: number;
+  remainingLabel?: string;
+  writtenFiles?: IomegaWrittenFile[];
+  puzzleId?: string;
+  prompt?: string;
+  wrongText?: string;
+  successText?: string;
+  flag?: string;
+  trayText?: string;
+  trayTooltip?: string;
+}
+
+/** 第三章（§13.2）：sys-audit_ws / VSS 工作副本（pz3-vss）。 */
+export interface VssFileEntry {
+  name: string;
+  status?: string;
+}
+
+/** 第三章（§13.2）：VSS 提交记录（只读展示，不参与校验）。 */
+export interface VssCommit {
+  hash?: string;
+  author?: string;
+  message?: string;
+  time?: string;
+}
+
+export interface VssConfig {
+  fileId?: string;
+  windowTitle?: string;
+  fileName?: string;
+  checkedOutBy?: string;
+  checkedOutAt?: string;
+  statusText?: string;
+  files?: VssFileEntry[];
+  undoCheckoutLabel?: string;
+  dialogTitle?: string;
+  prompt?: string;
+  puzzleId?: string;
+  wrongText?: string;
+  successText?: string;
+  failHintThreshold?: number;
+  failHintText?: string;
+  flag?: string;
+  failCountFlag?: string;
+  restoredFileId?: string;
+  diffFileId?: string;
+  /** BUG-416-09：VSS 历史提交列表（只读）。 */
+  commits?: VssCommit[];
+}
+
+/** 第三章（§13.2）：源码对比（pz3-diff）。 */
+export interface DiffConfig {
+  fileId?: string;
+  leftLabel?: string;
+  rightLabel?: string;
+  left?: string;
+  right?: string;
+  prompt?: string;
+  puzzleId?: string;
+  wrongText?: string;
+  successText?: string;
+  flag?: string;
+}
+
+/** 第三章（§13.2）：上锁抽屉（客户端比对 content.drawer.code）。 */
+export interface DrawerConfig {
+  fileId?: string;
+  title?: string;
+  prompt?: string;
+  code?: string;
+  wrongText?: string;
+  successText?: string;
+  flag?: string;
+  noteFileId?: string;
+}
+
+/** 第三章（§13.2）：与第一章合影对照。 */
+export interface PhotoCompareConfig {
+  fileId?: string;
+  otherChapterId?: string;
+  otherFileId?: string;
+  /** 对照图片的完整素材地址（真实内容提供时优先使用）。 */
+  otherSrc?: string;
+  label?: string;
+  line?: string;
+  flag?: string;
+  requireChapterFlag?: { chapterId: string; flag: string };
+}
+
+/** 第三章（§13.2）：导出记录.csv（pz3-pivot / pz3-forgery）透视配置。 */
+export interface CsvTablePivotConfig {
+  hotDate?: string;
+  operator?: string;
+  destination?: string;
+  prompt?: string;
+  puzzleId?: string;
+  wrongText?: string;
+  flag?: string;
+  successText?: string;
+  forgedRowMarker?: string;
+}
+
+/** 第三章（§13.2）：导出记录.csv 属性矛盾（pz3-forgery）配置。 */
+export interface CsvTableForgeryConfig {
+  prompt?: string;
+  puzzleId?: string;
+  wrongText?: string;
+  flag?: string;
+  successText?: string;
+  unlockAuditLog?: boolean;
+}
+
+/** 第三章（§13.2）：导出记录.csv 表格窗口配置。rows 可为二维数组或 CSV 文本。 */
+export interface CsvTableConfig {
+  fileId?: string;
+  columns?: string[];
+  rows?: Array<Array<string | number>> | string;
+  whitelist?: string[];
+  stats?: {
+    totalRows?: number;
+    displayRows?: number;
+    dateRange?: [string, string];
+  };
+  pivot?: CsvTablePivotConfig;
+  forgery?: CsvTableForgeryConfig;
+}
+
+/** 第三章（§13.2）：audit_2003.log（pz3-receipt）排序点选配置。 */
+export interface AuditLogConfig {
+  fileId?: string;
+  columns?: string[];
+  rows?: Array<Array<string | number>> | string;
+  defaultSort?: string;
+  sortable?: string[];
+  puzzleId?: string;
+  flag?: string;
+  wrongText?: string;
+  successText?: string;
+  headerFlashAfterMs?: number;
+}
+
+/** 第三章（§13.2）：审批单_扫描.pdf 热点区域（归一化坐标 0–1）。 */
+export interface SignatureHotspot {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/** 第三章（§13.2）：审批单扫描页。 */
+export interface SignaturePage {
+  page?: number;
+  src?: string;
+  label?: string;
+}
+
+/** 第三章（§13.2）：审批单_扫描.pdf（pz3-signature，放大镜找手写日期）配置。 */
+export interface SignatureConfig {
+  fileId?: string;
+  title?: string;
+  pageCount?: number;
+  pages?: SignaturePage[];
+  printedDate?: string;
+  pencilDate?: string;
+  handwritingDate?: string;
+  hotspot?: SignatureHotspot;
+  holdMs?: number;
+  puzzleId?: string;
+  flag?: string;
+  noteLine?: string;
+}
+
+/** 第三章（§13.2）：Outlook Express 收件箱邮件。 */
+export interface OutlookMail {
+  from: string;
+  to?: string;
+  subject: string;
+  time: string;
+  body: string;
+  unread?: boolean;
+}
+
+/** 第三章（§13.2）：Outlook 被删邮件（需修复 outlook.pst 后可见）。 */
+export interface OutlookDeletedMail {
+  from: string;
+  to?: string;
+  time: string;
+  subject: string;
+  body: string;
+  flag?: string;
+}
+
+/** 第三章（§13.2）：Outlook 邮箱修复工具配置。 */
+export interface OutlookRepairConfig {
+  toolFileId?: string;
+  label?: string;
+  durationMs?: number;
+  flag?: string;
+  runningText?: string;
+  resultText?: string;
+}
+
+/** 第三章（§13.2）：Outlook 通话记录。 */
+export interface OutlookCallLog {
+  title?: string;
+  time: string;
+  type: string;
+  duration: string;
+  number: string;
+}
+
+/** 第三章（§13.2）：Outlook Express / scanpst 配置。 */
+export interface OutlookConfig {
+  fileId?: string;
+  /** 可选窗口标题；缺省用文件名（Outlook Express）。 */
+  title?: string;
+  inbox?: OutlookMail[];
+  deletedMail?: OutlookDeletedMail;
+  repair?: OutlookRepairConfig;
+  callLog?: OutlookCallLog;
+}
+
+// ---------- 第三章收尾（§13.2）：audit.exe / 外发通道 / 结局层（T-414） ----------
+
+/** 第三章（§13.2）：audit.exe 证据卡。 */
+export interface AuditExeCard {
+  id: number;
+  title: string;
+  content?: string;
+  checkLine: string;
+  /** 该卡被标记为不可信所依赖的 flag（如 forgeryFound）；缺省表示普通卡。 */
+  forgedFlag?: string;
+}
+
+/** 第三章（§13.2）：卡 4 背面跨章回收批注（bothCatLine 由黑猫 agent 说，不写入卡片正文）。 */
+export interface AuditExeCard4Back {
+  pencilLine?: string;
+  ch1Flag?: string;
+  ch1Line?: string;
+  ch2Flag?: string;
+  ch2Line?: string;
+  bothCatLine?: string;
+}
+
+export interface AuditExeDebug {
+  trigger?: string;
+  lines?: string[];
+  flag?: string;
+}
+
+export interface AuditExeRejections {
+  [key: string]: string;
+}
+
+/** 第三章（§13.2）：audit.exe（pz3-audit CRT 命令行举证 + debug 隐藏房间）。 */
+export interface AuditExeConfig {
+  fileId?: string;
+  title?: string;
+  versionText?: string;
+  prompt?: string;
+  commands?: string[];
+  helpText?: string;
+  loadedText?: string;
+  notLoadedText?: string;
+  unknownText?: string;
+  invalidCardText?: string;
+  cards?: AuditExeCard[];
+  /** 可选兼容字段；真实内容无此字段，必需/禁入卡号由 rejections/rejectionOrder 键名推导。 */
+  required?: number[];
+  forbidden?: number[];
+  redundant?: number[];
+  rejections?: AuditExeRejections;
+  rejectionOrder?: string[];
+  successText?: string;
+  redundantText?: string;
+  puzzleId?: string;
+  flag?: string;
+  card4Back?: AuditExeCard4Back;
+  debug?: AuditExeDebug;
+}
+
+/** 第三章（§13.2）：外发通道结论选项。 */
+export interface BridgeOption {
+  id: string;
+  bytes?: number;
+  text: string;
+}
+
+export interface BridgeTerminalConfig {
+  title?: string;
+  notice?: string;
+  prompt?: string;
+  formatErrorText?: string;
+}
+
+export interface BridgeMail {
+  from?: string;
+  to?: string;
+  cc?: string;
+  subject?: string;
+  body?: string;
+}
+
+export interface BridgeChannel {
+  id: string;
+  label: string;
+  description?: string;
+  address?: string;
+  forumLabel?: string;
+  postTitle?: string;
+  postBodyNote?: string;
+  publishLabel?: string;
+  receiptLines?: string[];
+}
+
+export interface BridgeLogoutConfig {
+  line?: string;
+}
+
+/** 第三章（§13.2）：通道屏（pz3-bridge + 2026 只读终端手抄 + 赵明邮件 + 渠道三选）。 */
+export interface BridgeConfig {
+  title?: string;
+  headerLines?: string[];
+  question?: string;
+  options?: BridgeOption[];
+  maxSelect?: number;
+  terminal?: BridgeTerminalConfig;
+  puzzleId?: string;
+  flag?: string;
+  choiceFlag?: string;
+  receiptLines?: string[];
+  zhaomingMail?: BridgeMail;
+  channels?: BridgeChannel[];
+  choiceFlagName?: string;
+  logout?: BridgeLogoutConfig;
+}
+
+export interface EndingArchiveOption {
+  id: string;
+  label: string;
+}
+
+/** 第三章（§13.2）：档案屏（2004 年归档页）。 */
+export interface EndingArchiveConfig {
+  caseNo?: string;
+  lines?: string[];
+  nameHover?: string;
+  remarkHover?: string;
+  placeholder?: string;
+  options?: EndingArchiveOption[];
+  invalidText?: string;
+  flag?: string;
+}
+
+export interface EndingSearchKeyword {
+  id: string;
+  keyword: string;
+}
+
+export interface EndingSearchItem {
+  id: string;
+  kind?: string;
+  title: string;
+  snippet?: string;
+  body?: string;
+  dynamic?: boolean;
+}
+
+export interface EndingSearchResult {
+  id: string;
+  keyword: string;
+  main?: boolean;
+  items?: EndingSearchItem[];
+}
+
+export interface EndingNewsConfig {
+  titles?: Record<string, string>;
+  bodies?: Record<string, Record<string, string>>;
+  sourcePrefix?: Record<string, string>;
+  nameText?: Record<string, string>;
+}
+
+export interface EndingSearchConfig {
+  placeholder?: string;
+  noResultText?: string;
+  mainKeywords?: EndingSearchKeyword[];
+  bonusKeywords?: EndingSearchKeyword[];
+  results?: EndingSearchResult[];
+  news?: EndingNewsConfig;
+}
+
+export interface EndingCommitsConfig {
+  repoId?: string;
+  startYear?: number;
+  endYear?: number;
+  date?: string;
+  time?: string;
+  message?: string;
+  author?: string;
+  currentAuthor?: string;
+}
+
+export interface EndingTierConfig {
+  label?: string;
+  catLine?: string;
+  catSilent?: boolean;
+  catNote?: string;
+}
+
+export interface EndingScoreThresholds {
+  insight?: number;
+  restore?: number;
+}
+
+/** 第三章（§13.2）：回到 2026 结局层配置。 */
+export interface EndingConfig {
+  archive?: EndingArchiveConfig;
+  claudeLines?: string[];
+  search?: EndingSearchConfig;
+  commits?: EndingCommitsConfig;
+  closingLines?: string[];
+  emptyChairLines?: string[];
+  endings?: Record<string, EndingTierConfig>;
+  scoreThresholds?: EndingScoreThresholds;
 }
 
 export interface ChapterContent {
@@ -617,6 +1146,21 @@ export interface ChapterContent {
   chapterEnd?: ChapterEndConfig;
   /** M2 v0.3（10.2/10.3）：章末清理倒计时配置（仅第二章）。 */
   cleanup?: CleanupConfig;
+  // ---- 第三章可选扩展（契约 §13.2） ----
+  login?: ChapterLoginConfig;
+  iomega?: IomegaConfig;
+  vss?: VssConfig;
+  diff?: DiffConfig;
+  drawer?: DrawerConfig;
+  photoCompare?: PhotoCompareConfig;
+  csvTable?: CsvTableConfig;
+  auditLog?: AuditLogConfig;
+  signature?: SignatureConfig;
+  outlook?: OutlookConfig;
+  /** T-414：audit.exe 举证 / 外发通道 / 结局层配置。 */
+  auditExe?: AuditExeConfig;
+  bridge?: BridgeConfig;
+  ending?: EndingConfig;
 }
 
 // ---------- 玩家进度 state schema ----------

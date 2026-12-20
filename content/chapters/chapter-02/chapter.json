@@ -65,6 +65,7 @@
         "handover.part1",
         "roster.md",
         "card_0203.jpg",
+        "chen_ws.img",
         "jump-pc-reenter"
       ],
       "clock": {
@@ -116,6 +117,15 @@
         "notFoundText": "没有找到这一天的日志。",
         "successFlag": "logGapSolved",
         "extension": ".txt"
+      },
+      "ghostEntry": {
+        "puzzleId": "pz2-ghost-entry",
+        "buttonLabel": "这页不是她写的",
+        "confirmText": "确定？可以改。",
+        "wrongText": "再看看她平时怎么写。",
+        "solvedFlag": "ghostEntryFound",
+        "revealedText": "这一页不是她写的。",
+        "minReadCount": 23
       }
     },
     {
@@ -125,7 +135,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-01.txt",
-      "content": "10-01  小陈今天提前走了，没打卡。",
+      "content": "10-01  03:00\n今天小陈提前走了，没打卡。\n煤球睡在打印机出纸口，出来一张它按一张。\n——周",
       "meta": {
         "modifiedAt": "2003-10-01 23:50"
       }
@@ -137,7 +147,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-02.txt",
-      "content": "10-02  赵组长开会时说，“上面”很重视这个季度。",
+      "content": "10-02  03:00\n今天赵组长开会时说，“上面”很重视这个季度。\n煤球一整个下午蹲在三号会议室门口。\n——周",
       "meta": {
         "modifiedAt": "2003-10-02 23:50"
       }
@@ -149,7 +159,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-03.txt",
-      "content": "10-03  林工的茶杯落在机房了，我帮他收起来了。",
+      "content": "10-03  03:00\n今天林工的茶杯落在机房了，我帮他收起来了。\n煤球绕着杯子转了两圈，没喝。\n——周",
       "meta": {
         "modifiedAt": "2003-10-03 23:50"
       }
@@ -161,7 +171,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-04.txt",
-      "content": "10-04  小陈问我，导出模块能不能加时间戳。",
+      "content": "10-04  03:00\n今天小陈问我，导出模块能不能加时间戳。\n煤球跳到他椅子上，他没敢赶它。\n——周",
       "meta": {
         "modifiedAt": "2003-10-04 23:50"
       }
@@ -173,7 +183,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-05.txt",
-      "content": "10-05  值班表换了新格式，没人通知。",
+      "content": "10-05  03:00\n今天值班表换了新格式，没人通知。\n煤球把新表的角咬掉了一块。\n——周",
       "meta": {
         "modifiedAt": "2003-10-05 23:50"
       }
@@ -185,7 +195,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-06.txt",
-      "content": "10-06  林工又熬夜了，午饭没吃。",
+      "content": "10-06  03:00\n今天林工又熬夜了，午饭没吃。\n煤球把他的盒饭守着，守到凉。\n——周",
       "meta": {
         "modifiedAt": "2003-10-06 23:50"
       }
@@ -197,7 +207,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-07.txt",
-      "content": "10-07  林工修好了导出权限的漏洞，没说。",
+      "content": "10-07  03:00\n今天林工修好了导出权限的漏洞，没说。\n煤球趴在机箱上，只趴热的那一块。\n——周",
       "meta": {
         "modifiedAt": "2003-10-07 23:50"
       }
@@ -209,7 +219,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-08.txt",
-      "content": "10-08  审计的人被赵组长带进了三号会议室。",
+      "content": "10-08  03:00\n今天审计的人被赵组长带进了三号会议室。\n煤球跟着他们走了一段，被门关在外面。\n——周",
       "meta": {
         "modifiedAt": "2003-10-08 23:50"
       }
@@ -221,7 +231,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-09.txt",
-      "content": "10-09  小陈的账号好像被降权了，他没提。",
+      "content": "10-09  03:00\n今天小陈的账号好像被降权了，他没提。\n煤球今天只肯睡他桌上。\n——周",
       "meta": {
         "modifiedAt": "2003-10-09 23:50"
       }
@@ -233,7 +243,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-10.txt",
-      "content": "10-10  机房的门禁换过一次。",
+      "content": "10-10  03:00\n今天机房的门禁换过一次。\n煤球对着新读卡器叫了一声。\n——周",
       "meta": {
         "modifiedAt": "2003-10-10 23:50"
       }
@@ -245,7 +255,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-11.txt",
-      "content": "10-11  今天没什么事。只有雨。",
+      "content": "10-11  03:00\n今天没什么事。只有雨。\n煤球在窗台上看雨，尾巴一下一下的。\n——周",
       "meta": {
         "modifiedAt": "2003-10-11 23:50"
       }
@@ -257,7 +267,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-12.txt",
-      "content": "10-12  林工说他家的猫会自己开门。",
+      "content": "10-12  03:00\n今天林工说他家的猫会自己开门。\n煤球听懂了，去扒了一次门。\n——周",
       "meta": {
         "modifiedAt": "2003-10-12 23:50"
       }
@@ -269,7 +279,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-13.txt",
-      "content": "10-13\n（今天不记）",
+      "content": "（今天不记）",
       "meta": {
         "modifiedAt": "2003-10-13 23:50"
       },
@@ -284,7 +294,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-14.txt",
-      "content": "10-14  赵组长让我整理一份“外部服务”的合同，别留底。",
+      "content": "10-14  03:00\n今天赵组长让我整理一份“外部服务”的合同，别留底。\n煤球在碎纸机上睡着了。\n——周",
       "meta": {
         "modifiedAt": "2003-10-14 23:50"
       }
@@ -296,7 +306,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-15.txt",
-      "content": "10-15  广告邮件又来了，中奖的那种。",
+      "content": "10-15  03:00\n今天广告邮件又来了，中奖的那种。\n煤球一爪子按在删除键上。\n——周",
       "meta": {
         "modifiedAt": "2003-10-15 23:50"
       }
@@ -308,7 +318,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-16.txt",
-      "content": "10-16  全员会：保密协议 + 审计通知。",
+      "content": "10-16  03:00\n今天全员会：保密协议 + 审计通知。行政发了新的保密协议。\n煤球被关在门外，叫了一下午。\n——周",
       "meta": {
         "modifiedAt": "2003-10-16 23:50"
       }
@@ -320,7 +330,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-17.txt",
-      "content": "10-17  项目周报发布：sys 模块下线，日志清理。",
+      "content": "10-17  03:00\n今天项目周报发布：sys 模块下线，日志清理。\n煤球今天没进机房。\n——周",
       "meta": {
         "modifiedAt": "2003-10-17 23:50"
       }
@@ -332,7 +342,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-18.txt",
-      "content": "10-18  我又签了一张清理单。想碰到真正的记录，就得先变成他们的人。",
+      "content": "10-18  03:00\n今天我又签了一张清理单。想碰到真正的记录，就得先变成他们的人。\n煤球看着我签，一直看着。\n——周",
       "meta": {
         "modifiedAt": "2003-10-18 23:50"
       }
@@ -356,7 +366,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-20.txt",
-      "content": "10-20  林工问我“规定是谁定的”。我没敢回答。",
+      "content": "10-20  03:00\n今天林工问我“规定是谁定的”。我没敢回答。\n煤球在场，它也没出声。\n——周",
       "meta": {
         "modifiedAt": "2003-10-20 23:50"
       }
@@ -368,7 +378,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-21.txt",
-      "content": "10-21  02:20\n我在楼下。",
+      "content": "10-21  02:20\n我在楼下。\n——周",
       "meta": {
         "modifiedAt": "2003-10-21 02:20"
       }
@@ -380,7 +390,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-22.txt",
-      "content": "10-22  赵组长找我谈话，让我“不要越界”。",
+      "content": "10-22  03:00\n今天赵组长找我谈话，让我“不要越界”。\n煤球在他办公室门口等我。\n——周",
       "meta": {
         "modifiedAt": "2003-10-22 23:50"
       }
@@ -392,7 +402,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-23.txt",
-      "content": "10-23  03:12  有人动了我的账号。",
+      "content": "10-23  03:00\n今天有人动了我的账号。\n煤球不让我碰键盘。\n——周",
       "meta": {
         "modifiedAt": "2003-10-23 03:12"
       }
@@ -404,7 +414,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10-24.txt",
-      "content": "10-24  东西都放好了。如果我不在，煤球会知道该带谁去。",
+      "content": "10-24  03:00\n今天东西都放好了。如果我不在，煤球会知道该带谁去。\n它现在睡在软盘盒上。\n——周",
       "meta": {
         "modifiedAt": "2003-10-24 03:10"
       }
@@ -756,6 +766,34 @@
         "wrongText": "这个名字不对。再看看工具里的预览。",
         "flag": "memoRestored"
       }
+    },
+    {
+      "id": "chen_ws.img",
+      "accountId": "zhouyi",
+      "parentId": null,
+      "scene": "zhou",
+      "type": "program",
+      "programId": "mount-image",
+      "name": "chen_ws.img",
+      "content": null,
+      "src": null,
+      "showIf": {
+        "flag": "chenImgDownloaded"
+      },
+      "mountImage": {
+        "enterChapterId": "chapter-03",
+        "flag": "imageMounted",
+        "durationMs": 2000,
+        "lines": [
+          "正在挂载 chen_ws.img …",
+          "1.4 GB · 校验通过 · 只读快照"
+        ]
+      },
+      "meta": {
+        "modifiedAt": "2003-10-26 03:12",
+        "sizeLabel": "1.4 GB",
+        "description": "周工留下的快照（1.4 GB）"
+      }
     }
   ],
   "puzzles": [
@@ -826,6 +864,19 @@
         "values": [
           "我在楼下",
           "我在楼下。"
+        ],
+        "ignoreCase": false
+      }
+    },
+    {
+      "id": "pz2-ghost-entry",
+      "title": "这页不是她写的",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "10-19",
+          "1019",
+          "10月19日"
         ],
         "ignoreCase": false
       }
@@ -980,6 +1031,28 @@
               "author": "wk01",
               "status": "open",
               "body": "东西分成了两半。一半在这个仓库里，另一半在我留下的备份里。\n如果你读到了这个，把能看的东西交给该看的人。"
+            }
+          ],
+          "branches": [
+            {
+              "name": "for-chen",
+              "showIfFlag": "filesRescued",
+              "commits": [
+                {
+                  "hash": "cf3a001",
+                  "author": "zhouyi",
+                  "message": "still here",
+                  "time": "今天 03:12",
+                  "attachment": {
+                    "name": "chen_ws.img",
+                    "sizeLabel": "1.4 GB",
+                    "statusText": "上传中断，已校验",
+                    "grantsFile": "chen_ws.img",
+                    "flag": "chenImgDownloaded",
+                    "downloadLabel": "下载 chen_ws.img（1.4 GB）"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -1355,11 +1428,20 @@
         "要救的是拼好的名单，和那张工牌复印件。",
         "把它们依次拖到桌面的 A: 软盘图标上；没赶上就点“再试一次”。"
       ]
+    },
+    {
+      "id": "hint-ghost-entry",
+      "title": "每一页的写法",
+      "steps": [
+        "每一页好像都照着一个样子写。",
+        "看看每一页怎么开头、最后一句写了谁、落款是什么。",
+        "对照一下，有一页完全不是这个写法。"
+      ]
     }
   ],
   "clueEmail": {
     "subject": "名单上第二个人",
-    "text": "名单上第二个人，他的机器还在。\n开机密码是他女儿的生日。他没有女儿。\n\n——老K",
+    "text": "名单上第二个人，他的机器还在。\n开机密码是他女儿的生日。他没有女儿。\n\n去这里看看：\nhttp://codehub.internal/for-chen",
     "requiredFlag": "filesRescued"
   }
 }

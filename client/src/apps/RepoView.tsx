@@ -1,21 +1,42 @@
-import { useMemo, useState, type ReactElement, type ReactNode } from "react";
-import type { Flags, RepoData, RepoFile, RepoIssue } from "../api/types";
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import type {
+  Flags,
+  ForgePuzzleConfig,
+  RepoAttachment,
+  RepoBranch,
+  RepoCommit,
+  RepoCommitChange,
+  RepoData,
+  RepoFile,
+  RepoIssue,
+} from "../api/types";
+import { Modal } from "../components/Modal";
 import { PixelIcon } from "../components/PixelIcon";
 import {
   buildRepoTree,
+  findRepoBranch,
   findRepoFile,
+  formatCommitAuthor,
   getVisibleIssues,
+  getVisibleRepoBranches,
+  isForgeCommitMarked,
+  isForgePuzzleVisible,
+  isRepoAttachmentDownloaded,
+  isValidForgePuzzle,
   issueAttachmentFlag,
   normalizeIssueStatus,
   normalizeRepoFiles,
   pickDefaultRepoFile,
+  repoAttachmentFlag,
   repoFileDownloadFlag,
   repoFileLanguage,
   shortCommitHash,
   toCodeLines,
+  toDiffLines,
   type RepoChapterEndView,
   type RepoTreeNode,
 } from "../lib/repo";
+import type { ValidateResult } from "../state/gameStore";
 
 /** 仓库视图所需的项目字段（projects[] 与 zhouProjects[] 均满足）。 */
 export interface RepoProjectView extends RepoData {
@@ -36,6 +57,100 @@ interface RepoViewProps {
   chapterEnd?: RepoChapterEndView | null;
   /** M2（8.3.5）：点击可下载文件【下载】时回调，参数为应写入的 flag 键。 */
   onDownloadFile?: (file: RepoFile, flagKey: string) => void;
+  /** 第一章 v1.1（§12.1）：提交判断题点选确认后调用（走 gameStore.validate）。 */
+  onValidateForge?: (puzzleId: string, input: string) => Promise<ValidateResult>;
+  /** 第一章 v1.1（§12.1）：提交判断题校验成功后写入 solvedFlag 与所选提交 hash。 */
+  onForgeSolved?: (config: ForgePuzzleConfig, commitHash: string) => void;
+  /** 第三章（§13.1）：分支提交附件【下载】回调，参数为附件与应写入的 flag 键。 */
+  onDownloadBranchAttachment?: (attachment: RepoAttachment, flagKey: string) => void;
+}
+
+/** 第一章 v1.1（§12.1）：单个提交改动块：文件名、+N −M、diff 逐行高亮（纯文本节点，不注入 HTML）。 */
+function CommitChangeBlock({ change }: { change: RepoCommitChange }): ReactElement {
+  const lines = toDiffLines(change.diff);
+  const hasAdd = typeof change.additions === "number" && Number.isFinite(change.additions);
+  const hasDel = typeof change.deletions === "number" && Number.isFinite(change.deletions);
+  return (
+    <div className="xp-commit-change">
+      <div className="xp-commit-change-head">
+        <span className="xp-commit-change-file">{change.file}</span>
+        {(hasAdd || hasDel) && (
+          <span className="xp-commit-change-stat">
+            {hasAdd && <span className="xp-diff-stat is-add">+{change.additions}</span>}
+            {hasDel && <span className="xp-diff-stat is-del">−{change.deletions}</span>}
+          </span>
+        )}
+      </div>
+      {lines.length === 0 ? (
+        <div className="xp-commit-nochanges">（无差异内容）</div>
+      ) : (
+        <pre className="xp-commit-diff" aria-label={`${change.file} 差异`}>
+          {lines.map((line, index) => (
+            <span key={index} className={`xp-diff-line is-${line.kind}`}>
+              {line.text}
+            </span>
+          ))}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+/** 第三章（§13.1）：分支提交行（author / time / message + 可选附件下载）。 */
+function BranchCommitItem({
+  commit,
+  flags,
+  onDownloadBranchAttachment,
+}: {
+  commit: RepoCommit;
+  flags?: Flags;
+  onDownloadBranchAttachment?: (attachment: RepoAttachment, flagKey: string) => void;
+}): ReactElement {
+  const attachment = commit.attachment;
+  const flagKey = attachment ? repoAttachmentFlag(attachment) : null;
+  const downloaded = attachment ? isRepoAttachmentDownloaded(attachment, flags) : false;
+  const downloadLabel = attachment
+    ? attachment.downloadLabel?.trim() ||
+      `下载 ${attachment.name}${attachment.sizeLabel ? `（${attachment.sizeLabel}）` : ""}`
+    : "";
+  return (
+    <li className="xp-commit-item xp-branch-commit-item">
+      <div className="xp-commit-row xp-branch-commit-row">
+        <span className="xp-commit-hash" title={commit.hash}>
+          {shortCommitHash(commit.hash) || "new"}
+        </span>
+        <span className="xp-commit-main">
+          <span className="xp-commit-msg">{commit.message}</span>
+          <span className="xp-commit-meta">
+            {formatCommitAuthor(commit)}
+            <span aria-hidden="true"> · </span>
+            {commit.time}
+          </span>
+        </span>
+      </div>
+      {attachment && flagKey && (
+        <div className="xp-branch-attachment" aria-label="附件">
+          <span className="xp-issue-attachment-label">附件</span>
+          <span className="xp-issue-attachment-name">{attachment.name}</span>
+          {attachment.sizeLabel && (
+            <span className="xp-issue-attachment-size">{attachment.sizeLabel}</span>
+          )}
+          {attachment.statusText && (
+            <span className="xp-branch-attachment-status">{attachment.statusText}</span>
+          )}
+          <button
+            type="button"
+            className="xp-btn xp-btn-small xp-btn-primary"
+            disabled={downloaded || !onDownloadBranchAttachment}
+            onClick={() => onDownloadBranchAttachment?.(attachment, flagKey)}
+          >
+            {downloaded ? "已下载" : downloadLabel}
+          </button>
+          {downloaded && <span className="xp-issue-attachment-hint">已保存到当前账户桌面</span>}
+        </div>
+      )}
+    </li>
+  );
 }
 
 type RepoTab = "files" | "commits" | "issues";
@@ -156,20 +271,52 @@ export function RepoView({
   onDownloadAttachment,
   chapterEnd,
   onDownloadFile,
+  onValidateForge,
+  onForgeSolved,
+  onDownloadBranchAttachment,
 }: RepoViewProps): ReactElement {
   const files = useMemo(() => normalizeRepoFiles(project.files), [project.files]);
   const tree = useMemo(() => buildRepoTree(files), [files]);
   const commits = project.commits ?? [];
-  const endCommit = chapterEnd?.commit ?? null;
+  // 第三章（§13.1）：项目带 branches 时提供分支切换（默认分支 + 按 showIfFlag 可见的分支）。
+  const visibleBranches = useMemo(() => getVisibleRepoBranches(project.branches, flags), [project.branches, flags]);
+  const [selectedBranchName, setSelectedBranchName] = useState<string | null>(null);
+  const activeBranch: RepoBranch | null = selectedBranchName
+    ? findRepoBranch(visibleBranches, selectedBranchName)
+    : null;
+  // 若 chapterEnd 描述的正是 branches 中已展示的分支，则不再把该提交追加到默认分支列表（避免重复）。
+  const branchCoversChapterEnd = Boolean(
+    chapterEnd?.branch && findRepoBranch(visibleBranches, chapterEnd.branch) !== null,
+  );
+  const endBranch = branchCoversChapterEnd ? undefined : chapterEnd?.branch;
+  const endCommit = branchCoversChapterEnd ? null : (chapterEnd?.commit ?? null);
   const displayCommits = endCommit ? [endCommit, ...commits] : commits;
+  const commitCount = activeBranch ? activeBranch.commits.length : displayCommits.length;
   const issues = useMemo(() => getVisibleIssues(project.issues, flags), [project.issues, flags]);
   const defaultBranch = project.defaultBranch?.trim() || "master";
   const collaborators = project.collaborators ?? [];
+  const forgePuzzle = isValidForgePuzzle(project.forgePuzzle) ? project.forgePuzzle : null;
+  const showForgeButton = forgePuzzle !== null && isForgePuzzleVisible(forgePuzzle, flags);
 
   const [tab, setTab] = useState<RepoTab>("files");
   const [selectedPath, setSelectedPath] = useState<string>(() => pickDefaultRepoFile(files) ?? "");
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set<string>());
   const [expandedIssues, setExpandedIssues] = useState<Set<number>>(() => new Set<number>());
+  const [expandedCommits, setExpandedCommits] = useState<Set<number>>(() => new Set<number>());
+  const [forgePicking, setForgePicking] = useState(false);
+  const [forgePending, setForgePending] = useState<RepoCommit | null>(null);
+  const [forgeBusy, setForgeBusy] = useState(false);
+  const [forgeError, setForgeError] = useState<string | null>(null);
+  const forgeMountedRef = useRef(true);
+
+  useEffect(() => {
+    forgeMountedRef.current = true;
+    return () => {
+      forgeMountedRef.current = false;
+    };
+  }, []);
+
+  const forgePickMode = forgePicking && showForgeButton && forgePuzzle !== null;
 
   const fallbackPath = pickDefaultRepoFile(files) ?? "";
   const activePath = files.some((file) => file.path === selectedPath) ? selectedPath : fallbackPath;
@@ -201,6 +348,12 @@ export function RepoView({
       return <div className="xp-repo-empty">暂无文件</div>;
     }
     return (
+      <>
+        {activeBranch && (
+          <div className="xp-repo-branch-note" role="note">
+            当前显示 {defaultBranch} 分支的文件；{activeBranch.name} 分支仅有提交记录。
+          </div>
+        )}
       <div className="xp-repo-files">
         <aside className="xp-file-tree" aria-label="文件树">
           <div className="xp-file-tree-head" title={`默认分支：${defaultBranch}`}>
@@ -264,42 +417,176 @@ export function RepoView({
           )}
         </section>
       </div>
+      </>
     );
   };
 
+  const toggleCommit = (index: number): void => {
+    setExpandedCommits((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
+
+  /** 第一章 v1.1（§12.1）：点选模式下点击提交 → 弹出确认；普通模式下点击展开/收起提交改动。 */
+  const handleCommitClick = (commit: RepoCommit, index: number, selectable: boolean): void => {
+    if (selectable) {
+      setForgeError(null);
+      setForgePending(commit);
+      return;
+    }
+    toggleCommit(index);
+  };
+
+  const closeForgeConfirm = (): void => {
+    if (forgeBusy) return;
+    setForgePending(null);
+  };
+
+  /** 第一章 v1.1（§12.1）：确认点选的提交 → store.validate(forgePuzzle.puzzleId, 所选 hash)。 */
+  const confirmForge = async (): Promise<void> => {
+    if (!forgePuzzle || !forgePending || forgeBusy) return;
+    const selected = forgePending;
+    setForgeBusy(true);
+    const result: ValidateResult = onValidateForge
+      ? await onValidateForge(forgePuzzle.puzzleId, selected.hash)
+      : { ok: false, error: "request" };
+    if (!forgeMountedRef.current) return;
+    setForgeBusy(false);
+    if (result.error) {
+      setForgeError("无法连接服务器，请稍后重试。");
+      setForgePending(null);
+      return;
+    }
+    if (!result.ok) {
+      setForgeError(forgePuzzle.wrongText);
+      setForgePending(null);
+      return;
+    }
+    onForgeSolved?.(forgePuzzle, selected.hash);
+    setForgePending(null);
+    setForgePicking(false);
+    setForgeError(null);
+  };
+
   const renderCommits = (): ReactElement => {
+    if (activeBranch) {
+      return (
+        <div className="xp-commit-list xp-branch-commits">
+          <div className="xp-commit-summary">
+            <span className="xp-branch-pill xp-branch-end" title="分支">
+              {activeBranch.name}
+            </span>
+            <span>共 {activeBranch.commits.length} 次提交</span>
+          </div>
+          {activeBranch.commits.length === 0 ? (
+            <div className="xp-repo-empty">暂无提交记录</div>
+          ) : (
+            <ul className="xp-commit-items" aria-label="分支提交记录">
+              {activeBranch.commits.map((commit, index) => (
+                <BranchCommitItem
+                  key={`${commit.hash}-${index}`}
+                  commit={commit}
+                  flags={flags}
+                  onDownloadBranchAttachment={onDownloadBranchAttachment}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    }
     if (displayCommits.length === 0) {
       return <div className="xp-repo-empty">暂无提交记录</div>;
     }
     return (
       <div className="xp-commit-list">
-        <div className="xp-commit-summary">共 {displayCommits.length} 次提交</div>
-        {chapterEnd?.branch && (
+        <div className="xp-commit-summary">
+          <span>共 {displayCommits.length} 次提交</span>
+          {showForgeButton && forgePuzzle && (
+            <button
+              type="button"
+              className={`xp-btn xp-btn-small xp-commit-forge-btn ${forgePickMode ? "is-active" : ""}`}
+              disabled={!onValidateForge || !onForgeSolved}
+              onClick={() => {
+                if (forgePickMode) {
+                  setForgePicking(false);
+                  setForgeError(null);
+                } else {
+                  setForgePicking(true);
+                  setForgeError(null);
+                }
+              }}
+            >
+              {forgePuzzle.buttonLabel}
+            </button>
+          )}
+        </div>
+        {forgePickMode && forgeError && (
+          <div className="xp-commit-forge-error" role="alert">
+            {forgeError}
+          </div>
+        )}
+        {endBranch && (
           <div className="xp-commit-branch-row">
             <span className="xp-branch-pill xp-branch-end" title="分支">
-              {chapterEnd.branch}
+              {endBranch}
             </span>
           </div>
         )}
         <ul className="xp-commit-items" aria-label="提交记录">
           {displayCommits.map((commit, index) => {
             const isChapterEndCommit = endCommit !== null && index === 0;
+            const selectable = forgePickMode && !isChapterEndCommit;
+            const marked = forgePuzzle !== null && isForgeCommitMarked(forgePuzzle, flags, commit.hash);
+            const expanded = !selectable && expandedCommits.has(index);
+            const changes = Array.isArray(commit.changes) ? commit.changes : [];
             return (
               <li
                 key={`${commit.hash}-${index}`}
-                className={`xp-commit-item ${isChapterEndCommit ? "is-new" : ""}`}
+                className={`xp-commit-item ${isChapterEndCommit ? "is-new" : ""} ${
+                  marked ? "is-forged" : ""
+                } ${selectable ? "is-pickable" : ""}`}
               >
-                <span className="xp-commit-hash" title={commit.hash}>
-                  {shortCommitHash(commit.hash) || "new"}
-                </span>
-                <span className="xp-commit-main">
-                  <span className="xp-commit-msg">{commit.message}</span>
-                  <span className="xp-commit-meta">
-                    {commit.author}
-                    <span aria-hidden="true"> · </span>
-                    {commit.time}
+                <button
+                  type="button"
+                  className="xp-commit-row"
+                  aria-expanded={selectable ? undefined : expanded}
+                  onClick={() => handleCommitClick(commit, index, selectable)}
+                >
+                  <span className="xp-commit-hash" title={commit.hash}>
+                    {shortCommitHash(commit.hash) || "new"}
                   </span>
-                </span>
+                  <span className="xp-commit-main">
+                    <span className="xp-commit-msg">{commit.message}</span>
+                    <span className="xp-commit-meta">
+                      {formatCommitAuthor(commit)}
+                      <span aria-hidden="true"> · </span>
+                      {commit.time}
+                    </span>
+                  </span>
+                  {marked && forgePuzzle?.solvedTag && (
+                    <span className="xp-commit-tag">{forgePuzzle.solvedTag}</span>
+                  )}
+                  {!selectable && (
+                    <span className="xp-commit-caret" aria-hidden="true">
+                      {expanded ? "▾" : "▸"}
+                    </span>
+                  )}
+                </button>
+                {expanded && (
+                  <div className="xp-commit-details">
+                    {changes.length === 0 ? (
+                      <div className="xp-commit-nochanges">无文件变更</div>
+                    ) : (
+                      changes.map((change, changeIndex) => (
+                        <CommitChangeBlock key={`${change.file}-${changeIndex}`} change={change} />
+                      ))
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}
@@ -387,9 +674,9 @@ export function RepoView({
           <span className="xp-branch-pill" title="默认分支">
             {defaultBranch}
           </span>
-          {chapterEnd?.branch && (
+          {endBranch && (
             <span className="xp-branch-pill xp-branch-end" title="分支">
-              分支：{chapterEnd.branch}
+              分支：{endBranch}
             </span>
           )}
           {project.updatedAt && <span className="xp-repo-updated">更新于 {project.updatedAt}</span>}
@@ -402,6 +689,36 @@ export function RepoView({
           )}
         </div>
       </div>
+
+      {visibleBranches.length > 0 && (
+        <div className="xp-repo-branches" role="tablist" aria-label="分支">
+          <span className="xp-repo-branches-label">分支</span>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeBranch === null}
+            className={`xp-branch-pill xp-repo-branch-btn ${activeBranch === null ? "is-active" : ""}`}
+            onClick={() => setSelectedBranchName(null)}
+          >
+            {defaultBranch}
+          </button>
+          {visibleBranches.map((branch) => (
+            <button
+              key={branch.name}
+              type="button"
+              role="tab"
+              aria-selected={activeBranch?.name === branch.name}
+              className={`xp-branch-pill xp-repo-branch-btn ${activeBranch?.name === branch.name ? "is-active" : ""}`}
+              onClick={() => {
+                setSelectedBranchName(branch.name);
+                setTab("commits");
+              }}
+            >
+              {branch.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {beforeTabs}
 
@@ -422,7 +739,7 @@ export function RepoView({
           className={`xp-repo-tab ${tab === "commits" ? "is-active" : ""}`}
           onClick={() => setTab("commits")}
         >
-          Commits<span className="xp-repo-tab-count">{displayCommits.length}</span>
+          Commits<span className="xp-repo-tab-count">{commitCount}</span>
         </button>
         <button
           type="button"
@@ -440,6 +757,27 @@ export function RepoView({
         {tab === "commits" && renderCommits()}
         {tab === "issues" && renderIssues()}
       </div>
+
+      {forgePuzzle && forgePending && (
+        <Modal title={forgePuzzle.buttonLabel} width={380} onClose={closeForgeConfirm}>
+          <div className="xp-forge-confirm">
+            <p className="xp-forge-confirm-text">{forgePuzzle.confirmText}</p>
+            <div className="xp-modal-actions">
+              <button type="button" className="xp-btn" disabled={forgeBusy} onClick={closeForgeConfirm}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="xp-btn xp-btn-primary"
+                disabled={forgeBusy}
+                onClick={() => void confirmForge()}
+              >
+                {forgeBusy ? "…" : "确定"}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

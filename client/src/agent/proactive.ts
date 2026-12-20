@@ -5,6 +5,8 @@
  *  - 第二章 / 2026 插曲：一次性台词（进入周工笔记本、小猫.exe、2026 欢迎、源码启发、回程、合并、反转后）
  *    通过 seenKeys 去重；以 ch2: 开头的 key 由 session.ts 持久化到 sessionStorage，
  *    实现“刷新不重复、重置后重新触发”；
+ *  - 第三章：7 句固定台词 + 附加 3 句（登录失败 / VSS 失败 / 跨章回收）按 flags 一次性触发
+ *    （ch3: 前缀同样持久化）；不再提供“要不要给点提示”的连续错误 / 久未进展询问；
  *  - 连续错误达到阈值 / 长时间无进展时主动询问“要不要给点提示？”——主动询问不消耗提示次数；
  *  - 刷新后首次评估只记录基线，不重放历史事件。
  */
@@ -36,10 +38,50 @@ import {
   isTwistSeen,
   isZhouyiLogViewed,
 } from "./chapter02";
+import {
+  CH3_CHAIN_KEY,
+  CH3_CHAIN_LINE,
+  CH3_CROSS_CHAPTER_KEY,
+  CH3_CROSS_CHAPTER_LINE,
+  CH3_DEFAULT_LOGIN_FAIL_THRESHOLD,
+  CH3_DEFAULT_VSS_FAIL_THRESHOLD,
+  CH3_DIFF_KEY,
+  CH3_DIFF_LINE,
+  CH3_ENTER_KEY,
+  CH3_ENTER_LINE,
+  CH3_FORGERY_KEY,
+  CH3_FORGERY_LINE,
+  CH3_LOGIN_FAIL_KEY,
+  CH3_LOGIN_FAIL_LINE,
+  CH3_PIVOT_KEY,
+  CH3_PIVOT_LINE,
+  CH3_SESSION_KEY,
+  CH3_SESSION_LINE,
+  CH3_SUBMITTED_KEY,
+  CH3_SUBMITTED_LINE,
+  CH3_VSS_FAIL_KEY,
+  CH3_VSS_FAIL_LINE,
+  hasCh3EstablishedProgress,
+  hasCh3ProgressActivity,
+  hasCrossChapterBoth,
+  isChainBuilt,
+  isChapter03Progress,
+  isChenLoggedIn,
+  isFilterDiffed,
+  isForgeryFound,
+  isPivotFound,
+  isSessionOpened,
+  isSubmitted,
+  readLoginFailCount,
+  readVssFailCount,
+} from "./chapter03";
 import { buildGreetingText } from "./engine";
 import { PROACTIVE_EVENT_MESSAGES, PROACTIVE_IDLE_OFFERS, PROACTIVE_WRONG_OFFERS, pickLine } from "./persona";
 import {
+  CH1_COMMIT_FORGE_KEY,
+  CH1_COMMIT_FORGE_LINE,
   deriveStage,
+  isCommitForgedFound,
   isDdosStopped,
   isEncryptedMemoUnlocked,
   isKeyInfoFound,
@@ -141,6 +183,14 @@ export interface ProactiveOptions {
   now?: number;
   idleMs?: number;
   wrongThreshold?: number;
+  /** 第三章：登录连续失败提示阈值（缺省 5；可由 content.login.maxFailuresHint 覆盖）。 */
+  loginFailThreshold?: number;
+  /** 第三章：VSS 密码失败提示阈值（缺省 3；可由 content.vss.failHintThreshold 覆盖）。 */
+  vssFailThreshold?: number;
+  /** 第三章：登录失败提示文案（缺省 CH3_LOGIN_FAIL_LINE；可由 content.login.failHintText 覆盖）。 */
+  loginFailText?: string;
+  /** 第三章：VSS 失败提示文案（缺省 CH3_VSS_FAIL_LINE；可由 content.vss.failHintText 覆盖）。 */
+  vssFailText?: string;
 }
 
 export interface ProactiveResult {
@@ -393,6 +443,122 @@ function evaluateCh2Proactive(
   };
 }
 
+interface Ch3EvalContext {
+  now: number;
+  chapterChanged: boolean;
+  loginFailThreshold: number;
+  vssFailThreshold: number;
+  loginFailText: string;
+  vssFailText: string;
+}
+
+function normalizeThreshold(value: number | undefined, fallback: number): number {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) return Math.floor(value);
+  return fallback;
+}
+
+function normalizeText(value: string | undefined, fallback: string): string {
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
+/**
+ * 第三章固定台词（7 句 + 附加 3 句）：全部通过 seenKeys（ch3: 前缀）一次性触发，
+ * 按“进入桌面 → 登录失败 → ZIP 盘 → VSS 失败 → pivot 半句 → forgery 后半句 → 跨章 → diff → 举证 → 提交”
+ * 的固定顺序检查，互不抢占；跨章句仅在 forgeryFound 且两章都做过时触发。
+ */
+function emitCh3Lines(p: AgentProgress, pushOnce: PushOnceFn, ctx: Ch3EvalContext): void {
+  if (isChenLoggedIn(p)) {
+    pushOnce(CH3_ENTER_KEY, "greeting", CH3_ENTER_LINE);
+  }
+  if (readLoginFailCount(p) >= ctx.loginFailThreshold) {
+    pushOnce(CH3_LOGIN_FAIL_KEY, "event", ctx.loginFailText);
+  }
+  if (isSessionOpened(p)) {
+    pushOnce(CH3_SESSION_KEY, "event", CH3_SESSION_LINE);
+  }
+  if (readVssFailCount(p) >= ctx.vssFailThreshold) {
+    pushOnce(CH3_VSS_FAIL_KEY, "event", ctx.vssFailText);
+  }
+  const pivotFound = isPivotFound(p);
+  if (pivotFound) {
+    pushOnce(CH3_PIVOT_KEY, "event", CH3_PIVOT_LINE);
+  }
+  const forgeryFound = isForgeryFound(p);
+  // 同时 true 时先发 pivot 半句、再补 forgery 后半句；只有 pivotFound 为 true 才补后半句
+  if (forgeryFound && pivotFound) {
+    pushOnce(CH3_FORGERY_KEY, "event", CH3_FORGERY_LINE);
+  }
+  if (forgeryFound && hasCrossChapterBoth(p)) {
+    pushOnce(CH3_CROSS_CHAPTER_KEY, "event", CH3_CROSS_CHAPTER_LINE);
+  }
+  if (isFilterDiffed(p)) {
+    pushOnce(CH3_DIFF_KEY, "event", CH3_DIFF_LINE);
+  }
+  if (isChainBuilt(p)) {
+    pushOnce(CH3_CHAIN_KEY, "event", CH3_CHAIN_LINE);
+  }
+  if (isSubmitted(p)) {
+    pushOnce(CH3_SUBMITTED_KEY, "event", CH3_SUBMITTED_LINE);
+  }
+}
+
+function evaluateCh3Proactive(
+  p: AgentProgress,
+  tracker: ProactiveTracker,
+  seen: Set<string>,
+  messages: ProactiveMessage[],
+  pushOnce: PushOnceFn,
+  ctx: Ch3EvalContext,
+): ProactiveResult {
+  const stage = deriveStage(p);
+  const signature = progressSignature(p);
+  const currentEvents = collectEventStates(p);
+  const activeNow = hasCh3ProgressActivity(p);
+  const makeTracker = (overrides: Partial<ProactiveTracker>): ProactiveTracker => ({
+    initialized: true,
+    chapterId: p.chapterId,
+    events: currentEvents,
+    seenKeys: [...seen],
+    lastWrongAttempts: p.wrongAttempts,
+    lastStage: stage,
+    lastActivityAt: ctx.now,
+    lastProgressSignature: signature,
+    offerIndex: tracker.offerIndex,
+    lastProgressActive: activeNow,
+    ...overrides,
+  });
+
+  // 首次评估 / 切到第三章：
+  //  - 已有明显进度（切章返回 / 刷新 / 旧存档）：把当前已满足的台词 key 静默记入 seenKeys 作为基线，
+  //    不重放已完成台词；之后新发生的 false→true 变化仍按进度变化路径正常说一次；
+  //  - 全新开始（重置后 / 仅有 chenLoggedIn 或失败计数）：正常发出第 1 句，以及登录页失败计数等新事件。
+  if (!tracker.initialized || ctx.chapterChanged) {
+    if (hasCh3EstablishedProgress(p)) {
+      const markSeenOnly: PushOnceFn = (key) => {
+        seen.add(key);
+        return true;
+      };
+      emitCh3Lines(p, markSeenOnly, ctx);
+    } else {
+      emitCh3Lines(p, pushOnce, ctx);
+    }
+    return { messages, tracker: makeTracker({}) };
+  }
+
+  // 第三章进度被重置（上一份有痕迹、现在全部归零）：清掉已说记录，重新按第三章规则触发
+  const hadAnyEvent = EVENT_ORDER.some((name) => tracker.events[name]);
+  const hadProgressBefore = tracker.lastProgressActive || hadAnyEvent || tracker.lastWrongAttempts > 0;
+  if (hadProgressBefore && !activeNow) {
+    seen.clear();
+    emitCh3Lines(p, pushOnce, ctx);
+    return { messages, tracker: makeTracker({ lastWrongAttempts: 0, lastProgressActive: false }) };
+  }
+
+  emitCh3Lines(p, pushOnce, ctx);
+  // 第三章不再提供提示：不触发“要不要给点提示”的连续错误 / 久未进展主动询问
+  return { messages, tracker: makeTracker({}) };
+}
+
 /**
  * 评估是否要主动说话。纯函数：返回要追加的消息与新的 tracker。
  * 主动消息不会调用 revealHint，因此不会增加 stats.hintsUsed。
@@ -429,6 +595,17 @@ export function evaluateProactive(
     });
   }
 
+  if (isChapter03Progress(p)) {
+    return evaluateCh3Proactive(p, tracker, seen, messages, pushOnce, {
+      now,
+      chapterChanged,
+      loginFailThreshold: normalizeThreshold(options.loginFailThreshold, CH3_DEFAULT_LOGIN_FAIL_THRESHOLD),
+      vssFailThreshold: normalizeThreshold(options.vssFailThreshold, CH3_DEFAULT_VSS_FAIL_THRESHOLD),
+      loginFailText: normalizeText(options.loginFailText, CH3_LOGIN_FAIL_LINE),
+      vssFailText: normalizeText(options.vssFailText, CH3_VSS_FAIL_LINE),
+    });
+  }
+
   const stage = deriveStage(p);
   const signature = progressSignature(p);
   const currentEvents = collectEventStates(p);
@@ -451,6 +628,8 @@ export function evaluateProactive(
 
   // 首次评估 / 切回第一章：记录基线，只打招呼（不重放此前已完成的事件）
   if (!tracker.initialized || chapterChanged) {
+    // 基线时 commitForgedFound 已为 true（例如刷新/已有存档）：只记录已说、不补说，保证刷新不重复
+    if (isCommitForgedFound(p)) seen.add(CH1_COMMIT_FORGE_KEY);
     pushOnce(GREETING_KEY, "greeting", buildGreetingText(p));
     return {
       messages,
@@ -476,6 +655,13 @@ export function evaluateProactive(
     if (currentEvents[name] && !tracker.events[name]) {
       pushOnce(`event:${name}`, "event", PROACTIVE_EVENT_MESSAGES[name]);
     }
+  }
+
+  // 1b) 第一章 v1.1（§12.1）：首次解出 pz-commit-forge（flags.commitForgedFound === true）时主动说一次。
+  // 通过 seenKeys（ch1:commit-forge，随会话持久化到 sessionStorage）去重：一次性、刷新不重复、重置后可重触发；
+  // 基线评估（首次/刷新/切章）在更早处返回、不重放历史；第二章走独立分支不受影响。
+  if (isCommitForgedFound(p)) {
+    pushOnce(CH1_COMMIT_FORGE_KEY, "event", CH1_COMMIT_FORGE_LINE);
   }
 
   // 2) 连续错误：每满 threshold 次主动询问是否要提示（不消耗 hintsUsed）

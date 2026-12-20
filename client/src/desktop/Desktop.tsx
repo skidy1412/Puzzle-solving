@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactElement } from "react";
 import type { GameFile } from "../api/types";
-import { ContextMenu } from "../components/ContextMenu";
+import { ContextMenu, type ContextMenuItem } from "../components/ContextMenu";
 import { FilePropertiesDialog } from "../components/FilePropertiesDialog";
 import { Modal } from "../components/Modal";
 import { Wallpaper } from "../components/Wallpaper";
 import { iconForFile } from "../components/PixelIcon";
 import { hasAutoShownAd, markAutoShownAd } from "../lib/adMarker";
+import { isPhotoCompareAvailable } from "../lib/chapter3";
+import { resolveArchiveFlag } from "../lib/chapter3Ending";
 import { evaluateCleanupDrop, requiredCleanupFileIds } from "../lib/cleanup";
 import { getDesktopEntries } from "../lib/files";
 import { findPendingGlitch } from "../lib/glitch";
@@ -59,6 +61,7 @@ interface DesktopEntryView {
 /** 复古桌面：壁纸、桌面图标、窗口层、任务栏与各类弹窗。 */
 export function Desktop(): ReactElement {
   const content = useGameStore((s) => s.content);
+  const playerState = useGameStore((s) => s.state);
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
   const chapterId = useGameStore((s) => s.chapterId);
   const saveStatus = useGameStore((s) => s.saveStatus);
@@ -84,6 +87,8 @@ export function Desktop(): ReactElement {
   const dismissNotice = useUiStore((s) => s.dismissNotice);
   const settlementBoardOpen = useUiStore((s) => s.settlementBoardOpen);
   const closeSettlementBoard = useUiStore((s) => s.closeSettlementBoard);
+  const endingHidden = useUiStore((s) => s.endingHidden);
+  const showEndingFlow = useUiStore((s) => s.showEndingFlow);
   const cleanupRound = useCleanupStore((s) => s.round);
 
   const [selectedIconId, setSelectedIconId] = useState<string | null>(null);
@@ -171,6 +176,10 @@ export function Desktop(): ReactElement {
 
   // 仅第二章的非 2026 场景（周工笔记本）允许桌面拖拽合并
   const canDragDesktop = scene !== null && (realSceneId === null || scene.id !== realSceneId);
+  // T-414：第三章结局层被“回到 2003 桌面”临时隐藏时，桌面右下提供“回到 2026”重开入口。
+  const endingArchiveFlag = content.ending ? resolveArchiveFlag(content.ending) : "";
+  const archivedName = endingArchiveFlag ? flags[endingArchiveFlag] : undefined;
+  const showReturn2026 = endingHidden && typeof archivedName === "string" && archivedName.length > 0;
   // M2 v0.3（10.3）：清理倒计时进行中，仅允许把待收集文件拖到 A: 软盘；已收集文件标记“已复制”且不再可拖
   const cleanupRunning = content.cleanup !== undefined && cleanupRound.phase === "running";
   const cleanupActive =
@@ -378,6 +387,12 @@ export function Desktop(): ReactElement {
         </div>
       )}
 
+      {showReturn2026 && (
+        <button type="button" className="xp-desktop-return-2026" onClick={showEndingFlow}>
+          回到 2026
+        </button>
+      )}
+
       {/* M2 v0.3（10.3）：章末清理倒计时浮窗（非阻塞）+ 超时重试弹窗 */}
       <CleanupWindow />
       {adPopupOpen && <AdPopup onClose={closeAdPopup} />}
@@ -430,7 +445,19 @@ export function Desktop(): ReactElement {
               },
             },
             ...(iconMenu.entry.kind === "file" && iconMenu.entry.file
-              ? [{ label: "属性", onSelect: () => openProperties(iconMenu.entry.file as GameFile) }]
+              ? [
+                  // 第三章（§13.2）：部门合影 → 与第一章对照（仅第一章完成后可用）
+                  ...(content.photoCompare && iconMenu.entry.file.programId === "image-compare"
+                    ? [
+                        {
+                          label: content.photoCompare.label?.trim() || "与第一章对照",
+                          disabled: !isPhotoCompareAvailable(content.photoCompare, playerState),
+                          onSelect: () => openFile(iconMenu.entry.file as GameFile),
+                        } satisfies ContextMenuItem,
+                      ]
+                    : []),
+                  { label: "属性", onSelect: () => openProperties(iconMenu.entry.file as GameFile) },
+                ]
               : []),
           ]}
         />

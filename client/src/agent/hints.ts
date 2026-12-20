@@ -9,7 +9,9 @@ import {
   isCh2HintPending,
   isChapter02Progress,
 } from "./chapter02";
+import { isChapter03Progress } from "./chapter03";
 import {
+  isCommitForgedFound,
   isDdosStopped,
   isDdosTriggered,
   isEncryptedMemoUnlocked,
@@ -19,12 +21,18 @@ import {
   isOwnerUnlocked,
   isPacketCaptured,
   isSiteAdminLoggedIn,
+  isSiteDomainUnlocked,
   isSiteZhouLoggedIn,
   isZhouMailOpened,
 } from "./progress";
 import type { AgentProgress } from "./types";
 
-/** 第一章 9 条提示 + 第二章 11 条提示（v0.3 追加 hint-log-gap / hint-access-card / hint-cleanup；id 契约见 ARCHITECTURE 8.3.10/8.3.11 与 §10）。 */
+/**
+ * 第一章 10 条提示（v1.1 追加 hint-commit-forge，放第一章既有 9 条之后、不阻塞主线）
+ * + 第二章 12 条提示（v0.3 追加 hint-log-gap / hint-access-card / hint-cleanup；
+ * v1.2 追加 hint-ghost-entry，位于 hint-log-gap 之后、hint-duty 之前；
+ * id 契约见 ARCHITECTURE 8.3.10/8.3.11、§10 与 §12）。
+ */
 export const HINT_ORDER = [
   "hint-owner-password",
   "hint-mysql-login",
@@ -35,6 +43,7 @@ export const HINT_ORDER = [
   "hint-ddos",
   "hint-capture",
   "hint-zhou-mail",
+  "hint-commit-forge",
   ...CH2_HINT_ORDER,
 ] as const;
 
@@ -50,6 +59,8 @@ export function hintRank(hintId: string): number {
 
 /** 某条提示当前是否与玩家的待办相关（未解决/尚未到阶段则不相关）。 */
 export function isHintPending(hintId: string, p: AgentProgress, newsTotal?: number): boolean {
+  // 第三章不配 hints（不再给提示）：任何 hint 都不待办，避免误用旧提示
+  if (isChapter03Progress(p)) return false;
   if (isChapter02Progress(p)) return isCh2HintPending(hintId, p, newsTotal);
   switch (hintId) {
     case "hint-owner-password":
@@ -69,6 +80,11 @@ export function isHintPending(hintId: string, p: AgentProgress, newsTotal?: numb
     case "hint-capture":
     case "hint-zhou-mail":
       return isPacketCaptured(p) && !isZhouMailOpened(p);
+    case "hint-commit-forge":
+      // 第一章 v1.1（§12.1）：已进入 CodeHub 相关阶段（拿到网站域名或已登录）且尚未解出时待办；不阻塞主线提示
+      return (
+        !isCommitForgedFound(p) && (isSiteDomainUnlocked(p) || isSiteAdminLoggedIn(p))
+      );
     default:
       return false;
   }

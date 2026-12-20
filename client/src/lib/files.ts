@@ -131,9 +131,12 @@ export function fileTypeLabel(type: GameFileType): string {
   }
 }
 
-/** 文件大小展示文本：优先 meta.size，其次文本自动计算，其余显示 —。 */
+/** 文件大小展示文本：优先 meta.sizeLabel（第三章），其次 meta.size，其次文本自动计算，其余显示 —。 */
 export function fileSizeLabel(file: GameFile): string {
   if (file.type === "folder") return "—";
+  if (typeof file.meta?.sizeLabel === "string" && file.meta.sizeLabel.trim().length > 0) {
+    return file.meta.sizeLabel.trim();
+  }
   if (typeof file.meta?.size === "number" && Number.isFinite(file.meta.size)) {
     return `${file.meta.size} 字节`;
   }

@@ -8,7 +8,11 @@ export type PuzzleAnswer =
   | { type: "exact"; value: string }
   | { type: "ci-exact"; value: string }
   | { type: "oneOf"; values: string[]; ignoreCase?: boolean }
-  | { type: "regex"; pattern: string; flags?: string };
+  | { type: "regex"; pattern: string; flags?: string }
+  /** M4（§13.3）：卡号集合判定（pz3-audit） */
+  | { type: "cardSet"; required: number[]; forbidden?: number[] }
+  /** M4（§13.3）：两字母组合判定（pz3-bridge） */
+  | { type: "choiceSet"; values: string[]; canonical?: string };
 
 export interface Puzzle {
   id: string;
@@ -119,11 +123,32 @@ export interface DateLookupConfig {
   [key: string]: unknown;
 }
 
+/** M2 v1.2（§12.2）：工作文件夹“这页不是她写的”判断题配置（pz2-ghost-entry） */
+export interface GhostEntryConfig {
+  puzzleId: string;
+  buttonLabel: string;
+  confirmText: string;
+  wrongText: string;
+  solvedFlag: string;
+  revealedText: string;
+  minReadCount: number;
+  [key: string]: unknown;
+}
+
 /** M2 v0.3（10.2）：A: 软盘内文件“取消删除”恢复配置（handover.part2） */
 export interface FloppyRestoreConfig {
   menuLabel: string;
   resultName: string;
   flag: string;
+  [key: string]: unknown;
+}
+
+/** 第三章入口（§13.1）：chen_ws.img 挂载进度配置 */
+export interface MountImageConfig {
+  enterChapterId: string;
+  flag: string;
+  durationMs: number;
+  lines: string[];
   [key: string]: unknown;
 }
 
@@ -146,10 +171,16 @@ export interface GameFile {
   restore?: RestoreConfig;
   /** M2 v0.3（10.2）：folder 上的“按日期打开”配置 */
   dateLookup?: DateLookupConfig;
+  /** M2 v1.2（§12.2）：folder 上的“这页不是她写的”判断题配置（工作文件夹） */
+  ghostEntry?: GhostEntryConfig;
   /** M2 v0.3（10.2）：A: 软盘内文件右键“取消删除”恢复配置 */
   floppyRestore?: FloppyRestoreConfig;
   /** M2（8.3.1）：type=program 的程序标识（如 "white-cat" | "return-exe"） */
   programId?: string;
+  /** 第三章（§13.2）：打开该文件时写入的 flag（immediate） */
+  onOpenFlag?: string;
+  /** 第三章入口（§13.1）：双击挂载镜像并进入下一章 */
+  mountImage?: MountImageConfig;
 }
 
 export interface DatabaseColumn {
@@ -203,11 +234,54 @@ export interface ProjectFile {
   downloadLabel?: string;
 }
 
+/** v1.1（§12.1）：提交改动（unified diff 文本，前端逐行高亮） */
+export interface ProjectCommitChange {
+  file: string;
+  additions?: number;
+  deletions?: number;
+  diff: string;
+}
+
+/** 第三章入口（§13.1）：分支提交附件 */
+export interface ProjectCommitAttachment {
+  name: string;
+  sizeLabel?: string;
+  statusText?: string;
+  grantsFile?: string;
+  flag?: string;
+  [key: string]: unknown;
+}
+
 export interface ProjectCommit {
   hash: string;
   author: string;
+  /** v1.1（§12.1）：提交者邮箱显示用（可选） */
+  email?: string;
   message: string;
   time: string;
+  /** v1.1（§12.1）：改动文件与 diff（可选） */
+  changes?: ProjectCommitChange[];
+  /** 第三章入口（§13.1）：提交附件（如 chen_ws.img） */
+  attachment?: ProjectCommitAttachment;
+}
+
+/** 第三章入口（§13.1）：项目分支（如 wk-01 的 for-chen） */
+export interface ProjectBranch {
+  name: string;
+  showIfFlag?: string;
+  commits: ProjectCommit[];
+  [key: string]: unknown;
+}
+
+/** v1.1（§12.1）：项目提交记录判断题配置（pz-commit-forge） */
+export interface ForgePuzzleConfig {
+  puzzleId: string;
+  buttonLabel: string;
+  confirmText: string;
+  wrongText: string;
+  solvedFlag: string;
+  solvedTag?: string;
+  [key: string]: unknown;
 }
 
 export type ProjectIssueStatus = "open" | "closed";
@@ -251,7 +325,11 @@ export interface WebsiteProject {
   owner?: string;
   files?: ProjectFile[];
   commits?: ProjectCommit[];
+  /** 第三章入口（§13.1）：可选分支列表 */
+  branches?: ProjectBranch[];
   issues?: ProjectIssue[];
+  /** v1.1（§12.1）：提交列表判断题 UI 配置（可选，仅 sys-audit） */
+  forgePuzzle?: ForgePuzzleConfig;
 }
 
 export interface WebsiteCapture {
@@ -311,6 +389,8 @@ export interface ClueEmail {
   text: string;
   /** M2（8.3.9）：发送前置 flag（缺省 "keyInfoFound"） */
   requiredFlag?: string;
+  /** 第三章（§13.2）：邮件页顶部系统说明文字（可选） */
+  headerText?: string;
 }
 
 /** M2（8.3.1）：场景配置（第二章） */

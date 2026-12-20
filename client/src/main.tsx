@@ -8,6 +8,7 @@ import "./styles/desktop.css";
 import "./styles/apps.css";
 import "./styles/hacker.css";
 import "./styles/chapter2.css";
+import "./styles/chapter3.css";
 import "./styles/settlement.css";
 
 const container = document.getElementById("root");

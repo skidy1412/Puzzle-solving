@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
+import { buildAuditEvidenceCardBack } from "../lib/chapter3Audit";
 import { buildCleanLogDisplayContent } from "../lib/cleanup";
 import { findAccountFile, isAdFlyerFile } from "../lib/files";
+import { getGhostRevealText } from "../lib/ghostEntry";
 import { isFloppyFileRestored } from "../lib/restore";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
@@ -10,6 +12,7 @@ import type { AppProps } from "./types";
 export function TextViewer({ payload }: AppProps): ReactElement {
   const content = useGameStore((s) => s.content);
   const chapter = useGameStore((s) => s.state?.chapters[s.chapterId] ?? null);
+  const allChapters = useGameStore((s) => s.state?.chapters ?? null);
   const openAdPopup = useUiStore((s) => s.openAdPopup);
 
   if (!content || !chapter || !chapter.currentAccountId) {
@@ -29,9 +32,16 @@ export function TextViewer({ payload }: AppProps): ReactElement {
   // M2 v0.3（10.2）：A: 软盘中尚未“取消删除”恢复的文件按 0 字节空文件处理（getAccountFiles 已清除正文）
   const isEmptyFloppy = file.floppyRestore !== undefined && !isFloppyFileRestored(file, chapter.flags);
   // M2 v0.3（10.3）：clean.log 在 cleanupFailed 后于正文末尾追加 failCleanLogLine（不修改 content 原文）
-  const displayContent = isEmptyFloppy
+  const baseContent = isEmptyFloppy
     ? "（空文件，0 字节）"
     : buildCleanLogDisplayContent(file, chapter.flags, content.cleanup);
+  // T-414：第三章证据卡背面跨章回收——伪造已确认时追加标记与批注（只读 chapter-01/02 flags，不写回）。
+  const cardBack = isEmptyFloppy
+    ? { annotated: false, appendedLines: [], displayContent: baseContent }
+    : buildAuditEvidenceCardBack(file, content.auditExe, chapter.flags, allChapters);
+  const displayContent = cardBack.displayContent;
+  // M2 v1.2（§12.2）：指认成功后，打开所选日期对应的日志时在正文顶部显示一行灰字。
+  const ghostReveal = getGhostRevealText(content, file, chapter.flags);
 
   return (
     <div className="xp-textviewer">
@@ -43,6 +53,11 @@ export function TextViewer({ payload }: AppProps): ReactElement {
           </button>
         )}
       </div>
+      {ghostReveal && (
+        <div className="xp-textviewer-ghost-reveal" role="note">
+          {ghostReveal}
+        </div>
+      )}
       <pre className={`xp-textviewer-content ${isEmptyFloppy ? "is-empty-file" : ""}`}>{displayContent}</pre>
     </div>
   );

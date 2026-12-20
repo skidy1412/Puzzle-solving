@@ -1,6 +1,14 @@
 import { create } from "zustand";
 import type { GameFile } from "../api/types";
+import {
+  isPhotoCompareAvailable,
+  normalizeMountImageConfig,
+  resolveChapter3Program,
+  resolveProgramWindowTitle,
+  type NormalizedMountImageConfig,
+} from "../lib/chapter3";
 import { UNREADABLE_FILENAME_MESSAGE, isFileRestored } from "../lib/restore";
+import { WORK_LOGS_READ_FLAG, getOpenedWorkLogDate, withWorkLogRead } from "../lib/ghostEntry";
 import { canRunReturnProgram, isReturnProgramFile } from "../lib/returnFlow";
 import { resolveWhiteCatOpenMode } from "../lib/whiteCat";
 import { currentFlags, useGameStore } from "./gameStore";
@@ -21,7 +29,9 @@ export type AppKind =
   | "browser"
   | "notepad"
   | "worksheet"
-  | "white-cat";
+  | "white-cat"
+  /** 第三章（§13.2）：内置程序窗口（iomega / vss / diff-view / drawer / image-compare / 占位）。 */
+  | "program";
 
 export type WhiteCatWindowMode = "idle" | "twist" | "replay";
 
@@ -32,6 +42,8 @@ export interface WindowPayload {
   whiteCatMode?: WhiteCatWindowMode;
   /** M2（8.3.6）：2026 场景双击 browser-2026 直接进入旧闻检索（不经过 CodeHub/地址栏） */
   webSearch?: boolean;
+  /** 第三章（§13.2）：内置程序 programId（app === "program" 时使用）。 */
+  programId?: string;
 }
 
 /** M2（8.3.7）：周工场景“跳转电脑”再次前往 2026 的过渡信息。 */
@@ -89,8 +101,28 @@ interface UiStore {
   reenterTransition: ReenterTransitionState | null;
   /** M3（9.3.2）：开始菜单“结算与排行榜”模态是否打开（不持久化）。 */
   settlementBoardOpen: boolean;
+  /** 第二章 → 第三章（§13.1）：chen_ws.img 挂载进度覆盖层配置（null 表示未播放）。 */
+  mountImage: NormalizedMountImageConfig | null;
+  /** T-414：第三章外发通道（pz3-bridge）全屏流程是否打开（不持久化；按 flags 可刷新恢复）。 */
+  bridgeOpen: boolean;
+  /** BUG-416-03：外发通道是否处于“改选模式”（大结局【再看一次通道】；不持久化）。 */
+  bridgeRevise: boolean;
+  /** T-414：结局层（2026）是否被玩家主动隐藏回 2003 桌面（不持久化；桌面提供“回到 2026”重开）。 */
+  endingHidden: boolean;
+  /** T-414：猫.exe 跨屏动画覆盖层是否播放中（不持久化）。 */
+  catCrossActive: boolean;
 
   openAppWindow: (options: OpenWindowOptions) => void;
+  openMountImage: (config: NormalizedMountImageConfig) => void;
+  closeMountImage: () => void;
+  openBridge: () => void;
+  /** BUG-416-03：以改选模式打开外发通道（仅选择→终端手抄，不重复回执/渠道/注销/档案）。 */
+  openBridgeRevise: () => void;
+  closeBridge: () => void;
+  hideEndingFlow: () => void;
+  showEndingFlow: () => void;
+  openCatCross: () => void;
+  closeCatCross: () => void;
   openHackerConsole: () => void;
   closeHackerConsole: () => void;
   openFile: (file: GameFile) => void;
@@ -137,6 +169,7 @@ const DEFAULT_ICON_BY_APP: Record<AppKind, string> = {
   notepad: "notepad",
   worksheet: "worksheet",
   "white-cat": "cat",
+  program: "program",
 };
 
 const DEFAULT_SIZE_BY_APP: Record<AppKind, { width: number; height: number }> = {
@@ -149,6 +182,23 @@ const DEFAULT_SIZE_BY_APP: Record<AppKind, { width: number; height: number }> = 
   notepad: { width: 540, height: 430 },
   worksheet: { width: 780, height: 580 },
   "white-cat": { width: 520, height: 560 },
+  program: { width: 560, height: 440 },
+};
+
+/** 第三章内置程序窗口默认尺寸（按 programId）。 */
+const PROGRAM_WINDOW_SIZE: Record<string, { width: number; height: number }> = {
+  iomega: { width: 560, height: 470 },
+  vss: { width: 620, height: 430 },
+  "diff-view": { width: 880, height: 580 },
+  "image-compare": { width: 760, height: 540 },
+  drawer: { width: 440, height: 320 },
+  "csv-table": { width: 760, height: 600 },
+  "audit-log": { width: 760, height: 600 },
+  "pdf-scan": { width: 700, height: 680 },
+  outlook: { width: 820, height: 560 },
+  scanpst: { width: 460, height: 280 },
+  "audit-exe": { width: 700, height: 470 },
+  "cat-exe": { width: 520, height: 380 },
 };
 
 const NOTICE_MS = 3200;
@@ -184,10 +234,33 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   returnTransitionActive: false,
   reenterTransition: null,
   settlementBoardOpen: false,
+  mountImage: null,
+  bridgeOpen: false,
+  bridgeRevise: false,
+  endingHidden: false,
+  catCrossActive: false,
 
   openHackerConsole: () => set({ hackerConsoleOpen: true }),
 
   closeHackerConsole: () => set({ hackerConsoleOpen: false }),
+
+  openMountImage: (config) => set({ mountImage: config }),
+
+  closeMountImage: () => set({ mountImage: null }),
+
+  openBridge: () => set({ bridgeOpen: true, bridgeRevise: false }),
+
+  openBridgeRevise: () => set({ bridgeOpen: true, bridgeRevise: true }),
+
+  closeBridge: () => set({ bridgeOpen: false, bridgeRevise: false }),
+
+  hideEndingFlow: () => set({ endingHidden: true }),
+
+  showEndingFlow: () => set({ endingHidden: false }),
+
+  openCatCross: () => set({ catCrossActive: true }),
+
+  closeCatCross: () => set({ catCrossActive: false }),
 
   openAppWindow: (options) => {
     const { windows, nextZ } = get();
@@ -247,6 +320,11 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       get().showNotice(UNREADABLE_FILENAME_MESSAGE);
       return;
     }
+    // 第三章（§13.2）：打开带 onOpenFlag 的文件时写该 flag=true（immediate，幂等）。
+    const openFlag = typeof file.onOpenFlag === "string" ? file.onOpenFlag.trim() : "";
+    if (openFlag && flags[openFlag] !== true) {
+      useGameStore.getState().setFlag(openFlag, true, { immediate: true });
+    }
     if (file.type === "folder") {
       get().openAppWindow({
         app: "explorer",
@@ -290,12 +368,60 @@ export const useUiStore = create<UiStore>()((set, get) => ({
         get().showNotice("程序暂时无法运行。");
         return;
       }
+      // 第二章 → 第三章（§13.1）：chen_ws.img（programId "mount-image"）→ 挂载进度覆盖层
+      if (programId === "mount-image" || file.mountImage) {
+        const mount = normalizeMountImageConfig(file.mountImage);
+        if (mount) {
+          set({ mountImage: mount });
+          return;
+        }
+        get().showNotice("程序暂时无法运行。");
+        return;
+      }
+      // 第三章（§13.2）：内置程序（iomega / vss / diff-view / drawer / image-compare / csv-table / audit-log / pdf-scan / outlook / scanpst）与占位程序
+      const ch3Kind = resolveChapter3Program(programId);
+      if (ch3Kind) {
+        // 合影对照：仅当 requireChapterFlag 满足时可用；打开即写 photoCompared（immediate）。
+        if (programId === "image-compare") {
+          const compare = content?.photoCompare ?? null;
+          if (compare && !isPhotoCompareAvailable(compare, useGameStore.getState().state)) {
+            get().showNotice("需要先完成第一章。");
+            return;
+          }
+          const compareFlag = typeof compare?.flag === "string" ? compare.flag.trim() : "";
+          if (compareFlag && flags[compareFlag] !== true) {
+            useGameStore.getState().setFlag(compareFlag, true, { immediate: true });
+          }
+        }
+        const size = PROGRAM_WINDOW_SIZE[programId] ?? { width: 520, height: 320 };
+        get().openAppWindow({
+          app: "program",
+          title: resolveProgramWindowTitle(content, file),
+          icon: "program",
+          payload: { fileId: file.id, programId },
+          dedupeKey: `program:${programId}:${file.id}`,
+          width: size.width,
+          height: size.height,
+        });
+        return;
+      }
       get().showNotice("程序暂时无法运行。");
       return;
     }
     if (file.lock && flags.encryptedMemoUnlocked !== true) {
       set({ lockPrompt: file });
       return;
+    }
+    // M2 v1.2（§12.2）：打开工作文件夹下的日志（含“按日期打开”/隐藏恢复的 10-13）时记录已读日期。
+    // 所有入口（文件管理器双击、按日期打开、右键打开、桌面图标等）都经 openFile，统一在此记录。
+    const workLogDate = getOpenedWorkLogDate(content, file);
+    if (workLogDate) {
+      const game = useGameStore.getState();
+      const chapter = game.state?.chapters[game.chapterId];
+      const nextRead = withWorkLogRead(chapter?.flags, workLogDate);
+      if (chapter && nextRead) {
+        game.setFlag(WORK_LOGS_READ_FLAG, nextRead, { immediate: true });
+      }
     }
     get().openFileUnlocked(file);
   },
@@ -496,6 +622,11 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       returnTransitionActive: false,
       reenterTransition: null,
       settlementBoardOpen: false,
+      mountImage: null,
+      bridgeOpen: false,
+      bridgeRevise: false,
+      endingHidden: false,
+      catCrossActive: false,
     });
   },
 

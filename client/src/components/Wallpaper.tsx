@@ -2,7 +2,8 @@ import type { ReactElement } from "react";
 
 /**
  * 桌面壁纸：内置原创像素风壁纸（第一章 classic-blue / classic-teal / classic-gray；
- * 第二章 pitch-old 老看台 / terminal-2026 极简远程终端风），未知 key 回退 classic-blue；
+ * 第二章 pitch-old 老看台 / terminal-2026 极简远程终端风；
+ * 第三章 desk-frozen 冻结的 2003 工位机桌面），未知 key 回退 classic-blue；
  * 以 "/" 或 "http" 开头的值按 URL 渲染。
  */
 
@@ -237,7 +238,71 @@ function Terminal2026Art(): ReactElement {
   );
 }
 
-const BUILTIN_WALLPAPERS = ["classic-blue", "classic-teal", "classic-gray", "pitch-old", "terminal-2026"] as const;
+/** 第三章（§13.2）：冻结的 2003 工位机桌面——冷色调渐变、暗纹、结霜边缘与停在 16:40 的时钟。 */
+function DeskFrozenArt(): ReactElement {
+  const scanlines: ReactElement[] = [];
+  for (let y = 0; y < 200; y += 4) {
+    scanlines.push(<rect key={`s${y}`} x="0" y={y} width="320" height="1" fill="#000000" opacity="0.14" />);
+  }
+  const frost: ReactElement[] = [];
+  for (let i = 0; i < 26; i += 1) {
+    const x = (i * 53) % 316;
+    const y = (i * 31) % 196;
+    frost.push(<rect key={`f${i}`} x={x} y={y} width={i % 3 === 0 ? 3 : 2} height="2" fill="#cfe4ff" opacity="0.16" />);
+  }
+  return (
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="desk-frozen-bg" x1="0" y1="0" x2="0.2" y2="1">
+          <stop offset="0%" stopColor="#101b30" />
+          <stop offset="45%" stopColor="#172742" />
+          <stop offset="100%" stopColor="#0a1222" />
+        </linearGradient>
+        <linearGradient id="desk-frozen-glow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#2b4a74" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#0e1a2e" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="200" fill="url(#desk-frozen-bg)" />
+      <rect x="0" y="0" width="320" height="92" fill="url(#desk-frozen-glow)" />
+      {/* 暗纹网格 */}
+      {Array.from({ length: 17 }, (_, i) => (
+        <rect key={`v${i}`} x={i * 20} y="0" width="1" height="200" fill="#25395a" opacity="0.32" />
+      ))}
+      {Array.from({ length: 11 }, (_, i) => (
+        <rect key={`h${i}`} x="0" y={i * 20} width="320" height="1" fill="#25395a" opacity="0.28" />
+      ))}
+      {/* 冻结的桌面窗口轮廓 */}
+      <rect x="58" y="38" width="204" height="112" fill="#13223a" opacity="0.72" />
+      <rect x="58" y="38" width="204" height="12" fill="#29456e" opacity="0.85" />
+      <rect x="62" y="42" width="4" height="4" fill="#c7dcfb" opacity="0.7" />
+      <rect x="70" y="42" width="46" height="4" fill="#c7dcfb" opacity="0.45" />
+      <rect x="248" y="42" width="10" height="4" fill="#c7dcfb" opacity="0.5" />
+      <rect x="66" y="58" width="92" height="3" fill="#8fb2e0" opacity="0.4" />
+      <rect x="66" y="66" width="128" height="3" fill="#8fb2e0" opacity="0.28" />
+      <rect x="66" y="74" width="74" height="3" fill="#8fb2e0" opacity="0.28" />
+      <rect x="66" y="90" width="188" height="1" fill="#5d7fae" opacity="0.4" />
+      <rect x="66" y="100" width="108" height="3" fill="#8fb2e0" opacity="0.24" />
+      <rect x="66" y="108" width="140" height="3" fill="#8fb2e0" opacity="0.2" />
+      <rect x="66" y="116" width="86" height="3" fill="#8fb2e0" opacity="0.2" />
+      {/* 结霜 / 冰晶噪点 */}
+      <rect x="0" y="0" width="320" height="2" fill="#cfe4ff" opacity="0.22" />
+      <rect x="0" y="198" width="320" height="2" fill="#cfe4ff" opacity="0.18" />
+      <rect x="0" y="0" width="2" height="200" fill="#cfe4ff" opacity="0.16" />
+      <rect x="318" y="0" width="2" height="200" fill="#cfe4ff" opacity="0.16" />
+      {frost}
+      {/* 角落冻结时间 */}
+      <rect x="232" y="168" width="76" height="20" fill="#081122" opacity="0.78" />
+      <rect x="232" y="168" width="76" height="1" fill="#5d7fae" opacity="0.6" />
+      <text x="270" y="182" textAnchor="middle" fill="#a9c4e8" fontSize="10" fontFamily="monospace">
+        2003-11-14 16:40
+      </text>
+      {scanlines}
+    </svg>
+  );
+}
+
+const BUILTIN_WALLPAPERS = ["classic-blue", "classic-teal", "classic-gray", "pitch-old", "terminal-2026", "desk-frozen"] as const;
 
 type BuiltinWallpaper = (typeof BUILTIN_WALLPAPERS)[number];
 
@@ -266,6 +331,8 @@ export function Wallpaper({ wallpaper }: WallpaperProps): ReactElement {
         <PitchOldArt />
       ) : kind === "terminal-2026" ? (
         <Terminal2026Art />
+      ) : kind === "desk-frozen" ? (
+        <DeskFrozenArt />
       ) : (
         <ClassicBlueArt />
       )}

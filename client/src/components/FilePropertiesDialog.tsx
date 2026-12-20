@@ -10,11 +10,13 @@ interface FilePropertiesDialogProps {
 }
 
 /**
- * 文件「属性」对话框：名称、类型、大小、修改时间（meta.modifiedAt）、描述（meta.description，若有）。
- * 修改时间仅在此处展示，文件列表与查看器默认不显示。
+ * 文件「属性」对话框：名称、类型、大小（meta.sizeLabel 优先）、创建时间（meta.createdAt，若有）、
+ * 修改时间（meta.modifiedAt）、描述（meta.description，若有）。
+ * 时间/大小仅在此处展示，文件列表与查看器默认不显示（第三章 §13.2 属性矛盾仅由玩家主动右键可见）。
  */
 export function FilePropertiesDialog({ file, onClose }: FilePropertiesDialogProps): ReactElement {
   const description = file.meta?.description;
+  const createdAt = typeof file.meta?.createdAt === "string" ? file.meta.createdAt.trim() : "";
   return (
     <Modal title={`${file.name} 属性`} onClose={onClose} width={420} className="xp-props-dialog">
       <div className="xp-props">
@@ -35,6 +37,12 @@ export function FilePropertiesDialog({ file, onClose }: FilePropertiesDialogProp
             <dt>大小</dt>
             <dd>{fileSizeLabel(file)}</dd>
           </div>
+          {createdAt && (
+            <div className="xp-props-row">
+              <dt>创建时间</dt>
+              <dd className="xp-props-mono">{createdAt}</dd>
+            </div>
+          )}
           <div className="xp-props-row">
             <dt>修改时间</dt>
             <dd className="xp-props-mono">{fileModifiedLabel(file)}</dd>

@@ -4,12 +4,20 @@
  */
 import type { ChapterState, Flags } from "../api/types";
 import {
+  CHAPTER_02_ID,
   buildCh2StageGuidance,
   ch2ProgressSignature,
   deriveCh2Stage,
   isChapter02Progress,
 } from "./chapter02";
-import type { AgentLlmContext, AgentProgress, AgentStage } from "./types";
+import {
+  CHAPTER_03_ID,
+  buildCh3StageGuidance,
+  ch3ProgressSignature,
+  deriveCh3Stage,
+  isChapter03Progress,
+} from "./chapter03";
+import type { AgentLlmContext, AgentProgress, AgentStage, CrossChapterSignals } from "./types";
 
 function toCount(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return 0;
@@ -28,10 +36,33 @@ function readHintLevels(flags: Flags): Record<string, number> {
   return result;
 }
 
-/** 从章节状态生成只读进度快照（显式白名单拷贝，绝不包含 notes）。 */
-export function toAgentProgress(chapterId: string, chapter: ChapterState | null | undefined): AgentProgress {
-  const flags = chapter?.flags ?? {};
+/**
+ * 跨章只读信号（ARCHITECTURE §13.2）：只读 chapter-01.flags.commitForgedFound 与
+ * chapter-02.flags.ghostEntryFound，严格 `=== true`；缺失/非布尔按 false。
+ * 不修改传入的 chapters，也不携带任何其他章节数据。
+ */
+export function readCrossChapterSignals(
+  chapters: Record<string, ChapterState | undefined> | null | undefined,
+): CrossChapterSignals {
+  const ch1 = chapters?.["chapter-01"];
+  const ch2 = chapters?.[CHAPTER_02_ID];
   return {
+    commitForgedFound: ch1?.flags?.commitForgedFound === true,
+    ghostEntryFound: ch2?.flags?.ghostEntryFound === true,
+  };
+}
+
+/**
+ * 从章节状态生成只读进度快照（显式白名单拷贝，绝不包含 notes）。
+ * 传入 allChapters 时，仅第三章快照额外附带跨章布尔信号（用于跨章回收台词）；第一/二章快照不变。
+ */
+export function toAgentProgress(
+  chapterId: string,
+  chapter: ChapterState | null | undefined,
+  allChapters?: Record<string, ChapterState | undefined> | null,
+): AgentProgress {
+  const flags = chapter?.flags ?? {};
+  const progress: AgentProgress = {
     chapterId,
     currentAccountId: chapter?.currentAccountId ?? null,
     unlockedAccounts: [...(chapter?.unlockedAccounts ?? [])],
@@ -42,6 +73,10 @@ export function toAgentProgress(chapterId: string, chapter: ChapterState | null 
     wrongAttempts: toCount(chapter?.stats?.wrongAttempts),
     hintsUsed: toCount(chapter?.stats?.hintsUsed),
   };
+  if (chapterId === CHAPTER_03_ID) {
+    progress.crossChapter = readCrossChapterSignals(allChapters);
+  }
+  return progress;
 }
 
 export function flagTrue(progress: AgentProgress, key: string): boolean {
@@ -108,6 +143,17 @@ export function isMailFormFilled(p: AgentProgress): boolean {
   return flagTrue(p, "mailFormFilled");
 }
 
+/** 第一章 v1.1（ARCHITECTURE §12.1）：判断型谜题 pz-commit-forge 是否已解出。 */
+export function isCommitForgedFound(p: AgentProgress): boolean {
+  return flagTrue(p, "commitForgedFound") || puzzleSolved(p, "pz-commit-forge");
+}
+
+/** 第一章一次性台词的会话持久化前缀（与第二章 ch2: 前缀一致：刷新不重复、重置后清空）。 */
+export const CH1_SEEN_PREFIX = "ch1:";
+/** 首次 commitForgedFound === true 时的一次性主动台词（不点破答案、不提及伪造）。 */
+export const CH1_COMMIT_FORGE_KEY = "ch1:commit-forge";
+export const CH1_COMMIT_FORGE_LINE = "……这个人上班从来不在凌晨两点。";
+
 export const STAGE_ORDER: AgentStage[] = [
   "guest-start",
   "owner-explore",
@@ -126,6 +172,7 @@ export const STAGE_ORDER: AgentStage[] = [
  * 并行支线（如 MySQL / 邮箱）在同一阶段内由指引文案细化。
  */
 export function deriveStage(p: AgentProgress): AgentStage {
+  if (isChapter03Progress(p)) return deriveCh3Stage(p);
   if (isChapter02Progress(p)) return deriveCh2Stage(p);
   if (!isOwnerUnlocked(p)) return "guest-start";
   if (!isMysqlLoggedIn(p) || !isMailBoxOpened(p)) return "owner-explore";
@@ -144,6 +191,7 @@ export function deriveStage(p: AgentProgress): AgentStage {
  * 文案保持人设口吻，且不点破小黑猫来历。
  */
 export function buildStageGuidance(p: AgentProgress): string {
+  if (isChapter03Progress(p)) return buildCh3StageGuidance(p);
   if (isChapter02Progress(p)) return buildCh2StageGuidance(p);
   const stage = deriveStage(p);
   switch (stage) {
@@ -196,6 +244,7 @@ export function buildStageGuidance(p: AgentProgress): string {
 
 /** 进度签名：用于判断玩家是否有新进展（决定“久未进展”计时是否重置）。 */
 export function progressSignature(p: AgentProgress): string {
+  if (isChapter03Progress(p)) return ch3ProgressSignature(p);
   if (isChapter02Progress(p)) return ch2ProgressSignature(p);
   const watchedFlags = [
     "ownerUnlocked",
@@ -212,6 +261,7 @@ export function progressSignature(p: AgentProgress): string {
     "zhouMailOpened",
     "keyInfoFound",
     "mailFormFilled",
+    "commitForgedFound",
   ];
   const hintEntries = Object.entries(p.hintLevels).sort(([a], [b]) => a.localeCompare(b));
   return JSON.stringify({

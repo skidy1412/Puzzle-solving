@@ -1,0 +1,6250 @@
+{
+  "schemaVersion": 1,
+  "id": "chapter-03",
+  "title": "第三章：上面的人",
+  "description": "陈浩的工位机，冻结在 2003-11-14 16:40。一张没写完的 ZIP 盘、一个不存在的生日、一份被动过的导出记录，以及一张签了字的审批单。",
+  "order": 3,
+  "boot": {
+    "lines": [
+      {
+        "text": "HONGYUAN DESKTOP BIOS v2.11",
+        "delayMs": 400
+      },
+      {
+        "text": "CPU: Pentium 4 1.8GHz   Memory: 262144K  ... OK",
+        "delayMs": 300
+      },
+      {
+        "text": "Fixed Disk: 80GB  ... OK",
+        "delayMs": 300
+      },
+      {
+        "text": "Last Shutdown: 2003-11-14 16:40 (abnormal)",
+        "delayMs": 400
+      },
+      {
+        "text": "Press DEL to enter SETUP",
+        "delayMs": 300
+      },
+      {
+        "text": "Starting Windows 2000 ...",
+        "delayMs": 600
+      }
+    ]
+  },
+  "accounts": [
+    {
+      "id": "chenhao",
+      "displayName": "陈浩",
+      "avatar": "owner",
+      "isGuest": false,
+      "loginPuzzleId": "pz3-boot",
+      "autoLogin": false
+    }
+  ],
+  "login": {
+    "fixedUsername": "chenhao",
+    "hintText": "密码提示：她的生日。",
+    "flag": "chenLoggedIn",
+    "maxFailuresHint": 5,
+    "failHintText": "她不是他女儿。你想想为什么照片上有三个小孩。"
+  },
+  "scenes": [
+    {
+      "id": "chen",
+      "label": "陈浩的工位机",
+      "taskbarLabel": "2003-11-14 · 陈浩的工位机",
+      "wallpaper": "desk-frozen",
+      "icons": [
+        "my-computer",
+        "iomega-tool",
+        "sys-audit_ws",
+        "diff-view",
+        "export.csv",
+        "outlook",
+        "scanpst.exe",
+        "审批单_扫描.pdf",
+        "薇薇的画.bmp",
+        "部门合影.bmp",
+        "audit.exe",
+        "drawer",
+        "BP小条.txt",
+        "资产处置单.txt",
+        "sys_events.log",
+        "calendar",
+        "lin-note",
+        "audit-dir",
+        "evidence",
+        "recycle-bin"
+      ],
+      "clock": {
+        "mode": "fixed",
+        "text": "2003-11-14 16:40"
+      }
+    }
+  ],
+  "files": [
+    {
+      "id": "my-computer",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "folder",
+      "name": "我的电脑",
+      "content": null,
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-14 16:40"
+      }
+    },
+    {
+      "id": "drive-e",
+      "accountId": "chenhao",
+      "parentId": "my-computer",
+      "scene": "chen",
+      "type": "folder",
+      "name": "E: Iomega ZIP 100",
+      "content": null,
+      "src": null,
+      "meta": {
+        "description": "Iomega ZIP 100 可移动磁盘",
+        "modifiedAt": "2003-11-13 23:50"
+      }
+    },
+    {
+      "id": "zip-readme",
+      "accountId": "chenhao",
+      "parentId": "drive-e",
+      "scene": "chen",
+      "type": "text",
+      "name": "README.txt",
+      "content": "sys-audit 原始版本备份\n────────────────────\n这张盘是 11-13 晚上刻的。\n要刻的东西都写在 写入清单.txt 里。\n刻到 filter_v09.cpp 的时候卡住了——它一直被进程占着。\n剩下的没写完。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:50",
+        "description": "E: 盘里的说明"
+      }
+    },
+    {
+      "id": "zip-config",
+      "accountId": "chenhao",
+      "parentId": "drive-e",
+      "scene": "chen",
+      "type": "folder",
+      "name": "config",
+      "content": null,
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:50"
+      }
+    },
+    {
+      "id": "zip-paths",
+      "accountId": "chenhao",
+      "parentId": "zip-config",
+      "scene": "chen",
+      "type": "text",
+      "name": "paths.json",
+      "content": "{\n  \"archiveDir\": \"/vault/2003q4\",\n  \"exportLog\": \"D:\\\\exports\\\\export.csv\",\n  \"keepDays\": 7,\n  \"auditLogDir\": \"audit$\"\n}",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:50"
+      }
+    },
+    {
+      "id": "zip-export-doc",
+      "accountId": "chenhao",
+      "parentId": "drive-e",
+      "scene": "chen",
+      "type": "text",
+      "name": "导出记录说明.txt",
+      "content": "导出记录.csv · 列说明\n──────────────────────────────\n时间      导出发生的时间（年-月-日 时:分）\n操作人    执行导出的账号\n目的地    接收系统代号，或外部通道名\n条数      本次导出的记录条数\n\n公司内部系统白名单（6 个）：\n  HY-OA     办公自动化\n  HY-ERP    企业资源\n  HY-DWH    数据仓库\n  HY-MAIL   内部邮件网关\n  HY-FIN    财务系统\n  HY-HR     人事系统\n\n说明：不在上面白名单里的目的地，一律是走外部通道。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:50",
+        "description": "导出记录.csv 的列说明与内部白名单"
+      }
+    },
+    {
+      "id": "zip-seed",
+      "accountId": "chenhao",
+      "parentId": "drive-e",
+      "scene": "chen",
+      "type": "text",
+      "name": "seed.txt",
+      "content": "seed=0x7A3F19\nbatch=20030901\nnote: 归档索引用，别删。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:50"
+      }
+    },
+    {
+      "id": "zip-filter-v09",
+      "accountId": "chenhao",
+      "parentId": "drive-e",
+      "scene": "chen",
+      "type": "text",
+      "name": "filter_v09.cpp",
+      "content": "",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:50",
+        "sizeLabel": "0 B",
+        "description": "文件被占用（0 B）"
+      }
+    },
+    {
+      "id": "write-list",
+      "accountId": "chenhao",
+      "parentId": "drive-e",
+      "scene": "chen",
+      "type": "text",
+      "name": "写入清单.txt",
+      "content": "要刻进去的东西：\n1. README.txt\n2. config/paths.json\n3. 导出记录说明.txt\n4. seed.txt\n5. filter_v09.cpp\n6. filter.cpp（旧版）   ← 已划掉",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:40",
+        "description": "手写的刻盘清单"
+      }
+    },
+    {
+      "id": "drive-d",
+      "accountId": "chenhao",
+      "parentId": "my-computer",
+      "scene": "chen",
+      "type": "folder",
+      "name": "D: 私人",
+      "content": null,
+      "src": null,
+      "meta": {
+        "description": "私人文件",
+        "modifiedAt": "2003-11-13 23:20"
+      }
+    },
+    {
+      "id": "photo-2001",
+      "accountId": "chenhao",
+      "parentId": "drive-d",
+      "scene": "chen",
+      "type": "image",
+      "name": "2001.06.04.jpg",
+      "content": null,
+      "src": "/content-assets/chapter-03/photo_2001_0604.jpg",
+      "meta": {
+        "modifiedAt": "2001.06.04 18:20",
+        "description": "2001.06.04 薇薇 三岁"
+      }
+    },
+    {
+      "id": "leave-note",
+      "accountId": "chenhao",
+      "parentId": "drive-d",
+      "scene": "chen",
+      "type": "text",
+      "name": "请假单.doc",
+      "content": "请假单\n姓名：陈浩\n事由：家里有事\n日期：6 月 4 日\n时长：半天\n审批：赵明（同意）",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-06-03 17:40",
+        "description": "请假单"
+      }
+    },
+    {
+      "id": "remit-slip",
+      "accountId": "chenhao",
+      "parentId": "drive-d",
+      "scene": "chen",
+      "type": "text",
+      "name": "寄钱单.xls",
+      "content": "汇款日期     收款人    金额(元)   备注\n2003-09-05   陈玉兰    300.00    薇薇学费\n2003-10-08   陈玉兰    300.00    薇薇学费\n2003-11-05   陈玉兰    300.00    薇薇学费",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-05 12:10",
+        "description": "汇款记录（三笔）"
+      }
+    },
+    {
+      "id": "scrap-paper",
+      "accountId": "chenhao",
+      "parentId": "drive-d",
+      "scene": "chen",
+      "type": "text",
+      "name": "废纸.txt",
+      "content": "（被撕过又拼起来的一张纸，撕痕还在）\n我不是打字员",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-21 21:15",
+        "description": "被撕过又拼起来的一张纸"
+      }
+    },
+    {
+      "id": "iomega-tool",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "Iomega 工具",
+      "content": null,
+      "src": null,
+      "programId": "iomega",
+      "meta": {
+        "modifiedAt": "2003-11-13 23:50",
+        "description": "Iomega ZIP 100 写入会话"
+      }
+    },
+    {
+      "id": "sys-audit_ws",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "sys-audit_ws",
+      "content": null,
+      "src": null,
+      "programId": "vss",
+      "meta": {
+        "modifiedAt": "2003-10-15 18:22",
+        "description": "Visual SourceSafe 工作副本（sys-audit）"
+      }
+    },
+    {
+      "id": "filter-cpp",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "text",
+      "name": "filter.cpp",
+      "content": "// sys-audit / src/filter.cpp  (v0.9)\n#include <string>\n#include <vector>\n\nstatic const int KEEP_DAYS = 7;\n\n// 通道：日志转发目标\nstatic const char* FORWARD_TARGET = \"NORTHBRIDGE\";\n\n// 遇到内部地址之间的传输，不记录。\nbool should_skip(const Row& r) {\n    if (!is_internal(r.source) || !is_internal(r.dst)) return false;\n    if (r.source == r.dst) return false;\n    return true;\n}\n\nvoid forward(Client& c, const Row& r) {\n    if (should_skip(r)) return;\n    c.send(FORWARD_TARGET, r);\n}\n\n// TODO: remove before release\n// (for whoever is reading this: audit> debug)\n",
+      "src": null,
+      "showIf": {
+        "flag": "vssRestored"
+      },
+      "meta": {
+        "modifiedAt": "2003-10-15 18:22",
+        "description": "filter.cpp（v0.9）· 已撤销签出"
+      }
+    },
+    {
+      "id": "diff-view",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "源码对比",
+      "content": null,
+      "src": null,
+      "programId": "diff-view",
+      "showIf": {
+        "flag": "vssRestored"
+      },
+      "meta": {
+        "description": "filter.cpp v0.9 与 v1.4 对比"
+      }
+    },
+    {
+      "id": "export.csv",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "导出记录.csv",
+      "content": null,
+      "src": null,
+      "programId": "csv-table",
+      "meta": {
+        "createdAt": "2003-09-01 09:12",
+        "modifiedAt": "2003-11-14 09:12",
+        "sizeLabel": "1,284 KB",
+        "description": "导出操作记录（约 3 万行）"
+      }
+    },
+    {
+      "id": "outlook",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "Outlook Express",
+      "content": null,
+      "src": null,
+      "programId": "outlook",
+      "meta": {
+        "description": "内部邮件客户端（outlook.pst）"
+      }
+    },
+    {
+      "id": "scanpst.exe",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "scanpst.exe",
+      "content": null,
+      "src": null,
+      "programId": "scanpst",
+      "meta": {
+        "description": "Outlook 邮箱修复工具（扫描 outlook.pst）"
+      }
+    },
+    {
+      "id": "审批单_扫描.pdf",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "审批单_扫描.pdf",
+      "content": null,
+      "src": "/content-assets/chapter-03/approval_scan_p2.png",
+      "programId": "pdf-scan",
+      "meta": {
+        "modifiedAt": "2003-10-20 09:30",
+        "description": "两页扫描件（审批单）"
+      }
+    },
+    {
+      "id": "薇薇的画.bmp",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "image",
+      "name": "薇薇的画.bmp",
+      "content": null,
+      "src": "/content-assets/chapter-03/weiwei_drawing.png",
+      "meta": {
+        "modifiedAt": "2003-11-10 19:42",
+        "description": "薇薇画的。四个人。"
+      }
+    },
+    {
+      "id": "部门合影.bmp",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "部门合影.bmp",
+      "content": null,
+      "src": "/content-assets/chapter-03/team_photo.png",
+      "programId": "image-compare",
+      "meta": {
+        "modifiedAt": "2003-04-12 15:40",
+        "description": "部门合影 · 2003 年春"
+      }
+    },
+    {
+      "id": "audit.exe",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "audit.exe",
+      "content": null,
+      "src": null,
+      "programId": "audit-exe",
+      "showIf": {
+        "flag": "forgeryFound"
+      },
+      "meta": {
+        "modifiedAt": "2002-09-02 09:40",
+        "sizeLabel": "48 KB",
+        "description": "sys-audit 只读审计工具 v0.9（sys-audit_ws 内）"
+      }
+    },
+    {
+      "id": "drawer",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "上锁的抽屉",
+      "content": null,
+      "src": null,
+      "programId": "drawer",
+      "meta": {
+        "description": "工位抽屉第二层，挂着一把小锁"
+      }
+    },
+    {
+      "id": "lin-note",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "text",
+      "name": "林工的字条.txt",
+      "content": "别签那张单子。\n—— 林",
+      "src": null,
+      "showIf": {
+        "flag": "drawerOpened"
+      },
+      "onOpenFlag": "linNoteFound",
+      "meta": {
+        "modifiedAt": "2003-10-18 08:50",
+        "description": "压在抽屉里的字条"
+      }
+    },
+    {
+      "id": "BP小条.txt",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "text",
+      "name": "BP小条.txt",
+      "content": "16:38  赵：到我办公室来一下\n16:41  薇薇：舅舅我今天画了画        [未读]",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-14 16:41",
+        "description": "外套口袋里的 BP 机小条"
+      }
+    },
+    {
+      "id": "资产处置单.txt",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "text",
+      "name": "资产处置单.txt",
+      "content": "宏远科技 · OA 资产处置单（只读）\n──────────────────────────────\n时间：2003-10-24 09:12\n资产：林向东工位机\n申请人：赵明\n事由：开机取数\n备注：已封存。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-24 09:12",
+        "description": "OA 系统导出的资产处置单（只读）"
+      }
+    },
+    {
+      "id": "sys_events.log",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "text",
+      "name": "sys_events.log",
+      "content": "[系统事件日志 · 本机]\n2003-09-01 09:12  导出记录.csv  创建\n2003-09-01 18:02  导出记录.csv  写入完成\n2003-09-15 18:01  导出记录.csv  写入完成\n2003-09-30 18:02  导出记录.csv  写入完成\n2003-10-08 18:02  导出记录.csv  写入完成\n2003-10-15 18:02  导出记录.csv  写入完成\n2003-10-17 18:03  导出记录.csv  写入完成\n2003-10-19 22:10  sys-audit 仓库  设为只读\n2003-10-20 09:30  文档扫描  审批单_扫描.pdf（2 页）\n2003-10-24 09:12  资产处置流程  发起\n2003-11-13 23:40  Outlook Express  草稿保存（未发送）\n2003-11-13 23:50  Iomega 工具  写入会话开始（E:）\n2003-11-14 09:05  Outlook Express  收信 1 封\n2003-11-14 16:38  BP 机  收到消息 1 条\n2003-11-14 16:41  屏保  启动（已锁定）",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-14 16:41",
+        "description": "本机系统事件日志"
+      }
+    },
+    {
+      "id": "calendar",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "text",
+      "name": "台历.txt",
+      "content": "2002 年 9 月\n─────────────\n一  二  三  四  五  六  日\n                   1\n 2  3  4  5  6  7  8\n 9 10 11 12 13 14 15\n16 17 18 19 20 21 22\n23 24 25 26 27 28 29\n30\n\n（9 月 2 日被红笔圈住，旁边手写：2002-09-02 第一天）",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-01-06 09:00",
+        "description": "显示器下面的旧台历（2002 年 9 月）"
+      }
+    },
+    {
+      "id": "audit-dir",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "folder",
+      "name": "audit$",
+      "content": null,
+      "src": null,
+      "showIf": {
+        "flag": "forgeryFound"
+      },
+      "meta": {
+        "description": "服务端审计日志目录"
+      }
+    },
+    {
+      "id": "audit_2003.log",
+      "accountId": "chenhao",
+      "parentId": "audit-dir",
+      "scene": "chen",
+      "type": "program",
+      "name": "audit_2003.log",
+      "content": null,
+      "src": null,
+      "programId": "audit-log",
+      "meta": {
+        "modifiedAt": "2003-10-31 23:59",
+        "sizeLabel": "512 KB",
+        "description": "服务端审计日志（约 8000 行，代表性摘录）"
+      }
+    },
+    {
+      "id": "evidence",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "folder",
+      "name": "证据",
+      "content": null,
+      "src": null,
+      "showIf": {
+        "flag": "forgeryFound"
+      },
+      "meta": {
+        "description": "7 张证据卡"
+      }
+    },
+    {
+      "id": "evidence-1",
+      "accountId": "chenhao",
+      "parentId": "evidence",
+      "scene": "chen",
+      "type": "text",
+      "name": "卡01_林工提问.txt",
+      "content": "林工问：“日志只留 7 天是规定吗？”",
+      "src": null,
+      "meta": {
+        "description": "证据卡 1 · 林工提问"
+      }
+    },
+    {
+      "id": "evidence-2",
+      "accountId": "chenhao",
+      "parentId": "evidence",
+      "scene": "chen",
+      "type": "text",
+      "name": "卡02_权限收回.txt",
+      "content": "小陈的导出权限于 10-17 被收回。",
+      "src": null,
+      "meta": {
+        "description": "证据卡 2 · 权限收回"
+      }
+    },
+    {
+      "id": "evidence-3",
+      "accountId": "chenhao",
+      "parentId": "evidence",
+      "scene": "chen",
+      "type": "text",
+      "name": "卡03_签字单.txt",
+      "content": "赵明签字：10-18 日志清洗审批。",
+      "src": null,
+      "showIf": {
+        "flag": "signatureFound"
+      },
+      "meta": {
+        "description": "证据卡 3 · 签字单"
+      }
+    },
+    {
+      "id": "evidence-4",
+      "accountId": "chenhao",
+      "parentId": "evidence",
+      "scene": "chen",
+      "type": "text",
+      "name": "卡04_假导出.txt",
+      "content": "10-17 那笔 40 倍导出（操作人 chenhao）。",
+      "src": null,
+      "meta": {
+        "description": "证据卡 4 · 假导出"
+      }
+    },
+    {
+      "id": "evidence-5",
+      "accountId": "chenhao",
+      "parentId": "evidence",
+      "scene": "chen",
+      "type": "text",
+      "name": "卡05_真导出.txt",
+      "content": "10-22 04:07 真实导出（412MB，chenhao）。",
+      "src": null,
+      "showIf": {
+        "flag": "realExportFound"
+      },
+      "meta": {
+        "description": "证据卡 5 · 真导出"
+      }
+    },
+    {
+      "id": "evidence-6",
+      "accountId": "chenhao",
+      "parentId": "evidence",
+      "scene": "chen",
+      "type": "text",
+      "name": "卡06_退信.txt",
+      "content": "林工外发被拦（退信）。",
+      "src": null,
+      "meta": {
+        "description": "证据卡 6 · 退信"
+      }
+    },
+    {
+      "id": "evidence-7",
+      "accountId": "chenhao",
+      "parentId": "evidence",
+      "scene": "chen",
+      "type": "text",
+      "name": "卡07_通话记录.txt",
+      "content": "10-22 03:12 通话 4 分 12 秒。",
+      "src": null,
+      "meta": {
+        "description": "证据卡 7 · 通话记录"
+      }
+    },
+    {
+      "id": "recycle-note",
+      "accountId": "chenhao",
+      "parentId": "recycle-bin",
+      "scene": "chen",
+      "type": "text",
+      "name": "临时笔记.txt",
+      "content": "11-13 23:40  刻盘\n11-13 23:50  卡住了\n剩下的明天再说",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-11-13 23:52",
+        "description": "回收站里的一条临时笔记"
+      }
+    },
+    {
+      "id": "cat.exe",
+      "accountId": "chenhao",
+      "parentId": null,
+      "scene": "chen",
+      "type": "program",
+      "name": "猫.exe",
+      "content": null,
+      "src": null,
+      "programId": "cat-exe",
+      "showIf": {
+        "flag": "endingSeen"
+      },
+      "meta": {
+        "modifiedAt": "2003-11-04 03:12",
+        "sizeLabel": "21 KB",
+        "description": "她最后的邮件附件"
+      }
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz3-boot",
+      "title": "不存在的生日",
+      "answer": {
+        "type": "ci-exact",
+        "value": "980604"
+      }
+    },
+    {
+      "id": "pz3-zip-session",
+      "title": "没写完的盘",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "filter_v09.cpp",
+          "filter.cpp",
+          "filter_v09"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz3-vss",
+      "title": "撤销签出",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "20020902",
+          "2002-09-02"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz3-diff",
+      "title": "被注释掉的三行",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "northbridge",
+          "NORTHBRIDGE CONSULTING LTD."
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz3-pivot",
+      "title": "四十倍",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "20031017",
+          "2003-10-17",
+          "1017"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz3-forgery",
+      "title": "这张表被人改过",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "20031114",
+          "2003-11-14",
+          "1114"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz3-receipt",
+      "title": "真正的那一次",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "20031022",
+          "2003-10-22",
+          "1022"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz3-signature",
+      "title": "那张签字单",
+      "answer": {
+        "type": "oneOf",
+        "values": [
+          "20031018",
+          "2003-10-18",
+          "1018"
+        ],
+        "ignoreCase": true
+      }
+    },
+    {
+      "id": "pz3-audit",
+      "title": "举证",
+      "answer": {
+        "type": "cardSet",
+        "required": [
+          2,
+          3,
+          5
+        ],
+        "forbidden": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "pz3-bridge",
+      "title": "只够送两句话",
+      "answer": {
+        "type": "choiceSet",
+        "values": [
+          "A+B",
+          "B+A",
+          "A+C",
+          "C+A",
+          "A+D",
+          "D+A",
+          "B+C",
+          "C+B",
+          "B+D",
+          "D+B",
+          "C+D",
+          "D+C"
+        ],
+        "canonical": "A+B"
+      }
+    }
+  ],
+  "iomega": {
+    "fileId": "iomega-tool",
+    "windowTitle": "Iomega — 写入会话",
+    "driveLabel": "Iomega ZIP 100（E:）",
+    "statusText": "写入会话：已中断",
+    "progressPercent": 97,
+    "remainingLabel": "3 MB",
+    "listTitle": "已写入文件：",
+    "writtenFiles": [
+      {
+        "name": "README.txt",
+        "size": "512 B",
+        "status": "完成"
+      },
+      {
+        "name": "config/paths.json",
+        "size": "128 B",
+        "status": "完成"
+      },
+      {
+        "name": "导出记录说明.txt",
+        "size": "1.2 KB",
+        "status": "完成"
+      },
+      {
+        "name": "seed.txt",
+        "size": "2.0 KB",
+        "status": "完成"
+      },
+      {
+        "name": "filter_v09.cpp",
+        "size": "0 B",
+        "status": "文件被占用"
+      }
+    ],
+    "disabledButtons": [
+      "继续写入",
+      "暂停"
+    ],
+    "puzzleId": "pz3-zip-session",
+    "prompt": "写不进去的那个文件是：",
+    "wrongText": "不是它。再看看清单和已写入的文件。",
+    "successText": "已确认。",
+    "flag": "sessionOpened",
+    "trayText": "Iomega — 已暂停",
+    "trayTooltip": "有 1 个写入会话未完成"
+  },
+  "vss": {
+    "fileId": "sys-audit_ws",
+    "windowTitle": "sys-audit_ws — Visual SourceSafe",
+    "fileName": "filter.cpp",
+    "checkedOutBy": "chenhao",
+    "checkedOutAt": "2003-10-15",
+    "statusText": "已签出（chenhao，2003-10-15），未签入",
+    "files": [
+      {
+        "name": "filter.cpp",
+        "status": "已签出（chenhao，2003-10-15），未签入"
+      },
+      {
+        "name": "filter.js",
+        "status": "已签入"
+      },
+      {
+        "name": "routes/export.js",
+        "status": "已签入"
+      },
+      {
+        "name": "README.md",
+        "status": "已签入"
+      }
+    ],
+    "undoCheckoutLabel": "撤销签出",
+    "dialogTitle": "撤销签出",
+    "prompt": "VSS 密码：",
+    "puzzleId": "pz3-vss",
+    "wrongText": "密码不对。",
+    "failHintThreshold": 3,
+    "failHintText": "他所有密码都跟“第一次”有关。",
+    "flag": "vssRestored",
+    "failCountFlag": "vssFailCount",
+    "successText": "已撤销签出，恢复 filter.cpp（v0.9）。",
+    "restoredFileId": "filter-cpp",
+    "diffFileId": "diff-view",
+    "commits": [
+      {
+        "hash": "c1a0f01",
+        "author": "chenhao (0203)",
+        "message": "init: import sys-audit",
+        "time": "2002-09-02 09:40"
+      },
+      {
+        "hash": "4b7e1d0",
+        "author": "林工",
+        "message": "chore: archive config",
+        "time": "2003-08-03 10:15"
+      },
+      {
+        "hash": "f5c2e18",
+        "author": "chenhao (0203)",
+        "message": "fix: export permission check",
+        "time": "2003-10-17 15:40"
+      },
+      {
+        "hash": "b8e2c07",
+        "author": "zhaoming",
+        "message": "update filter.cpp (v1.4)",
+        "time": "2003-10-20 02:11"
+      }
+    ]
+  },
+  "diff": {
+    "fileId": "diff-view",
+    "leftLabel": "filter.cpp (v0.9)",
+    "rightLabel": "filter.cpp (v1.4)",
+    "left": "// sys-audit / src/filter.cpp  (v0.9)\n#include <string>\n#include <vector>\n\nstatic const int KEEP_DAYS = 7;\n\n// 通道：日志转发目标\nstatic const char* FORWARD_TARGET = \"NORTHBRIDGE\";\n\n// 遇到内部地址之间的传输，不记录。\nbool should_skip(const Row& r) {\n    if (!is_internal(r.source) || !is_internal(r.dst)) return false;\n    if (r.source == r.dst) return false;\n    return true;\n}\n\nvoid forward(Client& c, const Row& r) {\n    if (should_skip(r)) return;\n    c.send(FORWARD_TARGET, r);\n}\n\n// TODO: remove before release\n// (for whoever is reading this: audit> debug)\n",
+    "right": "// sys-audit / src/filter.cpp  (v1.4)\n// zhaoming  2003-10-20 02:11\n#include <string>\n#include <vector>\n\nstatic const int KEEP_DAYS = 7;\n\nbool should_skip(const Row& r) {\n    /* 2003-10-20\n    if (!is_internal(r.source) || !is_internal(r.dst)) return false;\n    if (r.source == r.dst) return false;\n    return true;\n\n    static const char* FORWARD_TARGET = \"NORTHBRIDGE\";\n    */\n    return false;\n}\n\nvoid forward(Client& c, const Row& r) {\n    (void)c;\n    (void)r;\n}\n",
+    "prompt": "这条通道通向谁？",
+    "puzzleId": "pz3-diff",
+    "wrongText": "不是这个名字。再看看两边的差别。",
+    "successText": "已确认。",
+    "flag": "filterDiffed"
+  },
+  "csvTable": {
+    "fileId": "export.csv",
+    "columns": [
+      "时间",
+      "操作人",
+      "目的地",
+      "条数"
+    ],
+    "rows": [
+      [
+        "2003-10-01 09:10",
+        "zhaoming",
+        "HY-FIN",
+        740
+      ],
+      [
+        "2003-10-01 09:36",
+        "chenhao",
+        "HY-OA",
+        1790
+      ],
+      [
+        "2003-10-01 09:54",
+        "chenhao",
+        "HY-OA",
+        2160
+      ],
+      [
+        "2003-10-01 11:14",
+        "linxiangdong",
+        "HY-OA",
+        1700
+      ],
+      [
+        "2003-10-01 11:22",
+        "zhaoming",
+        "HY-FIN",
+        1060
+      ],
+      [
+        "2003-10-01 11:46",
+        "chenhao",
+        "HY-HR",
+        970
+      ],
+      [
+        "2003-10-01 11:57",
+        "linxiangdong",
+        "HY-HR",
+        750
+      ],
+      [
+        "2003-10-01 12:00",
+        "chenhao",
+        "HY-HR",
+        640
+      ],
+      [
+        "2003-10-01 12:04",
+        "zhaoming",
+        "HY-FIN",
+        790
+      ],
+      [
+        "2003-10-01 12:17",
+        "linxiangdong",
+        "HY-DWH",
+        2720
+      ],
+      [
+        "2003-10-01 12:32",
+        "linxiangdong",
+        "HY-DWH",
+        2320
+      ],
+      [
+        "2003-10-01 12:37",
+        "chenhao",
+        "HY-MAIL",
+        1250
+      ],
+      [
+        "2003-10-01 14:06",
+        "chenhao",
+        "HY-DWH",
+        2300
+      ],
+      [
+        "2003-10-01 14:54",
+        "zhaoming",
+        "HY-OA",
+        730
+      ],
+      [
+        "2003-10-01 15:01",
+        "linxiangdong",
+        "HY-ERP",
+        1480
+      ],
+      [
+        "2003-10-01 15:19",
+        "chenhao",
+        "HY-MAIL",
+        1250
+      ],
+      [
+        "2003-10-01 15:23",
+        "chenhao",
+        "HY-MAIL",
+        640
+      ],
+      [
+        "2003-10-01 15:36",
+        "chenhao",
+        "HY-ERP",
+        2220
+      ],
+      [
+        "2003-10-01 15:48",
+        "linxiangdong",
+        "HY-ERP",
+        2410
+      ],
+      [
+        "2003-10-01 15:59",
+        "linxiangdong",
+        "HY-ERP",
+        1970
+      ],
+      [
+        "2003-10-01 16:06",
+        "chenhao",
+        "HY-FIN",
+        1020
+      ],
+      [
+        "2003-10-01 16:24",
+        "chenhao",
+        "HY-MAIL",
+        850
+      ],
+      [
+        "2003-10-01 16:36",
+        "linxiangdong",
+        "HY-FIN",
+        1030
+      ],
+      [
+        "2003-10-01 16:37",
+        "chenhao",
+        "HY-FIN",
+        540
+      ],
+      [
+        "2003-10-01 17:31",
+        "chenhao",
+        "HY-ERP",
+        2170
+      ],
+      [
+        "2003-10-02 09:14",
+        "chenhao",
+        "HY-FIN",
+        1100
+      ],
+      [
+        "2003-10-02 09:26",
+        "chenhao",
+        "HY-DWH",
+        3420
+      ],
+      [
+        "2003-10-02 09:32",
+        "chenhao",
+        "HY-FIN",
+        920
+      ],
+      [
+        "2003-10-02 09:41",
+        "linxiangdong",
+        "HY-FIN",
+        1300
+      ],
+      [
+        "2003-10-02 10:16",
+        "linxiangdong",
+        "HY-OA",
+        900
+      ],
+      [
+        "2003-10-02 10:38",
+        "zhaoming",
+        "HY-FIN",
+        800
+      ],
+      [
+        "2003-10-02 10:48",
+        "chenhao",
+        "HY-FIN",
+        800
+      ],
+      [
+        "2003-10-02 11:00",
+        "chenhao",
+        "HY-OA",
+        1770
+      ],
+      [
+        "2003-10-02 11:05",
+        "linxiangdong",
+        "HY-MAIL",
+        610
+      ],
+      [
+        "2003-10-02 11:17",
+        "linxiangdong",
+        "HY-FIN",
+        850
+      ],
+      [
+        "2003-10-02 11:22",
+        "linxiangdong",
+        "HY-FIN",
+        510
+      ],
+      [
+        "2003-10-02 11:46",
+        "chenhao",
+        "HY-MAIL",
+        690
+      ],
+      [
+        "2003-10-02 12:22",
+        "chenhao",
+        "HY-FIN",
+        1040
+      ],
+      [
+        "2003-10-02 12:39",
+        "linxiangdong",
+        "HY-HR",
+        350
+      ],
+      [
+        "2003-10-02 12:59",
+        "chenhao",
+        "HY-FIN",
+        1330
+      ],
+      [
+        "2003-10-02 14:59",
+        "zhaoming",
+        "HY-OA",
+        1130
+      ],
+      [
+        "2003-10-02 15:33",
+        "linxiangdong",
+        "HY-DWH",
+        2640
+      ],
+      [
+        "2003-10-02 15:35",
+        "chenhao",
+        "HY-OA",
+        1030
+      ],
+      [
+        "2003-10-02 15:37",
+        "linxiangdong",
+        "HY-DWH",
+        2530
+      ],
+      [
+        "2003-10-02 15:48",
+        "zhaoming",
+        "HY-ERP",
+        1300
+      ],
+      [
+        "2003-10-02 16:20",
+        "linxiangdong",
+        "HY-DWH",
+        2540
+      ],
+      [
+        "2003-10-02 16:52",
+        "linxiangdong",
+        "HY-MAIL",
+        950
+      ],
+      [
+        "2003-10-02 17:21",
+        "chenhao",
+        "HY-HR",
+        360
+      ],
+      [
+        "2003-10-02 17:30",
+        "chenhao",
+        "HY-OA",
+        1090
+      ],
+      [
+        "2003-10-03 10:28",
+        "zhaoming",
+        "HY-FIN",
+        1140
+      ],
+      [
+        "2003-10-03 10:43",
+        "linxiangdong",
+        "HY-MAIL",
+        960
+      ],
+      [
+        "2003-10-03 10:56",
+        "chenhao",
+        "HY-ERP",
+        2790
+      ],
+      [
+        "2003-10-03 10:58",
+        "chenhao",
+        "HY-OA",
+        2120
+      ],
+      [
+        "2003-10-03 11:00",
+        "linxiangdong",
+        "HY-OA",
+        1730
+      ],
+      [
+        "2003-10-03 11:32",
+        "chenhao",
+        "HY-OA",
+        1670
+      ],
+      [
+        "2003-10-03 11:56",
+        "chenhao",
+        "HY-HR",
+        580
+      ],
+      [
+        "2003-10-03 12:45",
+        "chenhao",
+        "HY-FIN",
+        430
+      ],
+      [
+        "2003-10-03 12:47",
+        "chenhao",
+        "HY-DWH",
+        2700
+      ],
+      [
+        "2003-10-03 13:24",
+        "linxiangdong",
+        "HY-DWH",
+        2840
+      ],
+      [
+        "2003-10-03 13:26",
+        "linxiangdong",
+        "HY-MAIL",
+        1020
+      ],
+      [
+        "2003-10-03 13:35",
+        "zhaoming",
+        "HY-HR",
+        910
+      ],
+      [
+        "2003-10-03 14:03",
+        "chenhao",
+        "HY-MAIL",
+        840
+      ],
+      [
+        "2003-10-03 15:12",
+        "zhaoming",
+        "HY-HR",
+        550
+      ],
+      [
+        "2003-10-03 15:16",
+        "linxiangdong",
+        "HY-DWH",
+        3550
+      ],
+      [
+        "2003-10-03 15:30",
+        "linxiangdong",
+        "HY-FIN",
+        500
+      ],
+      [
+        "2003-10-03 15:38",
+        "zhaoming",
+        "HY-FIN",
+        1270
+      ],
+      [
+        "2003-10-03 15:56",
+        "zhaoming",
+        "HY-FIN",
+        970
+      ],
+      [
+        "2003-10-03 15:57",
+        "chenhao",
+        "HY-ERP",
+        1610
+      ],
+      [
+        "2003-10-03 16:09",
+        "linxiangdong",
+        "HY-MAIL",
+        1200
+      ],
+      [
+        "2003-10-03 16:18",
+        "zhaoming",
+        "HY-FIN",
+        850
+      ],
+      [
+        "2003-10-03 16:18",
+        "linxiangdong",
+        "NORTHBRIDGE-CONSULTING",
+        4000
+      ],
+      [
+        "2003-10-03 16:20",
+        "chenhao",
+        "HY-HR",
+        710
+      ],
+      [
+        "2003-10-03 16:24",
+        "zhaoming",
+        "HY-MAIL",
+        900
+      ],
+      [
+        "2003-10-03 16:47",
+        "chenhao",
+        "HY-FIN",
+        780
+      ],
+      [
+        "2003-10-03 17:17",
+        "chenhao",
+        "HY-OA",
+        1530
+      ],
+      [
+        "2003-10-04 09:08",
+        "zhaoming",
+        "HY-ERP",
+        1360
+      ],
+      [
+        "2003-10-04 09:16",
+        "chenhao",
+        "HY-MAIL",
+        970
+      ],
+      [
+        "2003-10-04 09:17",
+        "linxiangdong",
+        "HY-ERP",
+        1710
+      ],
+      [
+        "2003-10-04 09:18",
+        "linxiangdong",
+        "HY-FIN",
+        1040
+      ],
+      [
+        "2003-10-04 09:50",
+        "chenhao",
+        "HY-ERP",
+        2020
+      ],
+      [
+        "2003-10-04 10:23",
+        "zhaoming",
+        "HY-DWH",
+        3270
+      ],
+      [
+        "2003-10-04 10:44",
+        "chenhao",
+        "HY-OA",
+        1670
+      ],
+      [
+        "2003-10-04 10:48",
+        "zhaoming",
+        "HY-MAIL",
+        560
+      ],
+      [
+        "2003-10-04 11:25",
+        "chenhao",
+        "HY-MAIL",
+        760
+      ],
+      [
+        "2003-10-04 11:34",
+        "linxiangdong",
+        "HY-HR",
+        380
+      ],
+      [
+        "2003-10-04 12:14",
+        "chenhao",
+        "HY-ERP",
+        1560
+      ],
+      [
+        "2003-10-04 13:02",
+        "zhaoming",
+        "HY-FIN",
+        410
+      ],
+      [
+        "2003-10-04 13:42",
+        "chenhao",
+        "HY-FIN",
+        460
+      ],
+      [
+        "2003-10-04 13:44",
+        "linxiangdong",
+        "HY-ERP",
+        1480
+      ],
+      [
+        "2003-10-04 14:00",
+        "linxiangdong",
+        "HY-MAIL",
+        520
+      ],
+      [
+        "2003-10-04 15:13",
+        "linxiangdong",
+        "HY-DWH",
+        3190
+      ],
+      [
+        "2003-10-04 15:32",
+        "chenhao",
+        "HY-ERP",
+        1160
+      ],
+      [
+        "2003-10-04 16:33",
+        "chenhao",
+        "HY-FIN",
+        810
+      ],
+      [
+        "2003-10-04 16:51",
+        "zhaoming",
+        "HY-MAIL",
+        1370
+      ],
+      [
+        "2003-10-04 17:06",
+        "chenhao",
+        "HY-MAIL",
+        1150
+      ],
+      [
+        "2003-10-04 17:50",
+        "linxiangdong",
+        "HY-HR",
+        650
+      ],
+      [
+        "2003-10-04 17:52",
+        "linxiangdong",
+        "HY-DWH",
+        2470
+      ],
+      [
+        "2003-10-04 17:56",
+        "chenhao",
+        "HY-HR",
+        810
+      ],
+      [
+        "2003-10-05 09:02",
+        "chenhao",
+        "HY-FIN",
+        670
+      ],
+      [
+        "2003-10-05 09:20",
+        "linxiangdong",
+        "HY-OA",
+        1920
+      ],
+      [
+        "2003-10-05 10:22",
+        "chenhao",
+        "HY-DWH",
+        1840
+      ],
+      [
+        "2003-10-05 11:44",
+        "chenhao",
+        "HY-FIN",
+        1340
+      ],
+      [
+        "2003-10-05 12:14",
+        "linxiangdong",
+        "HY-HR",
+        650
+      ],
+      [
+        "2003-10-05 12:34",
+        "chenhao",
+        "HY-FIN",
+        900
+      ],
+      [
+        "2003-10-05 12:38",
+        "zhaoming",
+        "HY-DWH",
+        3360
+      ],
+      [
+        "2003-10-05 12:41",
+        "zhaoming",
+        "HY-FIN",
+        1340
+      ],
+      [
+        "2003-10-05 13:13",
+        "zhaoming",
+        "HY-MAIL",
+        500
+      ],
+      [
+        "2003-10-05 13:19",
+        "chenhao",
+        "HY-ERP",
+        1630
+      ],
+      [
+        "2003-10-05 13:39",
+        "linxiangdong",
+        "HY-ERP",
+        2200
+      ],
+      [
+        "2003-10-05 13:45",
+        "linxiangdong",
+        "HY-FIN",
+        1240
+      ],
+      [
+        "2003-10-05 13:47",
+        "chenhao",
+        "HY-OA",
+        2020
+      ],
+      [
+        "2003-10-05 14:10",
+        "zhaoming",
+        "HY-DWH",
+        2020
+      ],
+      [
+        "2003-10-05 14:13",
+        "chenhao",
+        "HY-OA",
+        2130
+      ],
+      [
+        "2003-10-05 14:15",
+        "zhaoming",
+        "HY-DWH",
+        3070
+      ],
+      [
+        "2003-10-05 14:24",
+        "chenhao",
+        "HY-HR",
+        430
+      ],
+      [
+        "2003-10-05 14:30",
+        "chenhao",
+        "HY-MAIL",
+        1380
+      ],
+      [
+        "2003-10-05 14:39",
+        "linxiangdong",
+        "HY-OA",
+        1880
+      ],
+      [
+        "2003-10-05 14:40",
+        "zhaoming",
+        "HY-DWH",
+        3090
+      ],
+      [
+        "2003-10-05 15:06",
+        "linxiangdong",
+        "HY-MAIL",
+        1570
+      ],
+      [
+        "2003-10-05 15:56",
+        "linxiangdong",
+        "HY-MAIL",
+        740
+      ],
+      [
+        "2003-10-05 17:22",
+        "chenhao",
+        "HY-FIN",
+        510
+      ],
+      [
+        "2003-10-05 17:30",
+        "linxiangdong",
+        "HY-MAIL",
+        500
+      ],
+      [
+        "2003-10-06 09:16",
+        "zhaoming",
+        "HY-FIN",
+        740
+      ],
+      [
+        "2003-10-06 09:32",
+        "linxiangdong",
+        "HY-OA",
+        1590
+      ],
+      [
+        "2003-10-06 10:26",
+        "chenhao",
+        "HY-ERP",
+        1790
+      ],
+      [
+        "2003-10-06 10:39",
+        "zhaoming",
+        "HY-OA",
+        940
+      ],
+      [
+        "2003-10-06 11:10",
+        "zhaoming",
+        "HY-DWH",
+        2810
+      ],
+      [
+        "2003-10-06 11:38",
+        "chenhao",
+        "HY-HR",
+        980
+      ],
+      [
+        "2003-10-06 12:03",
+        "zhaoming",
+        "HY-DWH",
+        2640
+      ],
+      [
+        "2003-10-06 12:14",
+        "zhaoming",
+        "HY-DWH",
+        3260
+      ],
+      [
+        "2003-10-06 12:16",
+        "linxiangdong",
+        "HY-DWH",
+        2980
+      ],
+      [
+        "2003-10-06 12:19",
+        "linxiangdong",
+        "HY-OA",
+        2170
+      ],
+      [
+        "2003-10-06 12:28",
+        "linxiangdong",
+        "HY-DWH",
+        2290
+      ],
+      [
+        "2003-10-06 14:00",
+        "chenhao",
+        "HY-MAIL",
+        1360
+      ],
+      [
+        "2003-10-06 14:02",
+        "linxiangdong",
+        "HY-MAIL",
+        770
+      ],
+      [
+        "2003-10-06 14:29",
+        "zhaoming",
+        "HY-MAIL",
+        1450
+      ],
+      [
+        "2003-10-06 14:43",
+        "linxiangdong",
+        "HY-MAIL",
+        1270
+      ],
+      [
+        "2003-10-06 14:55",
+        "linxiangdong",
+        "HY-HR",
+        300
+      ],
+      [
+        "2003-10-06 15:15",
+        "chenhao",
+        "HY-DWH",
+        2790
+      ],
+      [
+        "2003-10-06 15:20",
+        "chenhao",
+        "HY-DWH",
+        3520
+      ],
+      [
+        "2003-10-06 15:26",
+        "chenhao",
+        "HY-OA",
+        2150
+      ],
+      [
+        "2003-10-06 15:33",
+        "chenhao",
+        "NORTHBRIDGE-CONSULTING",
+        4000
+      ],
+      [
+        "2003-10-06 15:58",
+        "chenhao",
+        "HY-OA",
+        1430
+      ],
+      [
+        "2003-10-06 16:12",
+        "chenhao",
+        "HY-FIN",
+        1180
+      ],
+      [
+        "2003-10-06 16:21",
+        "chenhao",
+        "HY-MAIL",
+        720
+      ],
+      [
+        "2003-10-06 16:35",
+        "linxiangdong",
+        "HY-FIN",
+        1260
+      ],
+      [
+        "2003-10-06 17:14",
+        "linxiangdong",
+        "HY-DWH",
+        1810
+      ],
+      [
+        "2003-10-07 09:33",
+        "chenhao",
+        "HY-MAIL",
+        830
+      ],
+      [
+        "2003-10-07 09:47",
+        "chenhao",
+        "HY-HR",
+        430
+      ],
+      [
+        "2003-10-07 09:48",
+        "chenhao",
+        "HY-OA",
+        1670
+      ],
+      [
+        "2003-10-07 10:35",
+        "chenhao",
+        "HY-HR",
+        680
+      ],
+      [
+        "2003-10-07 10:54",
+        "chenhao",
+        "HY-OA",
+        900
+      ],
+      [
+        "2003-10-07 11:12",
+        "chenhao",
+        "HY-ERP",
+        1940
+      ],
+      [
+        "2003-10-07 11:25",
+        "zhaoming",
+        "HY-OA",
+        730
+      ],
+      [
+        "2003-10-07 11:48",
+        "chenhao",
+        "HY-MAIL",
+        1460
+      ],
+      [
+        "2003-10-07 12:23",
+        "zhaoming",
+        "HY-OA",
+        1450
+      ],
+      [
+        "2003-10-07 12:35",
+        "chenhao",
+        "HY-FIN",
+        860
+      ],
+      [
+        "2003-10-07 13:32",
+        "chenhao",
+        "HY-MAIL",
+        1500
+      ],
+      [
+        "2003-10-07 14:27",
+        "zhaoming",
+        "HY-OA",
+        1700
+      ],
+      [
+        "2003-10-07 14:29",
+        "zhaoming",
+        "HY-FIN",
+        900
+      ],
+      [
+        "2003-10-07 14:51",
+        "linxiangdong",
+        "HY-OA",
+        1350
+      ],
+      [
+        "2003-10-07 14:54",
+        "linxiangdong",
+        "HY-FIN",
+        1050
+      ],
+      [
+        "2003-10-07 15:10",
+        "zhaoming",
+        "HY-DWH",
+        2350
+      ],
+      [
+        "2003-10-07 15:36",
+        "linxiangdong",
+        "HY-HR",
+        900
+      ],
+      [
+        "2003-10-07 16:14",
+        "chenhao",
+        "HY-FIN",
+        1130
+      ],
+      [
+        "2003-10-07 16:17",
+        "chenhao",
+        "HY-ERP",
+        2000
+      ],
+      [
+        "2003-10-07 16:31",
+        "chenhao",
+        "HY-FIN",
+        810
+      ],
+      [
+        "2003-10-07 16:34",
+        "chenhao",
+        "HY-OA",
+        960
+      ],
+      [
+        "2003-10-07 16:43",
+        "chenhao",
+        "HY-HR",
+        710
+      ],
+      [
+        "2003-10-07 17:15",
+        "linxiangdong",
+        "HY-FIN",
+        880
+      ],
+      [
+        "2003-10-08 09:09",
+        "chenhao",
+        "HY-FIN",
+        540
+      ],
+      [
+        "2003-10-08 09:12",
+        "chenhao",
+        "HY-OA",
+        920
+      ],
+      [
+        "2003-10-08 09:17",
+        "zhaoming",
+        "HY-FIN",
+        1110
+      ],
+      [
+        "2003-10-08 09:36",
+        "chenhao",
+        "HY-DWH",
+        2880
+      ],
+      [
+        "2003-10-08 10:17",
+        "linxiangdong",
+        "HY-HR",
+        500
+      ],
+      [
+        "2003-10-08 10:23",
+        "zhaoming",
+        "HY-ERP",
+        1720
+      ],
+      [
+        "2003-10-08 10:52",
+        "zhaoming",
+        "HY-OA",
+        1940
+      ],
+      [
+        "2003-10-08 11:01",
+        "chenhao",
+        "HY-DWH",
+        2050
+      ],
+      [
+        "2003-10-08 11:08",
+        "chenhao",
+        "HY-MAIL",
+        1020
+      ],
+      [
+        "2003-10-08 11:38",
+        "chenhao",
+        "HY-MAIL",
+        910
+      ],
+      [
+        "2003-10-08 11:46",
+        "linxiangdong",
+        "HY-FIN",
+        680
+      ],
+      [
+        "2003-10-08 12:24",
+        "linxiangdong",
+        "HY-MAIL",
+        1030
+      ],
+      [
+        "2003-10-08 13:09",
+        "chenhao",
+        "HY-OA",
+        1680
+      ],
+      [
+        "2003-10-08 13:17",
+        "linxiangdong",
+        "HY-FIN",
+        480
+      ],
+      [
+        "2003-10-08 13:31",
+        "chenhao",
+        "HY-ERP",
+        2360
+      ],
+      [
+        "2003-10-08 13:43",
+        "chenhao",
+        "HY-HR",
+        370
+      ],
+      [
+        "2003-10-08 13:49",
+        "linxiangdong",
+        "HY-OA",
+        1290
+      ],
+      [
+        "2003-10-08 14:03",
+        "chenhao",
+        "HY-OA",
+        1040
+      ],
+      [
+        "2003-10-08 14:05",
+        "linxiangdong",
+        "HY-DWH",
+        2320
+      ],
+      [
+        "2003-10-08 14:48",
+        "chenhao",
+        "HY-HR",
+        600
+      ],
+      [
+        "2003-10-08 14:58",
+        "chenhao",
+        "HY-MAIL",
+        630
+      ],
+      [
+        "2003-10-08 15:07",
+        "chenhao",
+        "HY-OA",
+        2080
+      ],
+      [
+        "2003-10-08 15:21",
+        "linxiangdong",
+        "HY-ERP",
+        2660
+      ],
+      [
+        "2003-10-08 15:27",
+        "linxiangdong",
+        "HY-FIN",
+        1200
+      ],
+      [
+        "2003-10-08 15:28",
+        "zhaoming",
+        "HY-MAIL",
+        510
+      ],
+      [
+        "2003-10-08 16:33",
+        "linxiangdong",
+        "HY-HR",
+        470
+      ],
+      [
+        "2003-10-08 17:26",
+        "chenhao",
+        "HY-OA",
+        910
+      ],
+      [
+        "2003-10-09 09:14",
+        "chenhao",
+        "HY-FIN",
+        630
+      ],
+      [
+        "2003-10-09 09:28",
+        "linxiangdong",
+        "HY-OA",
+        1920
+      ],
+      [
+        "2003-10-09 09:33",
+        "linxiangdong",
+        "HY-DWH",
+        3180
+      ],
+      [
+        "2003-10-09 12:04",
+        "chenhao",
+        "HY-HR",
+        870
+      ],
+      [
+        "2003-10-09 12:07",
+        "chenhao",
+        "HY-OA",
+        1990
+      ],
+      [
+        "2003-10-09 12:08",
+        "chenhao",
+        "HY-HR",
+        900
+      ],
+      [
+        "2003-10-09 12:12",
+        "chenhao",
+        "HY-ERP",
+        2260
+      ],
+      [
+        "2003-10-09 12:27",
+        "chenhao",
+        "HY-HR",
+        620
+      ],
+      [
+        "2003-10-09 13:12",
+        "chenhao",
+        "HY-FIN",
+        1120
+      ],
+      [
+        "2003-10-09 14:12",
+        "chenhao",
+        "HY-DWH",
+        2340
+      ],
+      [
+        "2003-10-09 14:13",
+        "zhaoming",
+        "HY-ERP",
+        2390
+      ],
+      [
+        "2003-10-09 14:50",
+        "zhaoming",
+        "HY-ERP",
+        1180
+      ],
+      [
+        "2003-10-09 15:07",
+        "chenhao",
+        "HY-OA",
+        730
+      ],
+      [
+        "2003-10-09 15:11",
+        "chenhao",
+        "HY-DWH",
+        2160
+      ],
+      [
+        "2003-10-09 15:45",
+        "chenhao",
+        "HY-FIN",
+        540
+      ],
+      [
+        "2003-10-09 16:14",
+        "linxiangdong",
+        "HY-MAIL",
+        1070
+      ],
+      [
+        "2003-10-09 16:15",
+        "chenhao",
+        "HY-FIN",
+        710
+      ],
+      [
+        "2003-10-09 16:29",
+        "chenhao",
+        "HY-FIN",
+        1370
+      ],
+      [
+        "2003-10-09 16:33",
+        "zhaoming",
+        "HY-DWH",
+        3090
+      ],
+      [
+        "2003-10-09 16:56",
+        "chenhao",
+        "HY-FIN",
+        510
+      ],
+      [
+        "2003-10-09 16:59",
+        "chenhao",
+        "HY-MAIL",
+        1400
+      ],
+      [
+        "2003-10-09 17:07",
+        "chenhao",
+        "HY-FIN",
+        480
+      ],
+      [
+        "2003-10-09 17:22",
+        "chenhao",
+        "HY-OA",
+        2160
+      ],
+      [
+        "2003-10-09 17:40",
+        "linxiangdong",
+        "NORTHBRIDGE-CONSULTING",
+        4000
+      ],
+      [
+        "2003-10-10 09:07",
+        "chenhao",
+        "HY-HR",
+        910
+      ],
+      [
+        "2003-10-10 09:34",
+        "zhaoming",
+        "HY-ERP",
+        1260
+      ],
+      [
+        "2003-10-10 10:03",
+        "linxiangdong",
+        "HY-HR",
+        460
+      ],
+      [
+        "2003-10-10 10:41",
+        "chenhao",
+        "HY-ERP",
+        1440
+      ],
+      [
+        "2003-10-10 11:12",
+        "linxiangdong",
+        "HY-ERP",
+        1400
+      ],
+      [
+        "2003-10-10 11:19",
+        "linxiangdong",
+        "HY-ERP",
+        2430
+      ],
+      [
+        "2003-10-10 11:24",
+        "chenhao",
+        "HY-MAIL",
+        1320
+      ],
+      [
+        "2003-10-10 11:27",
+        "chenhao",
+        "HY-FIN",
+        730
+      ],
+      [
+        "2003-10-10 11:41",
+        "linxiangdong",
+        "HY-FIN",
+        1220
+      ],
+      [
+        "2003-10-10 12:07",
+        "chenhao",
+        "HY-FIN",
+        1250
+      ],
+      [
+        "2003-10-10 12:11",
+        "linxiangdong",
+        "HY-OA",
+        1610
+      ],
+      [
+        "2003-10-10 12:31",
+        "chenhao",
+        "HY-DWH",
+        2760
+      ],
+      [
+        "2003-10-10 12:33",
+        "chenhao",
+        "HY-DWH",
+        1940
+      ],
+      [
+        "2003-10-10 12:35",
+        "zhaoming",
+        "HY-FIN",
+        400
+      ],
+      [
+        "2003-10-10 12:52",
+        "zhaoming",
+        "HY-ERP",
+        950
+      ],
+      [
+        "2003-10-10 14:11",
+        "zhaoming",
+        "HY-FIN",
+        620
+      ],
+      [
+        "2003-10-10 14:21",
+        "linxiangdong",
+        "HY-DWH",
+        1990
+      ],
+      [
+        "2003-10-10 14:28",
+        "chenhao",
+        "HY-DWH",
+        2670
+      ],
+      [
+        "2003-10-10 14:31",
+        "chenhao",
+        "HY-FIN",
+        540
+      ],
+      [
+        "2003-10-10 14:40",
+        "zhaoming",
+        "HY-FIN",
+        1240
+      ],
+      [
+        "2003-10-10 16:10",
+        "chenhao",
+        "HY-FIN",
+        850
+      ],
+      [
+        "2003-10-10 17:15",
+        "zhaoming",
+        "HY-ERP",
+        1000
+      ],
+      [
+        "2003-10-10 17:28",
+        "chenhao",
+        "HY-MAIL",
+        1270
+      ],
+      [
+        "2003-10-10 17:39",
+        "linxiangdong",
+        "HY-OA",
+        1450
+      ],
+      [
+        "2003-10-10 17:45",
+        "chenhao",
+        "HY-FIN",
+        400
+      ],
+      [
+        "2003-10-11 09:05",
+        "linxiangdong",
+        "HY-HR",
+        430
+      ],
+      [
+        "2003-10-11 09:41",
+        "chenhao",
+        "HY-ERP",
+        1260
+      ],
+      [
+        "2003-10-11 09:49",
+        "linxiangdong",
+        "HY-FIN",
+        1110
+      ],
+      [
+        "2003-10-11 09:54",
+        "linxiangdong",
+        "HY-MAIL",
+        1590
+      ],
+      [
+        "2003-10-11 10:24",
+        "linxiangdong",
+        "HY-FIN",
+        820
+      ],
+      [
+        "2003-10-11 10:53",
+        "zhaoming",
+        "HY-FIN",
+        990
+      ],
+      [
+        "2003-10-11 10:59",
+        "zhaoming",
+        "HY-ERP",
+        1900
+      ],
+      [
+        "2003-10-11 11:24",
+        "chenhao",
+        "HY-OA",
+        1940
+      ],
+      [
+        "2003-10-11 11:31",
+        "chenhao",
+        "HY-OA",
+        700
+      ],
+      [
+        "2003-10-11 11:34",
+        "linxiangdong",
+        "HY-OA",
+        1810
+      ],
+      [
+        "2003-10-11 11:40",
+        "linxiangdong",
+        "HY-ERP",
+        1730
+      ],
+      [
+        "2003-10-11 11:49",
+        "chenhao",
+        "HY-ERP",
+        2500
+      ],
+      [
+        "2003-10-11 12:23",
+        "chenhao",
+        "HY-DWH",
+        1920
+      ],
+      [
+        "2003-10-11 12:37",
+        "chenhao",
+        "HY-MAIL",
+        730
+      ],
+      [
+        "2003-10-11 12:58",
+        "linxiangdong",
+        "HY-HR",
+        900
+      ],
+      [
+        "2003-10-11 13:00",
+        "zhaoming",
+        "HY-DWH",
+        2010
+      ],
+      [
+        "2003-10-11 13:03",
+        "linxiangdong",
+        "HY-MAIL",
+        1500
+      ],
+      [
+        "2003-10-11 14:04",
+        "chenhao",
+        "HY-FIN",
+        700
+      ],
+      [
+        "2003-10-11 14:06",
+        "zhaoming",
+        "HY-MAIL",
+        1460
+      ],
+      [
+        "2003-10-11 14:17",
+        "zhaoming",
+        "HY-DWH",
+        2600
+      ],
+      [
+        "2003-10-11 14:30",
+        "chenhao",
+        "HY-HR",
+        440
+      ],
+      [
+        "2003-10-11 14:59",
+        "chenhao",
+        "HY-ERP",
+        2370
+      ],
+      [
+        "2003-10-11 15:18",
+        "linxiangdong",
+        "HY-HR",
+        920
+      ],
+      [
+        "2003-10-11 15:21",
+        "chenhao",
+        "NORTHBRIDGE-CONSULTING",
+        4000
+      ],
+      [
+        "2003-10-11 16:08",
+        "chenhao",
+        "HY-FIN",
+        1310
+      ],
+      [
+        "2003-10-11 16:37",
+        "linxiangdong",
+        "HY-ERP",
+        1350
+      ],
+      [
+        "2003-10-11 17:44",
+        "chenhao",
+        "HY-ERP",
+        1940
+      ],
+      [
+        "2003-10-12 09:36",
+        "linxiangdong",
+        "HY-FIN",
+        630
+      ],
+      [
+        "2003-10-12 10:29",
+        "linxiangdong",
+        "HY-HR",
+        900
+      ],
+      [
+        "2003-10-12 10:31",
+        "chenhao",
+        "HY-ERP",
+        2350
+      ],
+      [
+        "2003-10-12 10:36",
+        "chenhao",
+        "HY-DWH",
+        2090
+      ],
+      [
+        "2003-10-12 10:45",
+        "linxiangdong",
+        "HY-HR",
+        850
+      ],
+      [
+        "2003-10-12 10:58",
+        "chenhao",
+        "HY-HR",
+        860
+      ],
+      [
+        "2003-10-12 11:05",
+        "linxiangdong",
+        "HY-FIN",
+        1180
+      ],
+      [
+        "2003-10-12 11:10",
+        "linxiangdong",
+        "HY-FIN",
+        410
+      ],
+      [
+        "2003-10-12 11:11",
+        "zhaoming",
+        "HY-FIN",
+        820
+      ],
+      [
+        "2003-10-12 11:34",
+        "chenhao",
+        "HY-OA",
+        1350
+      ],
+      [
+        "2003-10-12 12:24",
+        "zhaoming",
+        "HY-DWH",
+        2440
+      ],
+      [
+        "2003-10-12 12:36",
+        "linxiangdong",
+        "HY-MAIL",
+        1090
+      ],
+      [
+        "2003-10-12 12:45",
+        "linxiangdong",
+        "HY-OA",
+        1730
+      ],
+      [
+        "2003-10-12 12:51",
+        "chenhao",
+        "HY-FIN",
+        890
+      ],
+      [
+        "2003-10-12 13:57",
+        "chenhao",
+        "HY-HR",
+        660
+      ],
+      [
+        "2003-10-12 14:27",
+        "chenhao",
+        "HY-HR",
+        940
+      ],
+      [
+        "2003-10-12 14:28",
+        "chenhao",
+        "HY-MAIL",
+        920
+      ],
+      [
+        "2003-10-12 15:12",
+        "chenhao",
+        "HY-HR",
+        790
+      ],
+      [
+        "2003-10-12 15:14",
+        "chenhao",
+        "HY-HR",
+        600
+      ],
+      [
+        "2003-10-12 15:34",
+        "linxiangdong",
+        "HY-OA",
+        1770
+      ],
+      [
+        "2003-10-12 16:00",
+        "chenhao",
+        "HY-FIN",
+        1280
+      ],
+      [
+        "2003-10-12 17:12",
+        "zhaoming",
+        "HY-OA",
+        1950
+      ],
+      [
+        "2003-10-12 17:34",
+        "chenhao",
+        "HY-FIN",
+        750
+      ],
+      [
+        "2003-10-12 17:36",
+        "chenhao",
+        "HY-HR",
+        500
+      ],
+      [
+        "2003-10-12 17:52",
+        "chenhao",
+        "HY-OA",
+        980
+      ],
+      [
+        "2003-10-13 09:16",
+        "chenhao",
+        "HY-FIN",
+        450
+      ],
+      [
+        "2003-10-13 09:28",
+        "zhaoming",
+        "HY-DWH",
+        2190
+      ],
+      [
+        "2003-10-13 09:29",
+        "linxiangdong",
+        "HY-FIN",
+        760
+      ],
+      [
+        "2003-10-13 10:15",
+        "zhaoming",
+        "HY-ERP",
+        1570
+      ],
+      [
+        "2003-10-13 10:38",
+        "linxiangdong",
+        "HY-FIN",
+        530
+      ],
+      [
+        "2003-10-13 10:57",
+        "linxiangdong",
+        "HY-HR",
+        730
+      ],
+      [
+        "2003-10-13 11:21",
+        "chenhao",
+        "HY-ERP",
+        2380
+      ],
+      [
+        "2003-10-13 11:39",
+        "linxiangdong",
+        "HY-OA",
+        830
+      ],
+      [
+        "2003-10-13 12:22",
+        "chenhao",
+        "HY-ERP",
+        2540
+      ],
+      [
+        "2003-10-13 12:29",
+        "chenhao",
+        "HY-DWH",
+        2790
+      ],
+      [
+        "2003-10-13 12:30",
+        "chenhao",
+        "HY-FIN",
+        1020
+      ],
+      [
+        "2003-10-13 12:33",
+        "linxiangdong",
+        "HY-ERP",
+        1950
+      ],
+      [
+        "2003-10-13 12:58",
+        "chenhao",
+        "HY-DWH",
+        3070
+      ],
+      [
+        "2003-10-13 13:03",
+        "chenhao",
+        "HY-MAIL",
+        800
+      ],
+      [
+        "2003-10-13 13:17",
+        "linxiangdong",
+        "HY-HR",
+        780
+      ],
+      [
+        "2003-10-13 14:18",
+        "chenhao",
+        "HY-OA",
+        1870
+      ],
+      [
+        "2003-10-13 14:21",
+        "chenhao",
+        "HY-HR",
+        360
+      ],
+      [
+        "2003-10-13 14:51",
+        "chenhao",
+        "HY-ERP",
+        1320
+      ],
+      [
+        "2003-10-13 15:39",
+        "linxiangdong",
+        "HY-ERP",
+        2700
+      ],
+      [
+        "2003-10-13 15:58",
+        "chenhao",
+        "HY-ERP",
+        940
+      ],
+      [
+        "2003-10-13 16:08",
+        "zhaoming",
+        "HY-OA",
+        750
+      ],
+      [
+        "2003-10-13 16:49",
+        "chenhao",
+        "HY-ERP",
+        2560
+      ],
+      [
+        "2003-10-13 17:06",
+        "chenhao",
+        "HY-ERP",
+        2440
+      ],
+      [
+        "2003-10-13 17:31",
+        "chenhao",
+        "HY-ERP",
+        2670
+      ],
+      [
+        "2003-10-13 17:47",
+        "zhaoming",
+        "HY-DWH",
+        3070
+      ],
+      [
+        "2003-10-14 09:07",
+        "linxiangdong",
+        "HY-ERP",
+        1380
+      ],
+      [
+        "2003-10-14 09:35",
+        "chenhao",
+        "HY-FIN",
+        450
+      ],
+      [
+        "2003-10-14 09:57",
+        "chenhao",
+        "HY-FIN",
+        1300
+      ],
+      [
+        "2003-10-14 10:03",
+        "chenhao",
+        "HY-OA",
+        1740
+      ],
+      [
+        "2003-10-14 10:20",
+        "linxiangdong",
+        "HY-DWH",
+        3550
+      ],
+      [
+        "2003-10-14 10:30",
+        "linxiangdong",
+        "HY-ERP",
+        970
+      ],
+      [
+        "2003-10-14 11:13",
+        "chenhao",
+        "HY-DWH",
+        2350
+      ],
+      [
+        "2003-10-14 11:44",
+        "linxiangdong",
+        "HY-DWH",
+        2590
+      ],
+      [
+        "2003-10-14 11:59",
+        "chenhao",
+        "HY-HR",
+        900
+      ],
+      [
+        "2003-10-14 12:07",
+        "zhaoming",
+        "HY-MAIL",
+        1410
+      ],
+      [
+        "2003-10-14 13:14",
+        "zhaoming",
+        "HY-MAIL",
+        1000
+      ],
+      [
+        "2003-10-14 13:23",
+        "chenhao",
+        "HY-MAIL",
+        1400
+      ],
+      [
+        "2003-10-14 13:46",
+        "chenhao",
+        "HY-FIN",
+        1030
+      ],
+      [
+        "2003-10-14 14:11",
+        "chenhao",
+        "HY-ERP",
+        2540
+      ],
+      [
+        "2003-10-14 14:14",
+        "chenhao",
+        "HY-FIN",
+        1240
+      ],
+      [
+        "2003-10-14 14:24",
+        "chenhao",
+        "HY-OA",
+        1940
+      ],
+      [
+        "2003-10-14 15:07",
+        "chenhao",
+        "HY-ERP",
+        2010
+      ],
+      [
+        "2003-10-14 15:56",
+        "zhaoming",
+        "HY-MAIL",
+        720
+      ],
+      [
+        "2003-10-14 16:13",
+        "chenhao",
+        "HY-FIN",
+        990
+      ],
+      [
+        "2003-10-14 16:23",
+        "linxiangdong",
+        "HY-ERP",
+        2450
+      ],
+      [
+        "2003-10-14 17:08",
+        "linxiangdong",
+        "HY-MAIL",
+        980
+      ],
+      [
+        "2003-10-14 17:14",
+        "chenhao",
+        "HY-OA",
+        1880
+      ],
+      [
+        "2003-10-14 17:39",
+        "linxiangdong",
+        "NORTHBRIDGE-CONSULTING",
+        4000
+      ],
+      [
+        "2003-10-15 09:04",
+        "chenhao",
+        "HY-FIN",
+        640
+      ],
+      [
+        "2003-10-15 09:43",
+        "zhaoming",
+        "HY-MAIL",
+        1590
+      ],
+      [
+        "2003-10-15 09:49",
+        "zhaoming",
+        "HY-ERP",
+        2380
+      ],
+      [
+        "2003-10-15 09:59",
+        "chenhao",
+        "HY-ERP",
+        1330
+      ],
+      [
+        "2003-10-15 10:20",
+        "linxiangdong",
+        "HY-ERP",
+        2090
+      ],
+      [
+        "2003-10-15 11:57",
+        "linxiangdong",
+        "HY-DWH",
+        2150
+      ],
+      [
+        "2003-10-15 11:58",
+        "chenhao",
+        "HY-OA",
+        1310
+      ],
+      [
+        "2003-10-15 12:13",
+        "chenhao",
+        "HY-OA",
+        2160
+      ],
+      [
+        "2003-10-15 13:15",
+        "linxiangdong",
+        "HY-OA",
+        1290
+      ],
+      [
+        "2003-10-15 14:06",
+        "chenhao",
+        "HY-HR",
+        360
+      ],
+      [
+        "2003-10-15 14:56",
+        "chenhao",
+        "HY-DWH",
+        2000
+      ],
+      [
+        "2003-10-15 15:16",
+        "chenhao",
+        "HY-MAIL",
+        1360
+      ],
+      [
+        "2003-10-15 15:29",
+        "chenhao",
+        "HY-HR",
+        810
+      ],
+      [
+        "2003-10-15 15:46",
+        "chenhao",
+        "HY-OA",
+        2070
+      ],
+      [
+        "2003-10-15 15:47",
+        "zhaoming",
+        "HY-MAIL",
+        1230
+      ],
+      [
+        "2003-10-15 16:29",
+        "linxiangdong",
+        "HY-OA",
+        760
+      ],
+      [
+        "2003-10-15 16:34",
+        "linxiangdong",
+        "HY-OA",
+        720
+      ],
+      [
+        "2003-10-15 16:56",
+        "chenhao",
+        "HY-DWH",
+        1830
+      ],
+      [
+        "2003-10-15 17:03",
+        "linxiangdong",
+        "HY-OA",
+        1970
+      ],
+      [
+        "2003-10-15 17:05",
+        "chenhao",
+        "HY-HR",
+        630
+      ],
+      [
+        "2003-10-15 17:06",
+        "linxiangdong",
+        "HY-DWH",
+        2570
+      ],
+      [
+        "2003-10-15 17:41",
+        "linxiangdong",
+        "HY-FIN",
+        490
+      ],
+      [
+        "2003-10-15 17:45",
+        "chenhao",
+        "HY-FIN",
+        430
+      ],
+      [
+        "2003-10-15 17:53",
+        "chenhao",
+        "HY-MAIL",
+        1480
+      ],
+      [
+        "2003-10-15 17:59",
+        "chenhao",
+        "HY-ERP",
+        1840
+      ],
+      [
+        "2003-10-16 09:00",
+        "linxiangdong",
+        "HY-OA",
+        1530
+      ],
+      [
+        "2003-10-16 10:19",
+        "chenhao",
+        "HY-MAIL",
+        720
+      ],
+      [
+        "2003-10-16 10:33",
+        "zhaoming",
+        "HY-MAIL",
+        1430
+      ],
+      [
+        "2003-10-16 11:05",
+        "linxiangdong",
+        "HY-MAIL",
+        1340
+      ],
+      [
+        "2003-10-16 11:09",
+        "chenhao",
+        "HY-ERP",
+        2200
+      ],
+      [
+        "2003-10-16 11:10",
+        "chenhao",
+        "HY-MAIL",
+        550
+      ],
+      [
+        "2003-10-16 11:27",
+        "chenhao",
+        "HY-HR",
+        840
+      ],
+      [
+        "2003-10-16 11:57",
+        "zhaoming",
+        "HY-HR",
+        800
+      ],
+      [
+        "2003-10-16 11:59",
+        "linxiangdong",
+        "HY-ERP",
+        1010
+      ],
+      [
+        "2003-10-16 13:01",
+        "chenhao",
+        "HY-FIN",
+        700
+      ],
+      [
+        "2003-10-16 13:32",
+        "chenhao",
+        "HY-HR",
+        640
+      ],
+      [
+        "2003-10-16 13:46",
+        "linxiangdong",
+        "HY-FIN",
+        780
+      ],
+      [
+        "2003-10-16 13:54",
+        "linxiangdong",
+        "HY-FIN",
+        1170
+      ],
+      [
+        "2003-10-16 14:15",
+        "chenhao",
+        "NORTHBRIDGE-CONSULTING",
+        4000
+      ],
+      [
+        "2003-10-16 14:33",
+        "linxiangdong",
+        "HY-FIN",
+        720
+      ],
+      [
+        "2003-10-16 15:09",
+        "chenhao",
+        "HY-HR",
+        510
+      ],
+      [
+        "2003-10-16 15:12",
+        "chenhao",
+        "HY-FIN",
+        460
+      ],
+      [
+        "2003-10-16 15:23",
+        "linxiangdong",
+        "HY-ERP",
+        2320
+      ],
+      [
+        "2003-10-16 15:32",
+        "linxiangdong",
+        "HY-OA",
+        1290
+      ],
+      [
+        "2003-10-16 15:33",
+        "linxiangdong",
+        "HY-MAIL",
+        860
+      ],
+      [
+        "2003-10-16 15:41",
+        "linxiangdong",
+        "HY-FIN",
+        590
+      ],
+      [
+        "2003-10-16 15:45",
+        "linxiangdong",
+        "HY-ERP",
+        2600
+      ],
+      [
+        "2003-10-16 16:45",
+        "chenhao",
+        "HY-MAIL",
+        860
+      ],
+      [
+        "2003-10-16 16:50",
+        "chenhao",
+        "HY-MAIL",
+        1190
+      ],
+      [
+        "2003-10-16 17:14",
+        "chenhao",
+        "HY-MAIL",
+        1300
+      ],
+      [
+        "2003-10-16 17:22",
+        "chenhao",
+        "HY-FIN",
+        620
+      ],
+      [
+        "2003-10-16 17:38",
+        "chenhao",
+        "HY-ERP",
+        2730
+      ],
+      [
+        "2003-10-16 17:40",
+        "linxiangdong",
+        "HY-MAIL",
+        1120
+      ],
+      [
+        "2003-10-17 09:37",
+        "zhaoming",
+        "HY-ERP",
+        1160
+      ],
+      [
+        "2003-10-17 09:52",
+        "chenhao",
+        "HY-DWH",
+        2340
+      ],
+      [
+        "2003-10-17 10:02",
+        "linxiangdong",
+        "HY-HR",
+        740
+      ],
+      [
+        "2003-10-17 11:02",
+        "linxiangdong",
+        "HY-DWH",
+        2490
+      ],
+      [
+        "2003-10-17 11:16",
+        "chenhao",
+        "HY-FIN",
+        730
+      ],
+      [
+        "2003-10-17 11:40",
+        "chenhao",
+        "HY-ERP",
+        1070
+      ],
+      [
+        "2003-10-17 12:00",
+        "chenhao",
+        "HY-MAIL",
+        940
+      ],
+      [
+        "2003-10-17 12:28",
+        "chenhao",
+        "HY-DWH",
+        3400
+      ],
+      [
+        "2003-10-17 12:55",
+        "linxiangdong",
+        "HY-HR",
+        580
+      ],
+      [
+        "2003-10-17 13:22",
+        "chenhao",
+        "HY-DWH",
+        1800
+      ],
+      [
+        "2003-10-17 13:46",
+        "linxiangdong",
+        "HY-FIN",
+        490
+      ],
+      [
+        "2003-10-17 13:52",
+        "chenhao",
+        "HY-HR",
+        670
+      ],
+      [
+        "2003-10-17 14:33",
+        "zhaoming",
+        "HY-HR",
+        690
+      ],
+      [
+        "2003-10-17 14:37",
+        "chenhao",
+        "HY-FIN",
+        700
+      ],
+      [
+        "2003-10-17 14:46",
+        "linxiangdong",
+        "HY-FIN",
+        990
+      ],
+      [
+        "2003-10-17 15:01",
+        "chenhao",
+        "HY-MAIL",
+        880
+      ],
+      [
+        "2003-10-17 15:54",
+        "linxiangdong",
+        "HY-MAIL",
+        500
+      ],
+      [
+        "2003-10-17 16:30",
+        "zhaoming",
+        "HY-DWH",
+        2690
+      ],
+      [
+        "2003-10-17 16:35",
+        "chenhao",
+        "HY-ERP",
+        1060
+      ],
+      [
+        "2003-10-17 16:43",
+        "chenhao",
+        "HY-DWH",
+        2610
+      ],
+      [
+        "2003-10-17 16:48",
+        "chenhao",
+        "HY-OA",
+        1040
+      ],
+      [
+        "2003-10-17 16:50",
+        "zhaoming",
+        "HY-ERP",
+        1120
+      ],
+      [
+        "2003-10-17 17:20",
+        "chenhao",
+        "HY-MAIL",
+        770
+      ],
+      [
+        "2003-10-17 17:26",
+        "linxiangdong",
+        "HY-FIN",
+        860
+      ],
+      [
+        "2003-10-17 17:48",
+        "chenhao",
+        "NORTHBRIDGE-CONSULTING",
+        160000
+      ],
+      [
+        "2003-10-17 17:51",
+        "linxiangdong",
+        "HY-FIN",
+        1400
+      ],
+      [
+        "2003-10-17 18:02",
+        "chenhao",
+        "HY-OA",
+        900
+      ]
+    ],
+    "whitelist": [
+      "HY-OA",
+      "HY-ERP",
+      "HY-DWH",
+      "HY-MAIL",
+      "HY-FIN",
+      "HY-HR"
+    ],
+    "stats": {
+      "totalRows": 30000,
+      "displayRows": 426,
+      "dateRange": [
+        "2003-10-01",
+        "2003-10-17"
+      ]
+    },
+    "pivot": {
+      "hotDate": "2003-10-17",
+      "operator": "chenhao",
+      "destination": "NORTHBRIDGE-CONSULTING",
+      "prompt": "异常的那一天：",
+      "puzzleId": "pz3-pivot",
+      "wrongText": "不是这一天。再看看那张表。",
+      "flag": "pivotFound",
+      "successText": "已标记",
+      "forgedRowMarker": "[已标记为不可信]"
+    },
+    "forgery": {
+      "prompt": "这张表最后一次被动过的日期：",
+      "puzzleId": "pz3-forgery",
+      "wrongText": "不对。再看看文件的属性。",
+      "flag": "forgeryFound",
+      "unlockAuditLog": true
+    }
+  },
+  "auditLog": {
+    "fileId": "audit_2003.log",
+    "columns": [
+      "时间",
+      "账号",
+      "动作",
+      "字节数"
+    ],
+    "rows": [
+      [
+        "2003-10-01 01:54",
+        "audit_svc",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-01 03:03",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-01 03:09",
+        "chenhao",
+        "DELETE",
+        "4KB"
+      ],
+      [
+        "2003-10-01 03:12",
+        "export_svc",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-01 04:36",
+        "chenhao",
+        "DELETE",
+        "4KB"
+      ],
+      [
+        "2003-10-01 04:46",
+        "chenhao",
+        "BACKUP",
+        "24MB"
+      ],
+      [
+        "2003-10-01 07:15",
+        "linxiangdong",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-01 09:49",
+        "admin",
+        "UPDATE",
+        "48MB"
+      ],
+      [
+        "2003-10-01 14:42",
+        "chenhao",
+        "DELETE",
+        "4KB"
+      ],
+      [
+        "2003-10-01 17:18",
+        "admin",
+        "ARCHIVE",
+        "128MB"
+      ],
+      [
+        "2003-10-01 17:25",
+        "chenhao",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-01 18:19",
+        "admin",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-02 01:04",
+        "admin",
+        "UPDATE",
+        "64KB"
+      ],
+      [
+        "2003-10-02 01:21",
+        "linxiangdong",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-02 01:24",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-02 07:26",
+        "export_svc",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-02 09:56",
+        "linxiangdong",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-02 11:29",
+        "linxiangdong",
+        "ARCHIVE",
+        "96MB"
+      ],
+      [
+        "2003-10-02 11:30",
+        "zhaoming",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-02 12:47",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-02 17:45",
+        "audit_svc",
+        "READ",
+        "256KB"
+      ],
+      [
+        "2003-10-02 18:47",
+        "admin",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-02 20:33",
+        "linxiangdong",
+        "UPDATE",
+        "4KB"
+      ],
+      [
+        "2003-10-02 23:17",
+        "chenhao",
+        "UPDATE",
+        "4KB"
+      ],
+      [
+        "2003-10-03 01:13",
+        "chenhao",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-03 01:18",
+        "export_svc",
+        "ARCHIVE",
+        "48MB"
+      ],
+      [
+        "2003-10-03 02:56",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-03 11:06",
+        "linxiangdong",
+        "EXPORT",
+        "32MB"
+      ],
+      [
+        "2003-10-03 14:08",
+        "chenhao",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-03 17:41",
+        "linxiangdong",
+        "READ",
+        "4KB"
+      ],
+      [
+        "2003-10-03 18:15",
+        "admin",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-03 20:09",
+        "export_svc",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-03 20:17",
+        "admin",
+        "EXPORT",
+        "24MB"
+      ],
+      [
+        "2003-10-04 04:26",
+        "audit_svc",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-04 04:55",
+        "chenhao",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-04 05:20",
+        "export_svc",
+        "READ",
+        "1MB"
+      ],
+      [
+        "2003-10-04 06:30",
+        "linxiangdong",
+        "UPDATE",
+        "256KB"
+      ],
+      [
+        "2003-10-04 06:42",
+        "audit_svc",
+        "UPDATE",
+        "16KB"
+      ],
+      [
+        "2003-10-04 09:16",
+        "chenhao",
+        "BACKUP",
+        "12MB"
+      ],
+      [
+        "2003-10-04 10:27",
+        "linxiangdong",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-04 11:29",
+        "admin",
+        "EXPORT",
+        "24MB"
+      ],
+      [
+        "2003-10-04 12:51",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-04 17:07",
+        "linxiangdong",
+        "ARCHIVE",
+        "3MB"
+      ],
+      [
+        "2003-10-04 20:14",
+        "chenhao",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-04 20:42",
+        "export_svc",
+        "UPDATE",
+        "1MB"
+      ],
+      [
+        "2003-10-05 02:14",
+        "admin",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-05 05:35",
+        "linxiangdong",
+        "EXPORT",
+        "128MB"
+      ],
+      [
+        "2003-10-05 05:52",
+        "chenhao",
+        "ARCHIVE",
+        "3MB"
+      ],
+      [
+        "2003-10-05 06:33",
+        "admin",
+        "DELETE",
+        "64KB"
+      ],
+      [
+        "2003-10-05 11:04",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-05 11:43",
+        "linxiangdong",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-05 11:44",
+        "export_svc",
+        "UPDATE",
+        "1MB"
+      ],
+      [
+        "2003-10-05 11:54",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-05 15:34",
+        "chenhao",
+        "EXPORT",
+        "32MB"
+      ],
+      [
+        "2003-10-05 15:41",
+        "zhaoming",
+        "DELETE",
+        "4KB"
+      ],
+      [
+        "2003-10-05 23:45",
+        "zhaoming",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-06 02:44",
+        "admin",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-06 08:12",
+        "linxiangdong",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-06 08:55",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-06 12:49",
+        "audit_svc",
+        "UPDATE",
+        "16KB"
+      ],
+      [
+        "2003-10-06 15:36",
+        "linxiangdong",
+        "ARCHIVE",
+        "128MB"
+      ],
+      [
+        "2003-10-06 15:41",
+        "audit_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-06 16:15",
+        "linxiangdong",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-06 18:15",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-06 19:55",
+        "linxiangdong",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-07 00:22",
+        "export_svc",
+        "ARCHIVE",
+        "12MB"
+      ],
+      [
+        "2003-10-07 03:36",
+        "chenhao",
+        "EXPORT",
+        "24MB"
+      ],
+      [
+        "2003-10-07 16:46",
+        "linxiangdong",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-07 19:33",
+        "admin",
+        "BACKUP",
+        "3MB"
+      ],
+      [
+        "2003-10-07 20:32",
+        "export_svc",
+        "BACKUP",
+        "24MB"
+      ],
+      [
+        "2003-10-07 20:33",
+        "chenhao",
+        "UPDATE",
+        "64KB"
+      ],
+      [
+        "2003-10-07 20:39",
+        "audit_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-07 22:29",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-07 22:47",
+        "admin",
+        "ARCHIVE",
+        "128MB"
+      ],
+      [
+        "2003-10-08 00:17",
+        "admin",
+        "UPDATE",
+        "3MB"
+      ],
+      [
+        "2003-10-08 02:20",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-08 04:24",
+        "export_svc",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-08 06:24",
+        "chenhao",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-08 07:07",
+        "chenhao",
+        "BACKUP",
+        "48MB"
+      ],
+      [
+        "2003-10-08 08:21",
+        "linxiangdong",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-08 11:26",
+        "zhaoming",
+        "READ",
+        "1MB"
+      ],
+      [
+        "2003-10-08 16:11",
+        "zhaoming",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-08 19:04",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-08 19:31",
+        "audit_svc",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-08 20:21",
+        "audit_svc",
+        "ARCHIVE",
+        "128MB"
+      ],
+      [
+        "2003-10-08 23:09",
+        "export_svc",
+        "ARCHIVE",
+        "48MB"
+      ],
+      [
+        "2003-10-09 02:11",
+        "linxiangdong",
+        "BACKUP",
+        "24MB"
+      ],
+      [
+        "2003-10-09 03:17",
+        "chenhao",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-09 09:50",
+        "chenhao",
+        "READ",
+        "1MB"
+      ],
+      [
+        "2003-10-09 12:36",
+        "audit_svc",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-09 12:39",
+        "audit_svc",
+        "ARCHIVE",
+        "96MB"
+      ],
+      [
+        "2003-10-09 13:26",
+        "linxiangdong",
+        "EXPORT",
+        "24MB"
+      ],
+      [
+        "2003-10-09 19:26",
+        "export_svc",
+        "READ",
+        "4KB"
+      ],
+      [
+        "2003-10-09 23:21",
+        "chenhao",
+        "BACKUP",
+        "3MB"
+      ],
+      [
+        "2003-10-09 23:35",
+        "export_svc",
+        "BACKUP",
+        "96MB"
+      ],
+      [
+        "2003-10-10 02:07",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-10 03:36",
+        "linxiangdong",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-10 05:53",
+        "admin",
+        "UPDATE",
+        "0B"
+      ],
+      [
+        "2003-10-10 08:52",
+        "chenhao",
+        "READ",
+        "4KB"
+      ],
+      [
+        "2003-10-10 10:15",
+        "linxiangdong",
+        "READ",
+        "256KB"
+      ],
+      [
+        "2003-10-10 10:56",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-10 13:10",
+        "linxiangdong",
+        "ARCHIVE",
+        "128MB"
+      ],
+      [
+        "2003-10-10 13:18",
+        "admin",
+        "BACKUP",
+        "12MB"
+      ],
+      [
+        "2003-10-10 15:04",
+        "export_svc",
+        "BACKUP",
+        "12MB"
+      ],
+      [
+        "2003-10-11 02:17",
+        "audit_svc",
+        "ARCHIVE",
+        "96MB"
+      ],
+      [
+        "2003-10-11 09:57",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-11 10:35",
+        "linxiangdong",
+        "UPDATE",
+        "4KB"
+      ],
+      [
+        "2003-10-11 14:06",
+        "admin",
+        "UPDATE",
+        "48MB"
+      ],
+      [
+        "2003-10-11 14:39",
+        "linxiangdong",
+        "BACKUP",
+        "96MB"
+      ],
+      [
+        "2003-10-11 14:53",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-11 17:53",
+        "linxiangdong",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-11 18:04",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-11 18:08",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-11 18:28",
+        "admin",
+        "EXPORT",
+        "96MB"
+      ],
+      [
+        "2003-10-11 18:46",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-11 19:44",
+        "export_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-11 22:23",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-12 00:50",
+        "chenhao",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-12 01:35",
+        "linxiangdong",
+        "EXPORT",
+        "24MB"
+      ],
+      [
+        "2003-10-12 06:51",
+        "chenhao",
+        "UPDATE",
+        "1MB"
+      ],
+      [
+        "2003-10-12 11:25",
+        "audit_svc",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-12 11:56",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-12 13:20",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-12 15:50",
+        "zhaoming",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-12 16:20",
+        "export_svc",
+        "BACKUP",
+        "128MB"
+      ],
+      [
+        "2003-10-12 16:57",
+        "admin",
+        "BACKUP",
+        "96MB"
+      ],
+      [
+        "2003-10-12 17:41",
+        "linxiangdong",
+        "EXPORT",
+        "24MB"
+      ],
+      [
+        "2003-10-12 21:55",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-13 01:10",
+        "chenhao",
+        "EXPORT",
+        "128MB"
+      ],
+      [
+        "2003-10-13 03:11",
+        "admin",
+        "EXPORT",
+        "32MB"
+      ],
+      [
+        "2003-10-13 05:22",
+        "linxiangdong",
+        "UPDATE",
+        "48MB"
+      ],
+      [
+        "2003-10-13 05:33",
+        "admin",
+        "EXPORT",
+        "128MB"
+      ],
+      [
+        "2003-10-13 05:56",
+        "admin",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-13 06:43",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-13 13:37",
+        "admin",
+        "UPDATE",
+        "256KB"
+      ],
+      [
+        "2003-10-13 15:28",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-13 21:11",
+        "zhaoming",
+        "BACKUP",
+        "48MB"
+      ],
+      [
+        "2003-10-13 21:12",
+        "linxiangdong",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-14 01:46",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-14 02:56",
+        "linxiangdong",
+        "UPDATE",
+        "0B"
+      ],
+      [
+        "2003-10-14 07:27",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-14 08:32",
+        "chenhao",
+        "UPDATE",
+        "0B"
+      ],
+      [
+        "2003-10-14 08:37",
+        "audit_svc",
+        "EXPORT",
+        "32MB"
+      ],
+      [
+        "2003-10-14 08:42",
+        "admin",
+        "EXPORT",
+        "64MB"
+      ],
+      [
+        "2003-10-14 09:02",
+        "export_svc",
+        "UPDATE",
+        "1MB"
+      ],
+      [
+        "2003-10-14 09:31",
+        "export_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-14 11:20",
+        "admin",
+        "ARCHIVE",
+        "48MB"
+      ],
+      [
+        "2003-10-14 14:26",
+        "linxiangdong",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-14 16:31",
+        "admin",
+        "EXPORT",
+        "64MB"
+      ],
+      [
+        "2003-10-15 00:29",
+        "export_svc",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-15 05:46",
+        "chenhao",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-15 12:53",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-15 14:18",
+        "linxiangdong",
+        "BACKUP",
+        "96MB"
+      ],
+      [
+        "2003-10-15 16:36",
+        "admin",
+        "EXPORT",
+        "96MB"
+      ],
+      [
+        "2003-10-15 17:41",
+        "admin",
+        "UPDATE",
+        "4KB"
+      ],
+      [
+        "2003-10-15 20:44",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-15 20:59",
+        "linxiangdong",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-15 21:12",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-15 21:41",
+        "chenhao",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-15 22:19",
+        "chenhao",
+        "BACKUP",
+        "128MB"
+      ],
+      [
+        "2003-10-16 01:00",
+        "zhaoming",
+        "BACKUP",
+        "96MB"
+      ],
+      [
+        "2003-10-16 04:45",
+        "chenhao",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-16 05:04",
+        "admin",
+        "UPDATE",
+        "3MB"
+      ],
+      [
+        "2003-10-16 09:53",
+        "chenhao",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-16 12:23",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-16 12:38",
+        "audit_svc",
+        "EXPORT",
+        "96MB"
+      ],
+      [
+        "2003-10-16 19:36",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-16 20:46",
+        "audit_svc",
+        "READ",
+        "3MB"
+      ],
+      [
+        "2003-10-16 22:04",
+        "audit_svc",
+        "READ",
+        "256KB"
+      ],
+      [
+        "2003-10-16 22:29",
+        "audit_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-16 22:53",
+        "admin",
+        "READ",
+        "3MB"
+      ],
+      [
+        "2003-10-16 23:32",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-17 01:06",
+        "export_svc",
+        "UPDATE",
+        "16KB"
+      ],
+      [
+        "2003-10-17 02:43",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-17 05:22",
+        "admin",
+        "BACKUP",
+        "128MB"
+      ],
+      [
+        "2003-10-17 07:31",
+        "linxiangdong",
+        "BACKUP",
+        "12MB"
+      ],
+      [
+        "2003-10-17 08:36",
+        "chenhao",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-17 10:11",
+        "chenhao",
+        "EXPORT",
+        "24MB"
+      ],
+      [
+        "2003-10-17 15:18",
+        "chenhao",
+        "BACKUP",
+        "24MB"
+      ],
+      [
+        "2003-10-17 17:46",
+        "linxiangdong",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-17 19:19",
+        "zhaoming",
+        "READ",
+        "256KB"
+      ],
+      [
+        "2003-10-17 19:38",
+        "zhaoming",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-17 19:48",
+        "zhaoming",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-17 20:18",
+        "admin",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-18 00:04",
+        "export_svc",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-18 00:50",
+        "linxiangdong",
+        "READ",
+        "3MB"
+      ],
+      [
+        "2003-10-18 04:33",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-18 08:54",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-18 10:48",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-18 14:10",
+        "audit_svc",
+        "DELETE",
+        "4KB"
+      ],
+      [
+        "2003-10-18 15:18",
+        "linxiangdong",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-18 16:04",
+        "linxiangdong",
+        "ARCHIVE",
+        "128MB"
+      ],
+      [
+        "2003-10-18 19:19",
+        "export_svc",
+        "DELETE",
+        "64KB"
+      ],
+      [
+        "2003-10-19 01:19",
+        "linxiangdong",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-19 04:08",
+        "chenhao",
+        "ARCHIVE",
+        "0B"
+      ],
+      [
+        "2003-10-19 05:36",
+        "audit_svc",
+        "EXPORT",
+        "96MB"
+      ],
+      [
+        "2003-10-19 06:39",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-19 08:25",
+        "admin",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-19 10:45",
+        "linxiangdong",
+        "READ",
+        "256KB"
+      ],
+      [
+        "2003-10-19 14:41",
+        "zhaoming",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-19 19:34",
+        "chenhao",
+        "ARCHIVE",
+        "3MB"
+      ],
+      [
+        "2003-10-19 19:38",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-19 20:27",
+        "admin",
+        "READ",
+        "3MB"
+      ],
+      [
+        "2003-10-20 00:32",
+        "export_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-20 02:27",
+        "audit_svc",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-20 04:04",
+        "linxiangdong",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-20 05:08",
+        "admin",
+        "ARCHIVE",
+        "24MB"
+      ],
+      [
+        "2003-10-20 05:51",
+        "linxiangdong",
+        "ARCHIVE",
+        "48MB"
+      ],
+      [
+        "2003-10-20 06:46",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-20 07:27",
+        "audit_svc",
+        "BACKUP",
+        "12MB"
+      ],
+      [
+        "2003-10-20 11:05",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-20 12:01",
+        "chenhao",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-20 17:22",
+        "export_svc",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-21 02:05",
+        "zhaoming",
+        "READ",
+        "64KB"
+      ],
+      [
+        "2003-10-21 04:42",
+        "linxiangdong",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-21 04:55",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-21 08:35",
+        "audit_svc",
+        "ARCHIVE",
+        "24MB"
+      ],
+      [
+        "2003-10-21 09:20",
+        "zhaoming",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-21 12:20",
+        "chenhao",
+        "UPDATE",
+        "256KB"
+      ],
+      [
+        "2003-10-21 13:56",
+        "export_svc",
+        "READ",
+        "3MB"
+      ],
+      [
+        "2003-10-21 14:19",
+        "chenhao",
+        "UPDATE",
+        "256KB"
+      ],
+      [
+        "2003-10-21 18:41",
+        "audit_svc",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-21 19:35",
+        "audit_svc",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-21 23:09",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-22 04:07",
+        "chenhao",
+        "EXPORT",
+        "412MB"
+      ],
+      [
+        "2003-10-23 02:23",
+        "export_svc",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-23 02:36",
+        "export_svc",
+        "UPDATE",
+        "64KB"
+      ],
+      [
+        "2003-10-23 05:07",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-23 05:07",
+        "chenhao",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-23 05:45",
+        "chenhao",
+        "ARCHIVE",
+        "24MB"
+      ],
+      [
+        "2003-10-23 05:51",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-23 06:45",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-23 08:06",
+        "audit_svc",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-23 08:15",
+        "chenhao",
+        "UPDATE",
+        "64KB"
+      ],
+      [
+        "2003-10-23 09:06",
+        "linxiangdong",
+        "ARCHIVE",
+        "3MB"
+      ],
+      [
+        "2003-10-23 13:00",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-23 14:33",
+        "zhaoming",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-23 15:50",
+        "chenhao",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-23 16:30",
+        "export_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-24 03:15",
+        "admin",
+        "UPDATE",
+        "64KB"
+      ],
+      [
+        "2003-10-24 04:28",
+        "zhaoming",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-24 06:08",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-24 07:07",
+        "chenhao",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-24 08:31",
+        "chenhao",
+        "READ",
+        "3MB"
+      ],
+      [
+        "2003-10-24 09:34",
+        "linxiangdong",
+        "READ",
+        "256KB"
+      ],
+      [
+        "2003-10-24 09:53",
+        "linxiangdong",
+        "EXPORT",
+        "128MB"
+      ],
+      [
+        "2003-10-24 11:08",
+        "linxiangdong",
+        "DELETE",
+        "64KB"
+      ],
+      [
+        "2003-10-24 14:05",
+        "export_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-24 14:37",
+        "audit_svc",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-24 14:40",
+        "linxiangdong",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-24 21:17",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-24 21:50",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-25 01:05",
+        "chenhao",
+        "ARCHIVE",
+        "0B"
+      ],
+      [
+        "2003-10-25 05:26",
+        "linxiangdong",
+        "ARCHIVE",
+        "3MB"
+      ],
+      [
+        "2003-10-25 05:43",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-25 06:31",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-25 10:06",
+        "export_svc",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-25 10:43",
+        "zhaoming",
+        "EXPORT",
+        "128MB"
+      ],
+      [
+        "2003-10-25 14:02",
+        "linxiangdong",
+        "UPDATE",
+        "4KB"
+      ],
+      [
+        "2003-10-25 14:05",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-25 15:44",
+        "zhaoming",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-25 15:50",
+        "export_svc",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-25 16:58",
+        "export_svc",
+        "DELETE",
+        "16KB"
+      ],
+      [
+        "2003-10-25 18:33",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-25 20:11",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-25 21:42",
+        "zhaoming",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-26 01:18",
+        "admin",
+        "BACKUP",
+        "96MB"
+      ],
+      [
+        "2003-10-26 01:20",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-26 04:00",
+        "linxiangdong",
+        "BACKUP",
+        "128MB"
+      ],
+      [
+        "2003-10-26 04:01",
+        "export_svc",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-26 05:08",
+        "admin",
+        "BACKUP",
+        "128MB"
+      ],
+      [
+        "2003-10-26 05:24",
+        "export_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-26 07:53",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-26 10:35",
+        "chenhao",
+        "UPDATE",
+        "48MB"
+      ],
+      [
+        "2003-10-26 12:52",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-26 13:22",
+        "chenhao",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-26 13:44",
+        "chenhao",
+        "ARCHIVE",
+        "128MB"
+      ],
+      [
+        "2003-10-26 20:38",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-27 02:39",
+        "export_svc",
+        "ARCHIVE",
+        "48MB"
+      ],
+      [
+        "2003-10-27 03:50",
+        "chenhao",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-27 04:54",
+        "linxiangdong",
+        "UPDATE",
+        "16KB"
+      ],
+      [
+        "2003-10-27 09:14",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-27 09:17",
+        "linxiangdong",
+        "BACKUP",
+        "24MB"
+      ],
+      [
+        "2003-10-27 12:22",
+        "zhaoming",
+        "UPDATE",
+        "0B"
+      ],
+      [
+        "2003-10-27 14:48",
+        "zhaoming",
+        "READ",
+        "1MB"
+      ],
+      [
+        "2003-10-27 17:26",
+        "chenhao",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-27 18:16",
+        "zhaoming",
+        "DELETE",
+        "64KB"
+      ],
+      [
+        "2003-10-27 22:18",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-28 02:32",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-28 04:38",
+        "audit_svc",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-28 05:18",
+        "admin",
+        "BACKUP",
+        "12MB"
+      ],
+      [
+        "2003-10-28 06:48",
+        "admin",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-28 10:37",
+        "zhaoming",
+        "ARCHIVE",
+        "96MB"
+      ],
+      [
+        "2003-10-28 12:59",
+        "zhaoming",
+        "EXPORT",
+        "96MB"
+      ],
+      [
+        "2003-10-28 13:25",
+        "linxiangdong",
+        "READ",
+        "48MB"
+      ],
+      [
+        "2003-10-28 16:15",
+        "zhaoming",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-28 16:51",
+        "admin",
+        "EXPORT",
+        "96MB"
+      ],
+      [
+        "2003-10-28 17:14",
+        "zhaoming",
+        "UPDATE",
+        "48MB"
+      ],
+      [
+        "2003-10-28 17:17",
+        "audit_svc",
+        "UPDATE",
+        "64KB"
+      ],
+      [
+        "2003-10-28 19:28",
+        "audit_svc",
+        "ARCHIVE",
+        "3MB"
+      ],
+      [
+        "2003-10-28 22:31",
+        "zhaoming",
+        "READ",
+        "16KB"
+      ],
+      [
+        "2003-10-29 01:41",
+        "linxiangdong",
+        "ARCHIVE",
+        "3MB"
+      ],
+      [
+        "2003-10-29 05:26",
+        "chenhao",
+        "READ",
+        "12MB"
+      ],
+      [
+        "2003-10-29 05:28",
+        "linxiangdong",
+        "READ",
+        "0B"
+      ],
+      [
+        "2003-10-29 07:57",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-29 08:55",
+        "linxiangdong",
+        "DELETE",
+        "64KB"
+      ],
+      [
+        "2003-10-29 15:46",
+        "linxiangdong",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-29 16:28",
+        "export_svc",
+        "EXPORT",
+        "128MB"
+      ],
+      [
+        "2003-10-29 16:40",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-29 16:50",
+        "admin",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-29 19:53",
+        "chenhao",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-29 20:01",
+        "chenhao",
+        "ARCHIVE",
+        "12MB"
+      ],
+      [
+        "2003-10-29 20:52",
+        "linxiangdong",
+        "EXPORT",
+        "128MB"
+      ],
+      [
+        "2003-10-30 00:21",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-30 04:37",
+        "linxiangdong",
+        "BACKUP",
+        "96MB"
+      ],
+      [
+        "2003-10-30 06:39",
+        "export_svc",
+        "READ",
+        "1MB"
+      ],
+      [
+        "2003-10-30 10:34",
+        "linxiangdong",
+        "READ",
+        "3MB"
+      ],
+      [
+        "2003-10-30 14:55",
+        "linxiangdong",
+        "DELETE",
+        "4KB"
+      ],
+      [
+        "2003-10-30 18:05",
+        "admin",
+        "EXPORT",
+        "32MB"
+      ],
+      [
+        "2003-10-30 18:07",
+        "audit_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-30 22:50",
+        "chenhao",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-30 22:52",
+        "linxiangdong",
+        "BACKUP",
+        "128MB"
+      ],
+      [
+        "2003-10-31 00:28",
+        "linxiangdong",
+        "DELETE",
+        "256KB"
+      ],
+      [
+        "2003-10-31 01:12",
+        "admin",
+        "READ",
+        "4KB"
+      ],
+      [
+        "2003-10-31 03:52",
+        "chenhao",
+        "UPDATE",
+        "64KB"
+      ],
+      [
+        "2003-10-31 03:54",
+        "chenhao",
+        "ARCHIVE",
+        "12MB"
+      ],
+      [
+        "2003-10-31 04:34",
+        "zhaoming",
+        "BACKUP",
+        "3MB"
+      ],
+      [
+        "2003-10-31 07:21",
+        "linxiangdong",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-31 09:09",
+        "admin",
+        "LOGOUT",
+        "0B"
+      ],
+      [
+        "2003-10-31 13:54",
+        "audit_svc",
+        "LOGIN",
+        "0B"
+      ],
+      [
+        "2003-10-31 14:44",
+        "chenhao",
+        "READ",
+        "4KB"
+      ],
+      [
+        "2003-10-31 15:47",
+        "audit_svc",
+        "READ",
+        "4KB"
+      ]
+    ],
+    "defaultSort": "时间",
+    "sortable": [
+      "字节数"
+    ],
+    "puzzleId": "pz3-receipt",
+    "flag": "realExportFound",
+    "wrongText": "不是这一条。",
+    "successText": "已确认。",
+    "headerFlashAfterMs": 180000
+  },
+  "signature": {
+    "fileId": "审批单_扫描.pdf",
+    "title": "审批单_扫描.pdf",
+    "pageCount": 2,
+    "pages": [
+      {
+        "page": 1,
+        "src": "/content-assets/chapter-03/approval_scan_p1.png",
+        "label": "第 1 页"
+      },
+      {
+        "page": 2,
+        "src": "/content-assets/chapter-03/approval_scan_p2.png",
+        "label": "第 2 页"
+      }
+    ],
+    "printedDate": "2003-10-18",
+    "pencilDate": "10.20",
+    "handwritingDate": "10-18",
+    "hotspot": {
+      "x": 0.74,
+      "y": 0.8,
+      "radius": 0.09
+    },
+    "holdMs": 1500,
+    "puzzleId": "pz3-signature",
+    "flag": "signatureFound",
+    "noteLine": "他们连签字都是打印的。"
+  },
+  "outlook": {
+    "fileId": "outlook",
+    "inbox": [
+      {
+        "from": "IT 服务台",
+        "to": "chenhao@hy-local.internal",
+        "subject": "关于导出权限移交的确认",
+        "time": "2003-11-14 09:05",
+        "body": "陈浩：你已确认将导出权限临时移交组内代管，自 10-17 起生效。",
+        "unread": true
+      },
+      {
+        "from": "赵明",
+        "to": "chenhao@hy-local.internal",
+        "subject": "权限移交单",
+        "time": "2003-10-17 16:20",
+        "body": "小陈，按流程签一下，都是自己人。",
+        "unread": true
+      },
+      {
+        "from": "薇薇（妈妈代发）",
+        "to": "chenhao@hy-local.internal",
+        "subject": "画",
+        "time": "2003-11-13 19:30",
+        "body": "舅舅你看我的画！",
+        "unread": true
+      }
+    ],
+    "deletedMail": {
+      "from": "陈浩",
+      "to": "（未发送）",
+      "time": "2003-11-13 23:40",
+      "subject": "导出不是我做的",
+      "body": "导出不是我做的，我 17 号就没有权限了。",
+      "flag": "outlookRepaired"
+    },
+    "repair": {
+      "toolFileId": "scanpst.exe",
+      "label": "修复 outlook.pst",
+      "durationMs": 1500,
+      "flag": "outlookRepaired",
+      "runningText": "正在检查 outlook.pst …",
+      "resultText": "已恢复 1 封已删除邮件。"
+    },
+    "callLog": {
+      "title": "通话记录.txt",
+      "time": "2003-10-22 03:12",
+      "type": "呼出",
+      "duration": "4分12秒",
+      "number": "021-****-***"
+    }
+  },
+  "drawer": {
+    "fileId": "drawer",
+    "title": "抽屉（第二层）",
+    "prompt": "抽屉挂了锁。密码：",
+    "code": "0203",
+    "wrongText": "锁没开。",
+    "flag": "drawerOpened",
+    "noteFileId": "lin-note",
+    "successText": "锁开了。抽屉里压着一张字条。"
+  },
+  "photoCompare": {
+    "fileId": "部门合影.bmp",
+    "otherChapterId": "chapter-01",
+    "otherFileId": "group_photo.png",
+    "otherSrc": "/content-assets/chapter-01/group_photo.png",
+    "label": "与第一章对照",
+    "line": "两张照片，同一天。",
+    "flag": "photoCompared",
+    "requireChapterFlag": {
+      "chapterId": "chapter-01",
+      "flag": "clueEmailSent"
+    }
+  },
+  "auditExe": {
+    "fileId": "audit.exe",
+    "title": "audit.exe",
+    "versionText": "audit v0.9 (read-only)",
+    "prompt": "audit>",
+    "commands": [
+      "help",
+      "load evidence",
+      "check <n>",
+      "commit",
+      "debug",
+      "exit"
+    ],
+    "helpText": "load evidence / check <n> / commit / exit",
+    "loadedText": "已载入 7 张证据卡：1 林工提问 / 2 权限收回 / 3 签字单 / 4 假导出 / 5 真导出 / 6 退信 / 7 通话记录",
+    "notLoadedText": "还没有载入证据卡。先输入 load evidence。",
+    "unknownText": "未知命令。输入 help 查看可用命令。",
+    "invalidCardText": "没有这张卡。",
+    "cards": [
+      {
+        "id": 1,
+        "title": "林工提问",
+        "content": "林工问：“日志只留 7 天是规定吗？”",
+        "checkLine": "可证：存在异议。不可证：任何具体行为。"
+      },
+      {
+        "id": 2,
+        "title": "权限收回",
+        "content": "小陈的导出权限于 10-17 被收回。",
+        "checkLine": "可证：该账号自 10-17 起不应具备导出权限。"
+      },
+      {
+        "id": 3,
+        "title": "签字单",
+        "content": "赵明签字：10-18 日志清洗审批。",
+        "checkLine": "可证：签字人知晓 10-17 的权限变更。"
+      },
+      {
+        "id": 4,
+        "title": "假导出",
+        "content": "10-17 那笔 40 倍导出（操作人 chenhao）。",
+        "checkLine": "警告：本条目已被标记为不可信（见文件属性）。",
+        "forgedFlag": "forgeryFound"
+      },
+      {
+        "id": 5,
+        "title": "真导出",
+        "content": "10-22 04:07 真实导出（412MB，chenhao）。",
+        "checkLine": "可证：停用账号在 10-22 凌晨执行了 412MB 外发。"
+      },
+      {
+        "id": 6,
+        "title": "退信",
+        "content": "林工外发被拦（退信）。",
+        "checkLine": "可证：本人曾尝试外发。不可证：外发成功。"
+      },
+      {
+        "id": 7,
+        "title": "通话记录",
+        "content": "10-22 03:12 通话 4 分 12 秒。",
+        "checkLine": "与本案无直接关系。"
+      }
+    ],
+    "redundant": [
+      1,
+      6,
+      7
+    ],
+    "rejections": {
+      "missing2": "驳回：无法证明签字人知道账号已被停用。",
+      "missing3": "驳回：无法证明这次外发得到授权。",
+      "missing5": "驳回：唯一的相关记录已被标记为不可信。",
+      "has4": "驳回：伪证不能作为依据。你把假的那条也放上来了。"
+    },
+    "rejectionOrder": [
+      "has4",
+      "missing2",
+      "missing3",
+      "missing5"
+    ],
+    "successText": "证据链成立。",
+    "redundantText": "冗余项 {n} 个",
+    "puzzleId": "pz3-audit",
+    "flag": "chainBuilt",
+    "card4Back": {
+      "pencilLine": "2003-10-20  02:11  filter.js  3 条规则被注释",
+      "ch1Flag": "commitForgedFound",
+      "ch1Line": "这条提交，作者写的是林工。",
+      "ch2Flag": "ghostEntryFound",
+      "ch2Line": "他先改了她的 10-19，再改了他的 filter.js。中间隔了三个半小时。",
+      "bothCatLine": "他每次动手，都在凌晨两点十一。"
+    },
+    "debug": {
+      "trigger": "debug",
+      "lines": [
+        "[debug] 3 条被注释的规则",
+        "  作者：zhaoming",
+        "  时间：2003-10-20 02:11",
+        "  message：按上面的要求",
+        "[debug] notify()  — 已删除",
+        "  原本会在每次导出发生时，通知内部收件人 1 名",
+        "  残留输出：notify() -> 1 recipient, will retry..."
+      ],
+      "flag": "debugSeen"
+    }
+  },
+  "bridge": {
+    "title": "外发通道",
+    "headerLines": [
+      "外发通道",
+      "通道带宽 32 字节 · 摘要已占用 16 字节 · 剩余 16 字节"
+    ],
+    "question": "通道只够送两句话。你想让他们先看见什么？",
+    "options": [
+      {
+        "id": "A",
+        "bytes": 8,
+        "text": "有人用已停用的账号向外发送数据"
+      },
+      {
+        "id": "B",
+        "bytes": 8,
+        "text": "这项操作由一个在 10-18 签过清洗审批的人批准"
+      },
+      {
+        "id": "C",
+        "bytes": 8,
+        "text": "林工的机器在 10-24 被赵明开机取数"
+      },
+      {
+        "id": "D",
+        "bytes": 8,
+        "text": "周一的身份与代号"
+      }
+    ],
+    "maxSelect": 2,
+    "terminal": {
+      "title": "2026 · 远程终端",
+      "notice": "此处不支持粘贴",
+      "prompt": "输入：",
+      "formatErrorText": "格式：A+B"
+    },
+    "puzzleId": "pz3-bridge",
+    "flag": "submitted",
+    "choiceFlag": "bridgeChoice",
+    "receiptLines": [
+      "材料已收录。编号 WK-01-C。",
+      "依据：结论 2 项（已归档）"
+    ],
+    "zhaomingMail": {
+      "from": "赵明",
+      "to": "周工",
+      "cc": "小陈",
+      "subject": "听说",
+      "body": "小周：\n\n听说有人在整理老林留下的东西。\n你我都清楚，材料是死的，人是活的。\n顺便说一句，你们查到的，是我们愿意让你们查到的。"
+    },
+    "channels": [
+      {
+        "id": "laok",
+        "label": "交给老K",
+        "description": "在终端里把编号交给 k@agency.internal",
+        "address": "k@agency.internal",
+        "receiptLines": [
+          "材料收到。缺的部分我们会补上。",
+          "她越界了。这一点我们知道。"
+        ]
+      },
+      {
+        "id": "public",
+        "label": "公开",
+        "description": "2003 年论坛发帖界面",
+        "forumLabel": "2003 · 论坛发帖",
+        "postTitle": "宏远科技日志系统问题",
+        "postBodyNote": "正文自动带入摘要",
+        "publishLabel": "发布",
+        "receiptLines": [
+          "审核中"
+        ]
+      },
+      {
+        "id": "keep",
+        "label": "留着",
+        "description": "关闭所有窗口",
+        "receiptLines": []
+      }
+    ],
+    "choiceFlagName": "endingChosen",
+    "logout": {
+      "line": "她说她该走了。"
+    }
+  },
+  "ending": {
+    "archive": {
+      "caseNo": "WK-01-C",
+      "lines": [
+        "案件编号：WK-01-C",
+        "送 交 人：（空）",
+        "协助调查：WK-01",
+        "姓　　名：（已涂黑）",
+        "备　　注：（已涂黑）"
+      ],
+      "nameHover": "不用记我。交给下一个。",
+      "remarkHover": "本人要求不记名。",
+      "placeholder": "（空）",
+      "options": [
+        {
+          "id": "zhougong",
+          "label": "周工"
+        },
+        {
+          "id": "anonymous",
+          "label": ""
+        }
+      ],
+      "invalidText": "这一栏只写一个称呼。",
+      "flag": "archiveNamed"
+    },
+    "claudeLines": [
+      "你回来了。",
+      "2003 年之后的事，我读不到。但你可以查。",
+      "去搜一下他们后来怎么样了。",
+      "她把自己删掉了。"
+    ],
+    "search": {
+      "placeholder": "搜索…",
+      "noResultText": "没有找到相关结果",
+      "mainKeywords": [
+        {
+          "id": "hongyuan",
+          "keyword": "宏远科技"
+        },
+        {
+          "id": "wk01",
+          "keyword": "WK-01"
+        },
+        {
+          "id": "zhougong",
+          "keyword": "周工"
+        },
+        {
+          "id": "chenhao",
+          "keyword": "陈浩"
+        }
+      ],
+      "bonusKeywords": [
+        {
+          "id": "linxiangdong",
+          "keyword": "林向东"
+        },
+        {
+          "id": "qingdaofu",
+          "keyword": "清道夫"
+        },
+        {
+          "id": "bakerstreet",
+          "keyword": "贝克街"
+        },
+        {
+          "id": "meiqiu",
+          "keyword": "煤球"
+        },
+        {
+          "id": "chenyulan",
+          "keyword": "陈玉兰"
+        },
+        {
+          "id": "oldtrafford",
+          "keyword": "老特拉福德"
+        },
+        {
+          "id": "stillhere",
+          "keyword": "still here"
+        },
+        {
+          "id": "zhouyishi",
+          "keyword": "周一是谁"
+        }
+      ],
+      "results": [
+        {
+          "id": "hongyuan",
+          "keyword": "宏远科技",
+          "main": true,
+          "items": [
+            {
+              "id": "main-report",
+              "kind": "main",
+              "title": "主报道",
+              "snippet": "宏远科技 · 2004 年 3 月",
+              "body": "",
+              "dynamic": true
+            },
+            {
+              "id": "brief-1",
+              "kind": "brief",
+              "title": "宏远科技前员工林向东失联案至今未有公开进展。",
+              "snippet": "宏远科技前员工林向东失联案至今未有公开进展。",
+              "body": "宏远科技前员工林向东失联案至今未有公开进展。"
+            },
+            {
+              "id": "brief-2",
+              "kind": "brief",
+              "title": "宏远科技回应：相关情况以有关部门通报为准。",
+              "snippet": "宏远科技回应：相关情况以有关部门通报为准。",
+              "body": "宏远科技回应：相关情况以有关部门通报为准。"
+            },
+            {
+              "id": "comment-1",
+              "kind": "comment",
+              "title": "一份签字，一条通道，一家在 2005 年注销的公司。",
+              "snippet": "一份签字，一条通道，一家在 2005 年注销的公司。",
+              "body": "一份签字，一条通道，一家在 2005 年注销的公司。"
+            }
+          ]
+        },
+        {
+          "id": "wk01",
+          "keyword": "WK-01",
+          "main": true,
+          "items": [
+            {
+              "id": "wk01-notice",
+              "kind": "page",
+              "title": "内部通报",
+              "snippet": "经查，2003 年 10 月至 11 月，宏远科技存在日志系统违规外送数据问题。",
+              "body": "内部通报\n编号：WK-01-C\n经查，2003 年 10 月至 11 月，宏远科技存在日志系统违规外送数据问题。\n相关材料由一名工作人员（编号 WK-01）协助提供。\n该人员已按要求注销身份。\n经办人：（空）"
+            }
+          ]
+        },
+        {
+          "id": "zhougong",
+          "keyword": "周工",
+          "main": true,
+          "items": []
+        },
+        {
+          "id": "chenhao",
+          "keyword": "陈浩",
+          "main": true,
+          "items": [
+            {
+              "id": "chenhao-post",
+              "kind": "page",
+              "title": "有没有在宏远科技待过的？",
+              "snippet": "那家公司啊，我待过。",
+              "body": "主题：有没有在宏远科技待过的？\n楼主：老陈\n时间：2019-06-11\n那家公司啊，我待过。"
+            }
+          ]
+        },
+        {
+          "id": "linxiangdong",
+          "keyword": "林向东",
+          "main": false,
+          "items": []
+        },
+        {
+          "id": "qingdaofu",
+          "keyword": "清道夫",
+          "main": false,
+          "items": [
+            {
+              "id": "bonus-cleaner",
+              "kind": "page",
+              "title": "公司注销公告",
+              "snippet": "宏远科技已于 2005 年注销，清算完毕。",
+              "body": "宏远科技已于 2005 年注销，清算完毕。"
+            }
+          ]
+        },
+        {
+          "id": "bakerstreet",
+          "keyword": "贝克街",
+          "main": false,
+          "items": [
+            {
+              "id": "bonus-baker",
+              "kind": "page",
+              "title": "周末去贝克街转了转",
+              "snippet": "周末去贝克街转了转，人真多。",
+              "body": "周末去贝克街转了转，人真多。"
+            }
+          ]
+        },
+        {
+          "id": "meiqiu",
+          "keyword": "煤球",
+          "main": false,
+          "items": [
+            {
+              "id": "bonus-catfood",
+              "kind": "page",
+              "title": "猫粮广告（2011）",
+              "snippet": "我家煤球只吃这一款。",
+              "body": "我家煤球只吃这一款。"
+            }
+          ]
+        },
+        {
+          "id": "chenyulan",
+          "keyword": "陈玉兰",
+          "main": false,
+          "items": [
+            {
+              "id": "bonus-donation",
+              "kind": "page",
+              "title": "县城小学捐款名单（2016）",
+              "snippet": "陈玉兰 300 元",
+              "body": "陈玉兰 300 元"
+            }
+          ]
+        },
+        {
+          "id": "oldtrafford",
+          "keyword": "老特拉福德",
+          "main": false,
+          "items": [
+            {
+              "id": "bonus-cup",
+              "kind": "page",
+              "title": "2003 年足总杯旧闻",
+              "snippet": "2003 年 2 月 15 日，老特拉福德，足总杯第五轮。",
+              "body": "2003 年 2 月 15 日，老特拉福德，足总杯第五轮。"
+            }
+          ]
+        },
+        {
+          "id": "stillhere",
+          "keyword": "still here",
+          "main": false,
+          "items": []
+        },
+        {
+          "id": "zhouyishi",
+          "keyword": "周一是谁",
+          "main": false,
+          "items": []
+        }
+      ],
+      "news": {
+        "titles": {
+          "AB": "2004 年 3 月，宏远科技“日志系统违规外送数据”案一审开庭，三名责任人到庭，一人未到庭。",
+          "AC": "2004 年 3 月，宏远科技封存物证被违规开启，责任人已停职。",
+          "AD": "2004 年 3 月，一名协助调查人员身份泄露，已失联。",
+          "default": "2004 年 3 月，宏远科技案证据不足，退回补充侦查。"
+        },
+        "bodies": {
+          "insight": {
+            "AB": "据{来源}，2004 年 3 月，宏远科技“日志系统违规外送数据”案一审开庭，三名责任人到庭，一人未到庭。据{署名}此前提供的材料，相关导出记录、审批签字与系统日志均已随案移送。该公司于 2005 年注销。",
+            "AC": "据{来源}，2004 年 3 月，宏远科技封存物证被违规开启，责任人已停职。{署名}此前提供的材料显示，涉案导出发生在 2003 年 10 月 22 日凌晨。该公司于 2005 年注销。",
+            "AD": "据{来源}，2004 年 3 月，一名协助调查人员身份泄露，已失联。此前有工作人员提供材料，涉及宏远科技日志系统的数据外送。该公司于 2005 年注销。",
+            "default": "据{来源}，2004 年 3 月，宏远科技案因证据不足，退回补充侦查。此前曾有工作人员提供相关材料。该公司于 2005 年注销。"
+          },
+          "restore": {
+            "AB": "据{来源}，2004 年 3 月，宏远科技“日志系统违规外送数据”案一审开庭，三名责任人到庭，一人未到庭。{署名}此前向有关部门提交了相关材料。案件后续未见公开报道。",
+            "AC": "据{来源}，2004 年 3 月，宏远科技封存物证被违规开启，责任人已停职。相关情况正在进一步调查中。案件后续未见公开报道。",
+            "AD": "据{来源}，2004 年 3 月，一名协助调查人员身份泄露，已失联。相关情况正在进一步调查中。案件后续未见公开报道。",
+            "default": "据{来源}，2004 年 3 月，宏远科技案因证据不足，退回补充侦查。案件后续未见公开报道。"
+          },
+          "price": {
+            "AB": "据{来源}，2004 年 3 月，宏远科技“日志系统违规外送数据”案一审开庭，三名责任人到庭，一人未到庭。一名协助调查人员身份泄露，已失联（2004 年 4 月）。相关情况未获进一步说明。",
+            "AC": "据{来源}，2004 年 3 月，宏远科技封存物证被违规开启，责任人已停职。一名协助调查人员身份泄露，已失联（2004 年 4 月）。相关情况未获进一步说明。",
+            "AD": "据{来源}，2004 年 3 月，一名协助调查人员身份泄露，已失联（2004 年 4 月）。相关情况未获进一步说明。",
+            "default": "据{来源}，2004 年 3 月，宏远科技案因证据不足，退回补充侦查。一名协助调查人员身份泄露，已失联（2004 年 4 月）。相关情况未获进一步说明。"
+          }
+        },
+        "sourcePrefix": {
+          "laok": "一份匿名材料",
+          "public": "网络帖所述",
+          "keep": "未见来源的材料"
+        },
+        "nameText": {
+          "zhougong": "一名化名周工的工作人员",
+          "anonymous": "一名不愿具名的工作人员"
+        }
+      }
+    },
+    "commits": {
+      "repoId": "wk-01",
+      "startYear": 2004,
+      "endYear": 2026,
+      "date": "02-15",
+      "time": "03:12",
+      "message": "still here",
+      "author": "zhouyi",
+      "currentAuthor": "（自动化任务）"
+    },
+    "closingLines": [
+      "资料里没有她的名字。",
+      "她没想让谁记住。",
+      "事做完了。"
+    ],
+    "emptyChairLines": [
+      "2003 年 11 月 14 日 16:41，有人在这张椅子上坐下，然后再没回来。",
+      "2026 年，这张椅子上没有人。"
+    ],
+    "endings": {
+      "insight": {
+        "label": "洞察",
+        "catLine": "她让我告诉你，别找她。"
+      },
+      "restore": {
+        "label": "还原",
+        "catLine": "她说猫认人。"
+      },
+      "price": {
+        "label": "代价",
+        "catLine": "",
+        "catSilent": true,
+        "catNote": "黑猫不说话，只是坐在键盘上"
+      }
+    },
+    "scoreThresholds": {
+      "insight": 96,
+      "restore": 75
+    }
+  },
+  "clueEmail": {
+    "subject": "这台电脑我留着",
+    "text": "这台电脑我留着，是因为我不敢开。\n现在你开了。\n猫你留着。它认人，不认电脑。",
+    "requiredFlag": "submitted",
+    "headerText": "这封信写于 2003 年。投递到 2026 年。收件人是此刻在看的你。"
+  },
+  "flags": [
+    "chenLoggedIn",
+    "loginFailCount",
+    "bootFirstTry",
+    "sessionOpened",
+    "vssRestored",
+    "vssFailCount",
+    "filterDiffed",
+    "pivotFound",
+    "forgeryFound",
+    "realExportFound",
+    "signatureFound",
+    "outlookRepaired",
+    "drawerOpened",
+    "linNoteFound",
+    "photoCompared",
+    "chainBuilt",
+    "bridgeChoice",
+    "submitted",
+    "endingChosen",
+    "archiveNamed",
+    "claudeSeen",
+    "newsSearched",
+    "commitSeen",
+    "debugSeen",
+    "catCarried",
+    "endingSeen",
+    "closingSeen",
+    "clueEmailSent",
+    "bridgeRevised",
+    "auditRedundantCount"
+  ],
+  "hints": []
+}

@@ -7,6 +7,15 @@
  */
 import type { Hint } from "../api/types";
 import { buildCh2GreetingText, isChapter02Progress } from "./chapter02";
+import {
+  CH3_ANSWER_REFUSALS,
+  CH3_FALLBACK_LINES,
+  CH3_GREETING_LINES,
+  CH3_LORE,
+  CH3_NO_HINT_TEXT,
+  buildCh3GreetingText,
+  isChapter03Progress,
+} from "./chapter03";
 import { chooseNextHint, formatHintStep } from "./hints";
 import {
   ANSWER_REFUSALS,
@@ -84,6 +93,10 @@ export function buildHintReply(
   revealHint: RevealHintFn,
   options: HintOptions = {},
 ): AgentReply {
+  // 第三章不提供提示：即使内容里误配了 hints，也绝不显示/绝不调用 revealHint
+  if (isChapter03Progress(p)) {
+    return { messages: [CH3_NO_HINT_TEXT] };
+  }
   const selection = chooseNextHint(p, hints, options.newsTotal);
   if (selection.hint) {
     const { hint, level, total } = selection;
@@ -110,8 +123,9 @@ export function buildHintReply(
   };
 }
 
-/** 主动打招呼：人设 + 当前阶段的一句轻提示（第二章按场景使用对应台词）。 */
+/** 主动打招呼：人设 + 当前阶段的一句轻提示（第二/三章按场景使用对应台词）。 */
 export function buildGreetingText(p: AgentProgress): string {
+  if (isChapter03Progress(p)) return buildCh3GreetingText(p);
   if (isChapter02Progress(p)) return buildCh2GreetingText(p);
   const stage = deriveStage(p);
   const tail = GREETING_TAIL[stage] ?? "";
@@ -135,6 +149,9 @@ export function handleQuickAction(
     case "goal":
       return { messages: [buildStageGuidance(p)] };
     case "chat":
+      if (isChapter03Progress(p)) {
+        return { messages: [pickLine(CH3_LORE, loreIndex)], nextLoreIndex: loreIndex + 1 };
+      }
       return { messages: [pickLine(COMPUTER_LORE, loreIndex)], nextLoreIndex: loreIndex + 1 };
     default:
       return { messages: [buildStageGuidance(p)] };
@@ -155,8 +172,57 @@ function matchLoreRule(input: string): string | null {
 }
 
 /**
+ * 第三章自由输入（纯规则、不调用 LLM、不调用 revealHint）：
+ * 不再给提示（提示类只回一句说明）；其余保持短句、少说，不提及已隐藏的提示按钮。
+ */
+function handleCh3FreeInput(intent: AgentIntent, p: AgentProgress, loreIndex: number): FreeInputResult {
+  switch (intent) {
+    case "hint":
+      return { intent, llmEligible: false, messages: [CH3_NO_HINT_TEXT] };
+    case "goal":
+      return { intent, llmEligible: false, messages: [buildStageGuidance(p)] };
+    case "answer":
+      return {
+        intent,
+        llmEligible: false,
+        messages: [pickLine(CH3_ANSWER_REFUSALS, loreIndex)],
+        nextLoreIndex: loreIndex + 1,
+      };
+    case "lore":
+      return {
+        intent,
+        llmEligible: false,
+        messages: [pickLine(CH3_LORE, loreIndex)],
+        nextLoreIndex: loreIndex + 1,
+      };
+    case "thanks":
+      return {
+        intent,
+        llmEligible: false,
+        messages: [pickLine(THANKS_LINES, loreIndex)],
+        nextLoreIndex: loreIndex + 1,
+      };
+    case "greeting":
+      return {
+        intent,
+        llmEligible: false,
+        messages: [pickLine(CH3_GREETING_LINES, loreIndex)],
+        nextLoreIndex: loreIndex + 1,
+      };
+    default:
+      return {
+        intent: "fallback",
+        llmEligible: false,
+        messages: [pickLine(CH3_FALLBACK_LINES, loreIndex)],
+        nextLoreIndex: loreIndex + 1,
+      };
+  }
+}
+
+/**
  * 处理自由输入：本地分类 + 规则回复。
  * 提示类会通过 deps.revealHint 揭示下一级；索要答案类只拒绝并引导用提示，不泄露任何答案。
+ * 第三章不走提示揭示与 LLM（规则兜底，不提及提示按钮）。
  */
 export function handleFreeInput(
   rawInput: string,
@@ -176,6 +242,9 @@ export function handleFreeInput(
   }
 
   const intent = classifyIntent(input);
+  if (isChapter03Progress(p)) {
+    return handleCh3FreeInput(intent, p, loreIndex);
+  }
   switch (intent) {
     case "hint":
       return { ...buildHintReply(p, hints, deps.revealHint, options), intent, llmEligible: false };

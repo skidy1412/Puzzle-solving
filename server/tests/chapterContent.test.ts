@@ -19,9 +19,13 @@ const silentLogger = { warn: () => undefined, error: () => undefined };
 describe("第一章真实内容加载", () => {
   const store = loadContentStore(CONTENT_DIR, silentLogger);
 
-  it("无校验错误且加载 chapter-01 与 chapter-02", () => {
+  it("无校验错误且加载 chapter-01 与 chapter-02（chapter-03 落盘后随之加载）", () => {
     expect(store.errors).toEqual([]);
-    expect(store.chapters).toHaveLength(2);
+    const ids = store.chapters.map((chapter) => chapter.id);
+    expect(ids.slice(0, 2)).toEqual(["chapter-01", "chapter-02"]);
+    if (ids.length > 2) {
+      expect(ids).toEqual(["chapter-01", "chapter-02", "chapter-03"]);
+    }
     const chapter = store.getChapter("chapter-01");
     expect(chapter).toBeDefined();
     expect(chapter?.schemaVersion).toBe(1);
@@ -37,7 +41,7 @@ describe("第一章真实内容加载", () => {
 
   it("章节列表按 order 升序返回摘要", () => {
     const list = store.getChapterList();
-    expect(list).toEqual([
+    expect(list.slice(0, 2)).toEqual([
       {
         id: "chapter-01",
         title: "尘封的程序员旧电脑",
@@ -51,6 +55,17 @@ describe("第一章真实内容加载", () => {
         order: 2,
       },
     ]);
+    expect(list).toHaveLength(store.chapters.length);
+    expect(list.map((c) => c.order)).toEqual([...list.map((c) => c.order)].sort((a, b) => a - b));
+    const chapter03 = store.getChapter("chapter-03");
+    if (chapter03) {
+      expect(list[2]).toEqual({
+        id: "chapter-03",
+        title: chapter03.title,
+        description: chapter03.description,
+        order: 3,
+      });
+    }
   });
 
   it("boot.lines 包含 Machine ID: dev-lin-0713 与看门狗提示", () => {
@@ -147,9 +162,13 @@ describe("第一章真实内容加载", () => {
     const mailNote = files.get("邮箱配置笔记.txt")!;
     expect(mailNote.accountId).toBe("owner");
     expect(mailNote.content).toContain("lin_gong@dev-local.internal");
-    expect(mailNote.content).toContain("被删掉的那个模块代号 + 年份 + lin");
+    // v1.1：补充两个地址的区别（自己的账号 vs 公司统一发的别名，自己从不用）
+    expect(mailNote.content).toContain("lin@hy-local.internal");
+    expect(mailNote.content).toContain("别名");
+    expect(mailNote.content).toContain("我从来不用");
     expect(mailNote.content).not.toContain("sys_2003lin");
     expect(mailNote.content).not.toMatch(/密码[：:]\s*\S*2003/);
+    expect(mailNote.content).not.toMatch(/伪造|不是他写的/);
 
     const diary = files.get("工作日记.txt")!;
     expect(diary.content).toContain("2003-10-20");
@@ -342,7 +361,7 @@ describe("第一章真实内容加载", () => {
     expect(todo.content).not.toMatch(/调试日志|密码/);
   });
 
-  it("9 个谜题与设计文档一致，答案校验全部通过", () => {
+  it("10 个谜题与设计文档一致，答案校验全部通过", () => {
     const chapter = store.getChapter("chapter-01")!;
     expect(chapter.puzzles.map((p) => p.id)).toEqual([
       "pz-owner-password",
@@ -354,6 +373,7 @@ describe("第一章真实内容加载", () => {
       "pz-site-zhou-login",
       "pz-zhou-mail-login",
       "pz-ddos-stop",
+      "pz-commit-forge",
     ]);
     for (const puzzle of chapter.puzzles) {
       expect(puzzle.title?.length ?? 0).toBeGreaterThan(0);
@@ -374,6 +394,11 @@ describe("第一章真实内容加载", () => {
       id: "pz-ddos-stop",
       title: "全屏 DDoS 攻击停止密码（摩斯密码）",
       answer: { type: "ci-exact", value: "STOP" },
+    });
+    expect(chapter.puzzles[9]).toEqual({
+      id: "pz-commit-forge",
+      title: "哪一条提交不是他写的",
+      answer: { type: "oneOf", values: ["a41f2c8"], ignoreCase: true },
     });
 
     const byId = new Map(chapter.puzzles.map((p) => [p.id, p.answer]));
@@ -411,6 +436,13 @@ describe("第一章真实内容加载", () => {
       ["pz-ddos-stop", "START", false],
       ["pz-ddos-stop", "... - --- .--.", false],
       ["pz-ddos-stop", "", false],
+      ["pz-commit-forge", "a41f2c8", true],
+      ["pz-commit-forge", "A41F2C8", true],
+      ["pz-commit-forge", "  a41f2c8  ", true],
+      ["pz-commit-forge", "7d0b3e1", false],
+      ["pz-commit-forge", "3e88aa0", false],
+      ["pz-commit-forge", "a41f2c", false],
+      ["pz-commit-forge", "", false],
     ];
     for (const [puzzleId, input, expected] of cases) {
       expect(validateAnswer(byId.get(puzzleId)!, input), `${puzzleId} <- ${input}`).toBe(expected);
@@ -800,10 +832,10 @@ describe("第一章真实内容加载", () => {
       expect(typeof repo.forks, label).toBe("number");
       expect(typeof repo.watchers, label).toBe("number");
 
-      // files：4~6 个，path/language/content 非空且 path 不重复，README 为默认页
+      // files：4~7 个，path/language/content 非空且 path 不重复，README 为默认页
       expect(Array.isArray(repo.files), label).toBe(true);
       expect(repo.files!.length, label).toBeGreaterThanOrEqual(4);
-      expect(repo.files!.length, label).toBeLessThanOrEqual(6);
+      expect(repo.files!.length, label).toBeLessThanOrEqual(7);
       const paths = repo.files!.map((f) => f.path);
       expect(new Set(paths).size, label).toBe(paths.length);
       expect(paths, label).toContain("README.md");
@@ -813,14 +845,34 @@ describe("第一章真实内容加载", () => {
         expect(file.content.trim().length, `${label} ${file.path}`).toBeGreaterThan(40);
       }
 
-      // commits：至少 5 条，短 hash 7 位
+      // commits：sys-audit 恰好 3 条（v1.1 §8A.4），其他仓库至少 5 条，短 hash 7 位
       expect(Array.isArray(repo.commits), label).toBe(true);
-      expect(repo.commits!.length, label).toBeGreaterThanOrEqual(5);
+      if (repo.id === "sys-audit") {
+        expect(repo.commits!.length, label).toBe(3);
+      } else {
+        expect(repo.commits!.length, label).toBeGreaterThanOrEqual(5);
+      }
       for (const commit of repo.commits!) {
         expect(commit.hash, label).toMatch(/^[0-9a-f]{7}$/);
         expect(commit.author.trim().length, label).toBeGreaterThan(0);
         expect(commit.message.trim().length, label).toBeGreaterThan(0);
         expect(commit.time, label).toMatch(/^2003-\d{2}-\d{2} \d{2}:\d{2}$/);
+        if (commit.email !== undefined) {
+          expect(typeof commit.email, `${label} ${commit.hash} email`).toBe("string");
+        }
+        if (commit.changes !== undefined) {
+          expect(Array.isArray(commit.changes), `${label} ${commit.hash} changes`).toBe(true);
+          for (const change of commit.changes!) {
+            expect(change.file.trim().length, `${label} ${commit.hash} change.file`).toBeGreaterThan(0);
+            expect(typeof change.diff, `${label} ${commit.hash} change.diff`).toBe("string");
+            for (const key of ["additions", "deletions"] as const) {
+              if (change[key] !== undefined) {
+                expect(typeof change[key], `${label} ${commit.hash} change.${key}`).toBe("number");
+                expect(change[key] as number, `${label} ${commit.hash} change.${key}`).toBeGreaterThanOrEqual(0);
+              }
+            }
+          }
+        }
       }
 
       // issues：至少 2 条，status 仅 open/closed
@@ -841,7 +893,7 @@ describe("第一章真实内容加载", () => {
 
     const byId = new Map(repos.map((r) => [r.id, r]));
 
-    // sys-audit：合作者周工，6 个文件，含敏感导出过滤规则与指定提交/Issue
+    // sys-audit：合作者周工，7 个文件（含 config/paths.json），含敏感导出过滤规则与指定提交/Issue
     const sysAudit = byId.get("sys-audit")!;
     expect(sysAudit.collaborators).toEqual(["周工"]);
     expect(sysAudit.files!.map((f) => f.path)).toEqual([
@@ -850,19 +902,84 @@ describe("第一章真实内容加载", () => {
       "src/archiver.js",
       "src/filter.js",
       "config/default.json",
+      "config/paths.json",
       "docs/CHANGELOG.md",
     ]);
     const sysFiles = new Map(sysAudit.files!.map((f) => [f.path, f.content]));
     expect(sysFiles.get("README.md")).toContain("归档前过滤内部导出相关条目");
+    expect(sysFiles.get("README.md")).toContain("config/paths.json");
     const filterCode = sysFiles.get("src/filter.js")!;
     expect(filterCode).toContain("SENSITIVE_KEYWORDS");
     expect(filterCode).toContain("shouldDrop");
     expect(filterCode).toContain("'export'");
     expect(filterCode).toContain("'external'");
-    const sysCommitMessages = sysAudit.commits!.map((c) => c.message);
-    expect(sysCommitMessages).toContain("feat: batch archive old logs");
-    expect(sysCommitMessages).toContain("fix: filter sensitive export entries");
-    expect(sysCommitMessages).toContain("chore: disable export permission");
+    expect(filterCode).toContain("// TODO: remove before release");
+    expect(sysFiles.get("config/paths.json")).toContain("/vault/2003q4");
+    expect(sysFiles.get("config/default.json")).toContain("/vault/2003q4");
+    expect(sysFiles.get("docs/CHANGELOG.md")).toContain("归档目录改到 /vault/2003q4，旧的先别删");
+    expect(sysFiles.get("docs/CHANGELOG.md")).toContain("加个 try/catch。别再让整批日志挂掉");
+
+    // v1.1 §8A.4：恰好三条提交（旧 8 条移除，不再保留 chenhao (0203) 提交）
+    expect(sysAudit.commits).toHaveLength(3);
+    expect(sysAudit.commits!.some((c) => c.author.includes("chenhao"))).toBe(false);
+    const [forgeCommit, pathsCommit, archiveCommit] = sysAudit.commits!;
+    expect(forgeCommit).toMatchObject({
+      hash: "a41f2c8",
+      author: "林工",
+      email: "lin@hy-local.internal",
+      message: "fix filter rules",
+      time: "2003-10-20 02:11",
+    });
+    expect(pathsCommit).toMatchObject({
+      hash: "7d0b3e1",
+      author: "林工",
+      email: "lin_gong@dev-local.internal",
+      message: "归档目录改到 /vault/2003q4，旧的先别删",
+      time: "2003-10-15 21:40",
+    });
+    expect(archiveCommit).toMatchObject({
+      hash: "3e88aa0",
+      author: "林工",
+      email: "lin_gong@dev-local.internal",
+      message: "加个 try/catch。别再让整批日志挂掉",
+      time: "2003-10-09 19:02",
+    });
+    // 三条提交均带 changes；第 1 条 diff 含三行被注释掉的规则与 TODO，不含第三章字样
+    for (const commit of sysAudit.commits!) {
+      expect(commit.changes, `${commit.hash} changes`).toBeDefined();
+      expect(commit.changes!.length).toBeGreaterThan(0);
+    }
+    expect(forgeCommit.changes).toHaveLength(1);
+    expect(forgeCommit.changes![0]).toMatchObject({
+      file: "src/filter.js",
+      additions: 12,
+      deletions: 3,
+    });
+    const forgeDiff = forgeCommit.changes![0].diff;
+    expect(forgeDiff).toContain("// TODO: remove before release");
+    expect(forgeDiff).toContain("-    if (isSensitiveExport(entry, text)) { dropped++; continue; }");
+    expect(forgeDiff).toContain("+    // if (isSensitiveExport(entry, text)) { dropped++; continue; }");
+    expect(forgeDiff).toContain("+    // if (isExternalFlow(entry, text)) { dropped++; continue; }");
+    expect(forgeDiff).toContain("+    // if (isGatewayTransfer(entry, text)) { dropped++; continue; }");
+    expect(forgeDiff).not.toMatch(/zhaoming|赵明|按上面的要求/i);
+    expect(pathsCommit.changes![0]).toMatchObject({ file: "config/paths.json", additions: 1, deletions: 1 });
+    expect(pathsCommit.changes![0].diff).toContain("/vault/2003q4");
+    expect(archiveCommit.changes![0]).toMatchObject({ file: "src/archive.js", additions: 5, deletions: 2 });
+
+    // v1.1 §12.1：提交记录判断题配置
+    expect(sysAudit.forgePuzzle).toEqual({
+      puzzleId: "pz-commit-forge",
+      buttonLabel: "这条不是他写的",
+      confirmText: "确定？选错了可以重改。",
+      wrongText: "不对。再看看邮箱。",
+      solvedFlag: "commitForgedFound",
+      solvedTag: "不是他",
+    });
+    // 其他仓库不带 forgePuzzle
+    for (const other of repos.filter((r) => r.id !== "sys-audit")) {
+      expect(other.forgePuzzle, other.id).toBeUndefined();
+    }
+
     const sysIssue1 = sysAudit.issues!.find((i) => i.id === 1)!;
     expect(sysIssue1).toMatchObject({ title: "2003-09 之前的日志无法检索", status: "closed" });
     const sysIssue2 = sysAudit.issues!.find((i) => i.title === "导出权限被收回后备份任务失败")!;
@@ -911,7 +1028,7 @@ describe("第一章真实内容加载", () => {
     expect(chapter.database!.tables.find((t) => t.name === "site_users")!.rows).toHaveLength(3);
   });
 
-  it("9 条渐进提示存在且不直接写出答案明文", () => {
+  it("10 条渐进提示存在且不直接写出答案明文", () => {
     const chapter = store.getChapter("chapter-01")!;
     const hints = chapter.hints!;
     expect(hints.map((h) => h.id)).toEqual([
@@ -924,6 +1041,7 @@ describe("第一章真实内容加载", () => {
       "hint-capture",
       "hint-zhou-mail",
       "hint-ddos",
+      "hint-commit-forge",
     ]);
     expect(hints[8]).toEqual({
       id: "hint-ddos",
@@ -932,6 +1050,15 @@ describe("第一章真实内容加载", () => {
         "屏幕上的点划是摩斯密码。",
         "按标准摩斯码对照表把 ... - --- .--. 拆成四个字母。",
         "四个字母的英文意思是“停下”。",
+      ],
+    });
+    expect(hints[9]).toEqual({
+      id: "hint-commit-forge",
+      title: "哪一条提交不是他写的",
+      steps: [
+        "他好像不是这个作息。",
+        "你看过邮箱那本笔记吗？",
+        "三条里，只有一条的邮箱不是他自己的。",
       ],
     });
     const forbidden = [
@@ -945,6 +1072,7 @@ describe("第一章真实内容加载", () => {
       "zhouyi:oldtrafford",
       "matchday99",
       "STOP",
+      "a41f2c8",
     ];
     for (const hint of hints) {
       expect(hint.title.length).toBeGreaterThan(0);
@@ -1002,6 +1130,44 @@ describe("第一章真实内容加载", () => {
       title: "全屏 DDoS 攻击停止密码（摩斯密码）",
     });
     expect("answer" in (publicDdosPuzzle as Record<string, unknown>)).toBe(false);
+
+    // v1.1：pz-commit-forge 脱敏后只保留 id 与 title，不含 answer
+    const publicForgePuzzle = publicContent.puzzles.find((p) => p.id === "pz-commit-forge");
+    expect(publicForgePuzzle).toEqual({
+      id: "pz-commit-forge",
+      title: "哪一条提交不是他写的",
+    });
+    expect("answer" in (publicForgePuzzle as Record<string, unknown>)).toBe(false);
+
+    // 答案安全：a41f2c8 在脱敏内容中只作为 sys-audit 提交 hash 出现（列表本就要展示三条 hash），
+    // 不得出现在 hints、diff、说明或其他字段中；原始内容里只多出 puzzles[].answer 一处
+    const publicForgeSys = publicContent.websites![0].projects.find((p) => p.id === "sys-audit")!;
+    expect(publicForgeSys.commits!.map((c) => c.hash)).toEqual(["a41f2c8", "7d0b3e1", "3e88aa0"]);
+    expect(publicForgeSys.forgePuzzle).toEqual({
+      puzzleId: "pz-commit-forge",
+      buttonLabel: "这条不是他写的",
+      confirmText: "确定？选错了可以重改。",
+      wrongText: "不对。再看看邮箱。",
+      solvedFlag: "commitForgedFound",
+      solvedTag: "不是他",
+    });
+    expect(JSON.stringify(publicContent.hints)).not.toContain("a41f2c8");
+    const publicWithoutCommitHashes = JSON.parse(JSON.stringify(publicContent)) as {
+      websites: Array<{ projects: Array<Record<string, unknown>>; zhouProjects: Array<Record<string, unknown>> }>;
+    };
+    for (const project of [
+      ...publicWithoutCommitHashes.websites[0].projects,
+      ...publicWithoutCommitHashes.websites[0].zhouProjects,
+    ]) {
+      for (const commit of (project.commits as Array<Record<string, unknown>>) ?? []) {
+        delete commit.hash;
+      }
+    }
+    expect(JSON.stringify(publicWithoutCommitHashes)).not.toContain("a41f2c8");
+    expect(JSON.stringify(chapter).split("a41f2c8").length - 1).toBe(2);
+    expect(JSON.stringify(chapter.puzzles.find((p) => p.id === "pz-commit-forge")!.answer)).toBe(
+      JSON.stringify({ type: "oneOf", values: ["a41f2c8"], ignoreCase: true }),
+    );
 
     // 全屏 DDoS 攻击配置（摩斯码/倒计时/谜题 id）需下发给前端
     const publicSite = publicContent.websites![0];
@@ -1163,6 +1329,72 @@ describe("validateChapterContent 非法内容检测", () => {
     expect(statsResult.chapter).toBeNull();
     expect(statsResult.errors.some((e) => e.includes("stars"))).toBe(true);
     expect(statsResult.errors.some((e) => e.includes("files 必须是数组"))).toBe(true);
+  });
+
+  it("v1.1 新字段校验：commits[].email / commits[].changes / forgePuzzle", () => {
+    type RawWebsites = {
+      websites: Array<{ projects: Array<Record<string, unknown>> }>;
+    };
+    const mutateProject = (mutate: (project: Record<string, unknown>) => void, dirName = "chapter-01"): string[] => {
+      const raw = JSON.parse(JSON.stringify(base)) as unknown as RawWebsites;
+      mutate(raw.websites[0].projects[0]);
+      return validateChapterContent(raw, dirName).errors;
+    };
+
+    // email 非字符串
+    expect(mutateProject((project) => {
+      (project.commits as Array<Record<string, unknown>>)[0].email = 123;
+    }).some((e) => e.includes("commits[0].email"))).toBe(true);
+
+    // changes 非数组
+    expect(mutateProject((project) => {
+      (project.commits as Array<Record<string, unknown>>)[0].changes = "not-an-array";
+    }).some((e) => e.includes("commits[0].changes 必须是数组"))).toBe(true);
+
+    // changes[] 项非对象 / file 为空 / diff 非字符串 / additions 负数 / deletions 非数字
+    const changeErrors = mutateProject((project) => {
+      (project.commits as Array<Record<string, unknown>>)[0].changes = [
+        "bad",
+        { file: "  ", diff: "x", additions: -1, deletions: "2" },
+        { file: "a.js", diff: 1, additions: 1, deletions: 0 },
+      ];
+    });
+    expect(changeErrors.some((e) => e.includes("commits[0].changes[0] 必须是对象"))).toBe(true);
+    expect(changeErrors.some((e) => e.includes("commits[0].changes[1].file"))).toBe(true);
+    expect(changeErrors.some((e) => e.includes("commits[0].changes[1].additions"))).toBe(true);
+    expect(changeErrors.some((e) => e.includes("commits[0].changes[1].deletions"))).toBe(true);
+    expect(changeErrors.some((e) => e.includes("commits[0].changes[2].diff"))).toBe(true);
+
+    // forgePuzzle：非对象 / puzzleId 不存在 / 必填文案为空 / solvedTag 非字符串
+    expect(mutateProject((project) => {
+      project.forgePuzzle = "not-an-object";
+    }).some((e) => e.includes("forgePuzzle 必须是对象"))).toBe(true);
+
+    expect(mutateProject((project) => {
+      (project.forgePuzzle as Record<string, unknown>).puzzleId = "pz-missing";
+    }).some((e) => e.includes("forgePuzzle.puzzleId"))).toBe(true);
+
+    const forgeErrors = mutateProject((project) => {
+      const forge = project.forgePuzzle as Record<string, unknown>;
+      forge.buttonLabel = "";
+      forge.confirmText = 1;
+      delete forge.wrongText;
+      forge.solvedFlag = "   ";
+      forge.solvedTag = 5;
+    });
+    for (const key of ["buttonLabel", "confirmText", "wrongText", "solvedFlag", "solvedTag"]) {
+      expect(forgeErrors.some((e) => e.includes(`forgePuzzle.${key}`)), key).toBe(true);
+    }
+
+    // 可选字段可整体缺省（向后兼容）
+    const withoutOptional = JSON.parse(JSON.stringify(base)) as unknown as RawWebsites;
+    const project = withoutOptional.websites[0].projects[0];
+    delete project.forgePuzzle;
+    for (const commit of project.commits as Array<Record<string, unknown>>) {
+      delete commit.email;
+      delete commit.changes;
+    }
+    expect(validateChapterContent(withoutOptional, "chapter-01").errors).toEqual([]);
   });
 
   it("clueEmail 非法结构/空 subject/空 text 时报错", () => {

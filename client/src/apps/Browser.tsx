@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
-import type { Flags, RepoFile, RepoIssue, Website, WebsiteProject, ZhouProject } from "../api/types";
+import type {
+  Flags,
+  ForgePuzzleConfig,
+  RepoAttachment,
+  RepoFile,
+  RepoIssue,
+  Website,
+  WebsiteProject,
+  ZhouProject,
+} from "../api/types";
 import { PixelIcon } from "../components/PixelIcon";
 import { getVisibleWebsiteProjects, isSiteAccessible } from "../lib/browser";
-import { getRepoChapterEnd } from "../lib/repo";
+import { forgeSolvedFlags, getRepoChapterEnd } from "../lib/repo";
 import { getRealSceneId, resolveActiveScene } from "../lib/scenes";
 import { shouldUseWebSearch } from "../lib/webSearch";
 import { useBrowserSession, type BrowserRole } from "../state/browserSession";
@@ -168,6 +177,8 @@ export function Browser({ payload }: AppProps): ReactElement {
   const openProject = useBrowserSession((s) => s.openProject);
   const backToProjects = useBrowserSession((s) => s.backToProjects);
   const setFlag = useGameStore((s) => s.setFlag);
+  const setFlags = useGameStore((s) => s.setFlags);
+  const validate = useGameStore((s) => s.validate);
   const showNotice = useUiStore((s) => s.showNotice);
 
   const chapterEndConfig = content?.chapterEnd ?? website?.chapterEnd ?? null;
@@ -204,6 +215,20 @@ export function Browser({ payload }: AppProps): ReactElement {
   const handleDownloadFile = (file: RepoFile, flagKey: string): void => {
     setFlag(flagKey, true, { immediate: true });
     showNotice(`已下载：${file.path}`);
+  };
+
+  /** 第一章 v1.1（§12.1）：提交判断题点选确认 → 走 gameStore.validate（失败按既有规则计 wrongAttempts）。 */
+  const handleValidateForge = (puzzleId: string, input: string) => validate(puzzleId, input);
+
+  /** 第一章 v1.1（§12.1）：提交判断题成功 → solvedFlag + 所选提交 hash（立即保存）。 */
+  const handleForgeSolved = (config: ForgePuzzleConfig, commitHash: string): void => {
+    setFlags(forgeSolvedFlags(config, commitHash), { immediate: true });
+  };
+
+  /** 第三章（§13.1）：分支提交附件【下载】→ 写 flags[flagKey]=true（立即保存），桌面按 showIf 出现对应文件。 */
+  const handleDownloadBranchAttachment = (attachment: RepoAttachment, flagKey: string): void => {
+    setFlag(flagKey, true, { immediate: true });
+    showNotice(`已下载：${attachment.name}`);
   };
 
   const renderSiteHeader = (): ReactElement | null => {
@@ -251,6 +276,9 @@ export function Browser({ payload }: AppProps): ReactElement {
         onDownloadAttachment={handleDownloadAttachment}
         chapterEnd={getRepoChapterEnd(chapterEndConfig, project.id, flags)}
         onDownloadFile={handleDownloadFile}
+        onValidateForge={handleValidateForge}
+        onForgeSolved={handleForgeSolved}
+        onDownloadBranchAttachment={handleDownloadBranchAttachment}
       />
     );
   };

@@ -16,6 +16,7 @@ import { syncBgmSettings } from "../audio/bgm";
 import { clearAutoShownAd } from "../lib/adMarker";
 import { authErrorMessage } from "../lib/auth";
 import { canSwitchChapter, findAutoLoginAccount, resolveBootstrapChapterId, sortChapters } from "../lib/chapters";
+import { BOOT_FIRST_TRY_FLAG, computeBootFirstTry } from "../lib/chapter3";
 import { getHintLevel, withHintLevel } from "../lib/flags";
 import { clearCodehubSessionMarker, useBrowserSession } from "./browserSession";
 import {
@@ -86,6 +87,10 @@ interface GameStore {
   restartBoot: () => void;
   enterAccount: (account: Account) => void;
   unlockAndEnter: (account: Account) => void;
+  /** 第三章（§13.2）：自定义登录成功 → 写 flags[flagKey]=true（immediate）、解锁并进入该账户桌面。 */
+  completeCharacterLogin: (account: Account, flagKey?: string | null) => void;
+  /** 第三章（§13.2）：数值型 flag 计数 +1（loginFailCount / vssFailCount），立即保存；返回新值。 */
+  incrementFlagCount: (key: string) => number;
   logout: () => void;
   /** M2（8.1）：切换章节（加载目标内容、写 currentChapterId、立即保存、播目标章节 boot）。 */
   switchChapter: (chapterId: string) => Promise<boolean>;
@@ -549,6 +554,51 @@ export const useGameStore = create<GameStore>()((set, get) => {
     });
     set({ state: next, phase: "desktop", bootReturnTo: "login" });
     void saveNowInternal();
+  },
+
+  completeCharacterLogin: (account, flagKey) => {
+    const { state, chapterId } = get();
+    if (!state) return;
+    const key = typeof flagKey === "string" ? flagKey.trim() : "";
+    const next = updateChapterState(state, chapterId, (chapter) => {
+      const alreadyUnlocked = chapter.unlockedAccounts.includes(account.id);
+      // 注意：validate 成功时会先把登录谜题写入 solvedPuzzles，因此这里不能用 solvedPuzzles 判断“是否首次登录”。
+      const alreadyLoggedIn = (key.length > 0 && chapter.flags[key] === true) || alreadyUnlocked;
+      const unlockedAccounts = alreadyUnlocked ? chapter.unlockedAccounts : [...chapter.unlockedAccounts, account.id];
+      const solvedPuzzles =
+        account.loginPuzzleId && !chapter.solvedPuzzles.includes(account.loginPuzzleId)
+          ? [...chapter.solvedPuzzles, account.loginPuzzleId]
+          : chapter.solvedPuzzles;
+      const flags = key ? { ...chapter.flags, [key]: true } : { ...chapter.flags };
+      // BUG-416-07：首次成功登录时记录“是否一次答对”快照；已登录后再次进入不改（保留旧存档兼容）。
+      if (!alreadyLoggedIn && (flags[BOOT_FIRST_TRY_FLAG] === undefined || flags[BOOT_FIRST_TRY_FLAG] === null)) {
+        flags[BOOT_FIRST_TRY_FLAG] = computeBootFirstTry(chapter.flags);
+      }
+      return {
+        ...chapter,
+        unlockedAccounts,
+        solvedPuzzles,
+        currentAccountId: account.id,
+        flags,
+      };
+    });
+    set({ state: next, phase: "desktop", bootReturnTo: "login" });
+    void saveNowInternal();
+  },
+
+  incrementFlagCount: (key) => {
+    const { state, chapterId } = get();
+    if (!state || typeof key !== "string" || key.trim().length === 0) return 0;
+    const current = state.chapters[chapterId]?.flags?.[key];
+    const base = typeof current === "number" && Number.isFinite(current) && current > 0 ? Math.floor(current) : 0;
+    const nextCount = base + 1;
+    const next = updateChapterState(state, chapterId, (chapter) => ({
+      ...chapter,
+      flags: { ...chapter.flags, [key]: nextCount },
+    }));
+    set({ state: next });
+    void saveNowInternal();
+    return nextCount;
   },
 
   logout: () => {

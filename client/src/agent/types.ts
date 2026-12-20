@@ -30,13 +30,30 @@ export type AgentStage =
   | "ch2-merge"
   | "ch2-cleanup"
   | "ch2-end"
-  | "ch2-complete";
+  | "ch2-complete"
+  // 第三章《上面的人》（进度见 ./chapter03.ts）
+  | "ch3-login"
+  | "ch3-explore"
+  | "ch3-audit"
+  | "ch3-bridge"
+  | "ch3-ending"
+  | "ch3-complete";
 
 /** 对话面板的三个快捷按钮。 */
 export type QuickAction = "hint" | "goal" | "chat";
 
 /** 自由输入的意图分类。 */
 export type AgentIntent = "hint" | "goal" | "answer" | "lore" | "greeting" | "thanks" | "fallback";
+
+/**
+ * 跨章只读信号（ARCHITECTURE §13.2：跨章只读 chapter-01.flags.commitForgedFound、
+ * chapter-02.flags.ghostEntryFound，不写回）。只保留布尔判定，不携带其他章的 flags 原文，
+ * 也不进入 LLM 上下文白名单（AgentLlmContext 仍为 6 字段）。
+ */
+export interface CrossChapterSignals {
+  commitForgedFound: boolean;
+  ghostEntryFound: boolean;
+}
 
 /** 只读进度快照（由 state 的章节状态转换而来，不含 notes）。 */
 export interface AgentProgress {
@@ -49,6 +66,8 @@ export interface AgentProgress {
   hintLevels: Record<string, number>;
   wrongAttempts: number;
   hintsUsed: number;
+  /** 仅第三章快照携带：来自其他章节 flags 的只读布尔信号。 */
+  crossChapter?: CrossChapterSignals;
 }
 
 /** 自由输入中一条对话消息（UI 内部与 LLM history 共用）。 */

@@ -13,6 +13,7 @@ import type { Hint } from "../api/types";
 import { useGameStore } from "../state/gameStore";
 import { CatSprite } from "./CatSprite";
 import { CHAPTER_02_ID, isChapter02Progress, readNewsTotal } from "./chapter02";
+import { CHAPTER_03_ID, readCh3Thresholds } from "./chapter03";
 import { MAX_AGENT_INPUT_LENGTH, handleFreeInput, handleQuickAction } from "./engine";
 import { buildAgentChatPayload, requestAgentLlmReply } from "./llm";
 import {
@@ -89,9 +90,10 @@ function initialPosition(): AgentPosition {
   return stored ? clampAgentPosition(stored.x, stored.y, viewport) : defaultAgentPosition(viewport);
 }
 
-/** 当前章节 id：chapterId 或当前内容 id 任一为 chapter-02 即视为第二章。 */
+/** 当前章节 id：chapterId 或当前内容 id 任一为 chapter-02 / chapter-03 即视为对应章节。 */
 function resolveAgentChapterId(snapshot: { chapterId: string; content: { id?: string } | null }): string {
   if (snapshot.chapterId === CHAPTER_02_ID || snapshot.content?.id === CHAPTER_02_ID) return CHAPTER_02_ID;
+  if (snapshot.chapterId === CHAPTER_03_ID || snapshot.content?.id === CHAPTER_03_ID) return CHAPTER_03_ID;
   return snapshot.chapterId;
 }
 
@@ -101,7 +103,8 @@ function readCurrentProgress(): AgentProgress {
   const resolvedChapterId = resolveAgentChapterId(snapshot);
   const chapter =
     snapshot.state?.chapters[resolvedChapterId] ?? snapshot.state?.chapters[snapshot.chapterId] ?? null;
-  return toAgentProgress(resolvedChapterId, chapter);
+  // 第三章快照附带跨章只读布尔信号（chapter-01/02 的 flags）；不进入 LLM 上下文
+  return toAgentProgress(resolvedChapterId, chapter, snapshot.state?.chapters ?? null);
 }
 
 function revealHintFromStore(hintId: string, totalSteps: number): boolean {
@@ -155,11 +158,18 @@ export function BlackCatAgent(): ReactElement | null {
     return s.state.chapters[chapterId] ?? s.state.chapters[s.chapterId] ?? null;
   });
   const accountId = chapter?.currentAccountId ?? null;
-  const active = Boolean(content && chapter && accountId);
+  const isChapter03 = chapterId === CHAPTER_03_ID;
+  // 第三章：登录界面也可能需要黑猫（登录失败台词），允许尚无 currentAccountId 时保持挂载
+  const active = Boolean(content && chapter && (accountId || isChapter03));
 
+  const allChapters = useGameStore((s) => s.state?.chapters ?? null);
   const hints: Hint[] = useMemo(() => content?.hints ?? [], [content]);
   const newsTotal = useMemo(() => readNewsTotal(content), [content]);
-  const snapshot = useMemo(() => toAgentProgress(chapterId, chapter), [chapterId, chapter]);
+  const ch3Thresholds = useMemo(() => readCh3Thresholds(content), [content]);
+  const snapshot = useMemo(
+    () => toAgentProgress(chapterId, chapter, allChapters),
+    [chapterId, chapter, allChapters],
+  );
   const viewport = useViewportSize();
 
   const activeRef = useRef(active);
@@ -240,21 +250,31 @@ export function BlackCatAgent(): ReactElement | null {
       setBubble(null);
       loreIndexRef.current = 0;
     }
-    const result = evaluateProactive(snapshot, getAgentSessionTracker());
+    const result = evaluateProactive(snapshot, getAgentSessionTracker(), {
+      loginFailThreshold: ch3Thresholds.loginFailThreshold,
+      vssFailThreshold: ch3Thresholds.vssFailThreshold,
+      loginFailText: ch3Thresholds.loginFailText,
+      vssFailText: ch3Thresholds.vssFailText,
+    });
     setAgentSessionTracker(result.tracker);
     applyProactive(result.messages);
-  }, [snapshot, content, accountId, chapterId, applyProactive, clearBubbleTimer]);
+  }, [snapshot, content, accountId, chapterId, applyProactive, clearBubbleTimer, ch3Thresholds]);
 
   // 定时检查“长时间无进展”
   useEffect(() => {
     const timer = setInterval(() => {
       if (!activeRef.current || busyRef.current) return;
-      const result = evaluateProactive(snapshotRef.current, getAgentSessionTracker());
+      const result = evaluateProactive(snapshotRef.current, getAgentSessionTracker(), {
+        loginFailThreshold: ch3Thresholds.loginFailThreshold,
+        vssFailThreshold: ch3Thresholds.vssFailThreshold,
+        loginFailText: ch3Thresholds.loginFailText,
+        vssFailText: ch3Thresholds.vssFailText,
+      });
       setAgentSessionTracker(result.tracker);
       applyProactive(result.messages);
     }, IDLE_CHECK_MS);
     return () => clearInterval(timer);
-  }, [applyProactive]);
+  }, [applyProactive, ch3Thresholds]);
 
   // 视口变化时把猫夹回屏幕内
   useEffect(() => {
@@ -538,14 +558,16 @@ export function BlackCatAgent(): ReactElement | null {
           </div>
 
           <div className="xp-agent-quick" role="group" aria-label="快捷对话">
-            <button
-              type="button"
-              className="xp-agent-quick-btn"
-              onClick={() => runQuickAction("hint")}
-              disabled={busy}
-            >
-              给点提示
-            </button>
+            {!isChapter03 && (
+              <button
+                type="button"
+                className="xp-agent-quick-btn"
+                onClick={() => runQuickAction("hint")}
+                disabled={busy}
+              >
+                给点提示
+              </button>
+            )}
             <button
               type="button"
               className="xp-agent-quick-btn"

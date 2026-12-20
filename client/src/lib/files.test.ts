@@ -201,6 +201,29 @@ describe("showIf 条件可见文件（M2）", () => {
     ]);
   });
 
+  it("BUG-416-02：program 文件（如 猫.exe）同样受 showIf 过滤，findAccountFile 不可见", () => {
+    const programGated: ChapterContent = {
+      ...gatedContent,
+      files: [
+        ...gatedContent.files,
+        {
+          id: "cat.exe",
+          accountId: "owner",
+          parentId: null,
+          type: "program",
+          name: "猫.exe",
+          programId: "cat-exe",
+          showIf: { flag: "endingSeen" },
+        },
+      ],
+    };
+    expect(getAccountFiles(programGated, "owner", {}).some((f) => f.programId === "cat-exe")).toBe(false);
+    expect(findAccountFile(programGated, "owner", {}, "cat.exe")).toBeNull();
+    expect(getDesktopEntries(programGated, programGated.accounts[1]!, {}).map((f) => f.id)).not.toContain("cat.exe");
+    expect(getAccountFiles(programGated, "owner", { endingSeen: true }).some((f) => f.programId === "cat-exe")).toBe(true);
+    expect(findAccountFile(programGated, "owner", { endingSeen: true }, "cat.exe")?.name).toBe("猫.exe");
+  });
+
   it("新文件类型标签与图标映射", () => {
     expect(fileTypeLabel("archive")).toBe("压缩文件");
     expect(fileTypeLabel("worksheet")).toBe("表格文件");

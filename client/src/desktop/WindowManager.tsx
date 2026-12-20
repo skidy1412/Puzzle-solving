@@ -4,6 +4,7 @@ import { FileExplorer } from "../apps/FileExplorer";
 import { ImageViewer } from "../apps/ImageViewer";
 import { MailClient } from "../apps/MailClient";
 import { Notepad } from "../apps/Notepad";
+import { ProgramWindow } from "../apps/ProgramWindow";
 import { Terminal } from "../apps/Terminal";
 import { TextViewer } from "../apps/TextViewer";
 import { WhiteCatApp } from "../apps/WhiteCatApp";
@@ -33,6 +34,8 @@ function renderApp(win: WindowState, active: boolean): ReactElement {
       return <WorksheetApp {...props} />;
     case "white-cat":
       return <WhiteCatApp {...props} />;
+    case "program":
+      return <ProgramWindow {...props} />;
     default:
       return <div className="xp-app-empty">未知应用</div>;
   }

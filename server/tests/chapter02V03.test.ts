@@ -128,7 +128,138 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     expect(hiddenLog.id).toBe("work-10-13");
     expect(hiddenLog.name).toBe("10-13.txt");
     expect(hiddenLog.showIf).toEqual({ flag: "logGapSolved" });
-    expect(hiddenLog.content).toBe("10-13\n（今天不记）");
+    // v1.2：恢复后正文仅 `（今天不记）` 一行
+    expect(hiddenLog.content).toBe("（今天不记）");
+  });
+
+  it("v1.2：工作文件夹 ghostEntry 配置与 24 页日志统一体例（10-19 为唯一不合体例页）", () => {
+    const work = fileById("work");
+    expect(work.type).toBe("folder");
+    expect(work.ghostEntry).toEqual({
+      puzzleId: "pz2-ghost-entry",
+      buttonLabel: "这页不是她写的",
+      confirmText: "确定？可以改。",
+      wrongText: "再看看她平时怎么写。",
+      solvedFlag: "ghostEntryFound",
+      revealedText: "这一页不是她写的。",
+      minReadCount: 23,
+    });
+    // 配置本身不得指明目标日期
+    expect(JSON.stringify(work.ghostEntry)).not.toContain("10-19");
+
+    const logs = chapter02.files.filter((file) => file.parentId === "work" && file.name.endsWith(".txt"));
+    expect(logs).toHaveLength(24);
+    const byName = new Map(logs.map((file) => [file.name, file]));
+
+    // 逐份校验：初始 23 份体例（四行 / 10-21 三行 / 10-19 单行），以及 10-13 隐藏页
+    for (let day = 1; day <= 24; day += 1) {
+      const dayText = `10-${String(day).padStart(2, "0")}`;
+      const file = byName.get(`${dayText}.txt`);
+      expect(file, dayText).toBeDefined();
+      const content = file!.content ?? "";
+      const lines = content.split("\n");
+
+      if (day === 13) {
+        expect(file!.showIf).toEqual({ flag: "logGapSolved" });
+        expect(lines).toEqual(["（今天不记）"]);
+        continue;
+      }
+      if (day === 19) {
+        // 唯一不合体例：无 03:00、无“今天”、无猫、无署名
+        expect(lines).toEqual(["10-19  林工说他清理完了。他复制东西的时候，手很稳。"]);
+        expect(content).not.toContain("03:00");
+        expect(content).not.toContain("今天");
+        expect(content).not.toContain("煤球");
+        expect(content).not.toContain("——周");
+        continue;
+      }
+
+      if (day === 21) {
+        expect(lines).toEqual(["10-21  02:20", "我在楼下。", "——周"]);
+        expect(content).not.toContain("03:00");
+        expect(lines[0]).toMatch(/^10-21\s+02:20$/);
+        expect(content).not.toContain("今天");
+        expect(content).not.toContain("煤球");
+        continue;
+      }
+
+      // 其余 21 份（10-01..10-12、10-14..10-18、10-20、10-22..10-24）：四行体例
+      expect(lines, dayText).toHaveLength(4);
+      expect(lines[0], dayText).toBe(`${dayText}  03:00`);
+      expect(lines[1].startsWith("今天"), dayText).toBe(true);
+      // 最后一句写猫（10-24 用“它”指煤球，其余写“煤球”）
+      if (day === 24) {
+        expect(lines[2], dayText).toBe("它现在睡在软盘盒上。");
+      } else {
+        expect(lines[2], dayText).toContain("煤球");
+      }
+      expect(lines[3], dayText).toBe("——周");
+    }
+
+    // 10-16 合并了原 10-13 的保密协议信息
+    expect(byName.get("10-16.txt")!.content).toBe(
+      [
+        "10-16  03:00",
+        "今天全员会：保密协议 + 审计通知。行政发了新的保密协议。",
+        "煤球被关在门外，叫了一下午。",
+        "——周",
+      ].join("\n"),
+    );
+    // 10-13.txt 正文保持只有一句
+    expect(byName.get("10-13.txt")!.content).toBe("（今天不记）");
+
+    // 逐字抽查 10-01 / 10-18 / 10-20 / 10-24（与文案草案 §4.3 表格一致）
+    expect(byName.get("10-01.txt")!.content).toBe(
+      ["10-01  03:00", "今天小陈提前走了，没打卡。", "煤球睡在打印机出纸口，出来一张它按一张。", "——周"].join("\n"),
+    );
+    expect(byName.get("10-18.txt")!.content).toBe(
+      [
+        "10-18  03:00",
+        "今天我又签了一张清理单。想碰到真正的记录，就得先变成他们的人。",
+        "煤球看着我签，一直看着。",
+        "——周",
+      ].join("\n"),
+    );
+    expect(byName.get("10-20.txt")!.content).toBe(
+      ["10-20  03:00", "今天林工问我“规定是谁定的”。我没敢回答。", "煤球在场，它也没出声。", "——周"].join("\n"),
+    );
+    expect(byName.get("10-24.txt")!.content).toBe(
+      [
+        "10-24  03:00",
+        "今天东西都放好了。如果我不在，煤球会知道该带谁去。",
+        "它现在睡在软盘盒上。",
+        "——周",
+      ].join("\n"),
+    );
+
+    // 署名统计：24 页里只有 10-19（和 10-13）没有 ——周
+    const withoutSign = logs.filter((file) => !(file.content ?? "").includes("——周")).map((file) => file.name).sort();
+    expect(withoutSign).toEqual(["10-13.txt", "10-19.txt"]);
+  });
+
+  it("v1.2：pz2-ghost-entry 谜题与答案容错（10-19 / 1019 / 10月19日）", () => {
+    const ghost = chapter02.puzzles.find((puzzle) => puzzle.id === "pz2-ghost-entry");
+    expect(ghost).toEqual({
+      id: "pz2-ghost-entry",
+      title: "这页不是她写的",
+      answer: { type: "oneOf", values: ["10-19", "1019", "10月19日"], ignoreCase: false },
+    });
+    expect(chapter02.puzzles.map((p) => p.id)).toEqual([
+      "pz2-recycle-name",
+      "pz2-zip-password",
+      "pz2-log-gap",
+      "pz2-duty-table",
+      "pz2-access-card",
+      "pz2-shadow-account",
+      "pz2-passphrase",
+      "pz2-ghost-entry",
+    ]);
+    for (const ok of ["10-19", "1019", "10月19日", " 10-19 ", " 1019 ", " 10月19日 "]) {
+      expect(validateAnswer(ghost!.answer, ok), ok).toBe(true);
+    }
+    for (const bad of ["10-13", "10-20", "10-18", "10-21", "1018", "10月18日", "10-19.txt", "19", "1020", ""]) {
+      expect(validateAnswer(ghost!.answer, bad), bad).toBe(false);
+    }
   });
 
   it("clean.log 初始可见：标题行 + 三条 DELETE 记录", () => {
@@ -342,10 +473,13 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     expect(wk01.commits!.map((commit) => commit.author)).toEqual(["wk01", "wk01"]);
   });
 
-  it("第一章 sys-audit 含 chenhao (0203) 作者提交；项目周报_1017.txt 不加卡号", () => {
+  it("第一章 sys-audit 恰好三条提交（无 chenhao (0203)）；项目周报_1017.txt 不加卡号", () => {
     const site = chapter01.websites![0];
     const sysAudit = site.projects.find((project) => project.id === "sys-audit")!;
-    expect(sysAudit.commits!.some((commit) => commit.author === "chenhao (0203)")).toBe(true);
+    // v1.1（用户已确认）：第一章 sys-audit 只保留 §8A.4 三条提交，工号线索以第二章内嵌 sys-audit 为准
+    expect(sysAudit.commits).toHaveLength(3);
+    expect(sysAudit.commits!.map((commit) => commit.hash)).toEqual(["a41f2c8", "7d0b3e1", "3e88aa0"]);
+    expect(sysAudit.commits!.some((commit) => commit.author === "chenhao (0203)")).toBe(false);
 
     const weekly = chapter01.files.find((file) => file.id === "项目周报_1017.txt")!;
     expect(weekly.content).not.toContain("0203");
@@ -374,9 +508,59 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     expect(raw02.split("记忆").length - 1).toBe(1);
     expect(raw02.split("1902").length - 1).toBe(1);
     expect(raw02.split("matchday99").length - 1).toBe(1);
+
+    // v1.2：pz2-ghost-entry 脱敏后只保留 id 与 title；答案只存在原始 puzzles[].answer
+    const publicGhostPuzzle = publicContent.puzzles.find((p) => p.id === "pz2-ghost-entry");
+    expect(publicGhostPuzzle).toEqual({ id: "pz2-ghost-entry", title: "这页不是她写的" });
+    expect("answer" in (publicGhostPuzzle as Record<string, unknown>)).toBe(false);
+    expect(publicContent.puzzles.map((p) => p.id)).toEqual([
+      "pz2-recycle-name",
+      "pz2-zip-password",
+      "pz2-log-gap",
+      "pz2-duty-table",
+      "pz2-access-card",
+      "pz2-shadow-account",
+      "pz2-passphrase",
+      "pz2-ghost-entry",
+    ]);
+    const rawGhost = chapter02.puzzles.find((p) => p.id === "pz2-ghost-entry")!;
+    expect(rawGhost.answer).toEqual({
+      type: "oneOf",
+      values: ["10-19", "1019", "10月19日"],
+      ignoreCase: false,
+    });
+    expect(raw02.split("1019").length - 1).toBe(1);
+    expect(raw02.split("10月19日").length - 1).toBe(1);
+    expect(raw02.split("10-19").length - 1).toBe(8);
+    expect(raw02.split("10-19").length - 1 - (JSON.stringify(rawGhost.answer).split("10-19").length - 1)).toBe(7);
+
+    // 脱敏后：ghostEntry / hints 不含 10-19；1019/10月19日 只存在于原始答案
+    const publicWork = publicContent.files.find((file) => file.id === "work")!;
+    expect(publicWork.ghostEntry).toEqual({
+      puzzleId: "pz2-ghost-entry",
+      buttonLabel: "这页不是她写的",
+      confirmText: "确定？可以改。",
+      wrongText: "再看看她平时怎么写。",
+      solvedFlag: "ghostEntryFound",
+      revealedText: "这一页不是她写的。",
+      minReadCount: 23,
+    });
+    expect(JSON.stringify(publicWork.ghostEntry)).not.toContain("10-19");
+    expect(JSON.stringify(publicContent.hints)).not.toContain("10-19");
+    expect(json).not.toContain("1019");
+    expect(json).not.toContain("10月19日");
+    // 下发内容中的 10-19 仅为既有：work-10-19 的 id/文件名/正文/修改时间 + 第二章内嵌 sys-audit 的既有日期
+    expect(json.split("10-19").length - 1).toBe(7);
+
+    // 原始内容里 ghostEntry 与 hints 同样不含 10-19
+    const rawWork = (cloneRaw02().files as Array<Record<string, unknown>>).find((file) => file.id === "work")!;
+    expect(JSON.stringify(rawWork.ghostEntry)).not.toContain("10-19");
+    for (const hint of chapter02.hints!) {
+      expect(JSON.stringify(hint), hint.id).not.toContain("10-19");
+    }
   });
 
-  it("提示文案保持 11 个 id（原 8 条顺序不变 + v0.3 新增 3 条），且不含任何答案明文或“缺失/少了一天”", () => {
+  it("提示文案保持 12 个 id（原 8 条顺序不变 + v0.3 新增 3 条 + v1.2 新增 1 条），且不含任何答案明文或“缺失/少了一天/10-19”", () => {
     const hints = chapter02.hints!;
     expect(hints.map((hint) => hint.id)).toEqual([
       "hint-recycle",
@@ -390,11 +574,15 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
       "hint-log-gap",
       "hint-access-card",
       "hint-cleanup",
+      "hint-ghost-entry",
     ]);
     const forbidden = [
       "记忆",
       "1902",
       "10-13",
+      "10-19",
+      "1019",
+      "10月19日",
       "赵明",
       "赵组长",
       "陈浩",
@@ -404,6 +592,9 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
       "我在楼下",
       "缺失",
       "少了一天",
+      "篡改",
+      "不是她写的",
+      "证据链",
     ];
     for (const hint of hints) {
       const text = `${hint.title}\n${hint.steps.join("\n")}`;
@@ -413,11 +604,26 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     }
     const mergeHint = hints.find((hint) => hint.id === "hint-merge")!;
     expect(mergeHint.steps.join("\n")).toContain("A: 软盘");
+
+    // v1.2：hint-ghost-entry 追加在末尾，文案逐字一致，不出现禁用词/答案
+    expect(hints[11]).toEqual({
+      id: "hint-ghost-entry",
+      title: "每一页的写法",
+      steps: [
+        "每一页好像都照着一个样子写。",
+        "看看每一页怎么开头、最后一句写了谁、落款是什么。",
+        "对照一下，有一页完全不是这个写法。",
+      ],
+    });
+    const ghostHintText = `${hints[11].title}\n${hints[11].steps.join("\n")}`;
+    for (const word of ["10-19", "1019", "10月19日", "篡改", "被篡改", "不是她写的", "缺失", "证据链"]) {
+      expect(ghostHintText, `hint-ghost-entry 不应包含 ${word}`).not.toContain(word);
+    }
   });
 
-  it("v0.3 新增三条提示：数量为 11，含 hint-log-gap / hint-access-card / hint-cleanup，且不含红线和答案", () => {
+  it("v0.3 新增三条提示：总数 12（含 v1.2 追加 1 条），含 hint-log-gap / hint-access-card / hint-cleanup，且不含红线和答案", () => {
     const hints = chapter02.hints!;
-    expect(hints).toHaveLength(11);
+    expect(hints).toHaveLength(12);
 
     const newIds = ["hint-log-gap", "hint-access-card", "hint-cleanup"];
     for (const id of newIds) {
@@ -615,12 +821,46 @@ describe("validateChapterContent：v0.3 新字段校验", () => {
     }).some((error) => error.includes("cleanup 必须是对象"))).toBe(true);
   });
 
-  it("合法 cleanup 与 dateLookup/floppyRestore 缺失时可省略（向后兼容）", () => {
+  it("v1.2 ghostEntry 字段校验：非对象/puzzleId 不存在/文案非空/minReadCount 正整数", () => {
+    expect(errorsOf((raw) => {
+      const work = filesOf(raw).find((file) => file.id === "work")!;
+      work.ghostEntry = "not-an-object";
+    }).some((error) => error.includes("ghostEntry 必须是对象"))).toBe(true);
+
+    expect(errorsOf((raw) => {
+      const work = filesOf(raw).find((file) => file.id === "work")!;
+      (work.ghostEntry as Record<string, unknown>).puzzleId = "pz-missing";
+    }).some((error) => error.includes("ghostEntry.puzzleId"))).toBe(true);
+
+    const textErrors = errorsOf((raw) => {
+      const work = filesOf(raw).find((file) => file.id === "work")!;
+      const ghost = work.ghostEntry as Record<string, unknown>;
+      ghost.buttonLabel = "";
+      ghost.confirmText = 1;
+      delete ghost.wrongText;
+      ghost.solvedFlag = "   ";
+      ghost.revealedText = null;
+    });
+    for (const key of ["buttonLabel", "confirmText", "wrongText", "solvedFlag", "revealedText"]) {
+      expect(textErrors.some((error) => error.includes(`ghostEntry.${key}`)), key).toBe(true);
+    }
+
+    for (const badMin of [0, -1, 1.5, "23", null]) {
+      const errors = errorsOf((raw) => {
+        const work = filesOf(raw).find((file) => file.id === "work")!;
+        (work.ghostEntry as Record<string, unknown>).minReadCount = badMin;
+      });
+      expect(errors.some((error) => error.includes("ghostEntry.minReadCount")), String(badMin)).toBe(true);
+    }
+  });
+
+  it("合法 cleanup 与 dateLookup/floppyRestore/ghostEntry 缺失时可省略（向后兼容）", () => {
     const without = cloneRaw02();
     delete without.cleanup;
     for (const file of filesOf(without)) {
       delete file.dateLookup;
       delete file.floppyRestore;
+      delete file.ghostEntry;
     }
     expect(validateChapterContent(without, "chapter-02").errors).toEqual([]);
   });

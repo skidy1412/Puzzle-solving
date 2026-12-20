@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import type { GameFile } from "../api/types";
 import { bgmConfig } from "../config/audio";
 import { StartLogo } from "../components/glyphs";
 import { PixelIcon } from "../components/PixelIcon";
@@ -115,6 +116,18 @@ export function Taskbar({ onRequestReset, onRequestSwitchAccount }: TaskbarProps
   const scene = content ? resolveActiveScene(content, chapterFlags) : null;
   const sceneLabel = getSceneTaskbarLabel(scene);
   const clock = content ? getSceneClock(scene, content, chapterFlags, now) : { text: timeText, isReal: true };
+  // 第三章（§4.1）：Iomega 工具托盘提示（未完成写入会话时显示；点击打开 Iomega 工具）。
+  const iomega = content?.iomega ?? null;
+  const iomegaSolved = Boolean(iomega?.flag && chapterFlags[iomega.flag] === true);
+  const iomegaTrayText = iomega && !iomegaSolved && typeof iomega.trayText === "string" ? iomega.trayText.trim() : "";
+  let iomegaFile: GameFile | null = null;
+  if (iomegaTrayText && content) {
+    const wanted = typeof iomega?.fileId === "string" ? iomega.fileId.trim() : "";
+    iomegaFile =
+      (wanted ? (content.files.find((file) => file.id === wanted || file.name === wanted) ?? null) : null) ??
+      content.files.find((file) => file.programId === "iomega") ??
+      null;
+  }
 
   return (
     <footer className="xp-taskbar" role="contentinfo">
@@ -175,6 +188,20 @@ export function Taskbar({ onRequestReset, onRequestSwitchAccount }: TaskbarProps
 
       <div className="xp-tray-wrap" ref={trayWrapRef}>
         {volumePanelOpen && <VolumePanel />}
+        {iomegaTrayText && (
+          <button
+            type="button"
+            className="xp-tray-iomega xp-sunken"
+            title={iomega?.trayTooltip?.trim() || iomegaTrayText}
+            onClick={() => {
+              if (iomegaFile) useUiStore.getState().openFile(iomegaFile);
+              setStartMenuOpen(false);
+            }}
+          >
+            <PixelIcon name="program" size={16} />
+            <span>{iomegaTrayText}</span>
+          </button>
+        )}
         <button
           type="button"
           className={`xp-tray-btn xp-sunken ${volumePanelOpen ? "is-pressed" : ""}`}

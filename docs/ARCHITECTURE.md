@@ -1029,3 +1029,113 @@ CREATE TABLE IF NOT EXISTS leaderboard (
 2. **BUG-312-02（P2，文档）**：已由本节补齐限流契约、v0.3 hints/阶段与遗留；`DEPLOY.md` 启动日志示例已补 `[rate-limit]` 行。
 3. **BUG-312-04（P2，`hint-cleanup` 提示时机）**：`handoverMerged=true` 但 `twistSeen` 未写（白猫反转播放中）时，“给点提示”可能提前给出 `hint-cleanup`（此时清理尚未开始、拖拽无效）；不影响通关，玩家等白猫播完后即可正常触发。修复方向：待办条件收敛为 `twisted`。
 4. **待确认小项**：多个玩家在同一 NAT 出口 IP 后共享限流桶（注册 5/10min、登录 10/10min、线索邮件 3/10min、黑猫对话 20/min）；时间统计按“页面 visible + 聚焦”口径，系统休眠若保持前台会一次性计入；切章会清空 agent 会话（“……原来是这样。”/“周一是谁”沉默在切回第二章时可能再触发一次）；匿名玩家切换账号弹窗统一文案；票根“回收站唯一未删”仅文案体现。
+
+---
+
+## 12. 第一章 v1.1 / 第二章 v1.2 谜题改动（2026-12-20 用户更新；已确认口径）
+
+> 依据：`第一章解谜设计.md` v1.1 §8A.4（`pz-commit-forge`）、`第二章内容整理.md` v1.2 §5.1/§15（`pz2-ghost-entry`）、`第二章文案草案.md` v1.1 §4.3（24 页日志统一体例）。已确认：①第一章 `sys-audit` **只保留 §8A.4 三条提交**（不再有 chenhao (0203) 提交；工号线索以第二章内嵌 `sys-audit` 为准）；②`10-13.txt` 恢复后正文仅 `（今天不记）` 一行；③`pz2-ghost-entry`：打开过任意 **23** 份日志即解锁【这页不是她写的】，点选列表固定 24 个日期（10-01…10-24）；④先修第一、二章，再开发第三章。
+
+### 12.1 第一章 `pz-commit-forge`（判断型，不阻塞主线）
+
+- **puzzle**：`{ id: "pz-commit-forge", title: "哪一条提交不是他写的", answer: { type: "oneOf", values: ["a41f2c8"], ignoreCase: true } }`。答案仅存服务端。
+- **内容**（`chapter-01.websites[0].projects` 中 `sys-audit`）：
+  - `commits` 恰好 3 条（顺序按 §8A.4 表格，旧 8 条替换掉）：
+    1. `{ hash:"a41f2c8", author:"林工", email:"lin@hy-local.internal", message:"fix filter rules", time:"2003-10-20 02:11", changes:[{ file:"src/filter.js", additions:12, deletions:3, diff:"<unified diff 文本，含三行被注释掉的规则，注释末尾 // TODO: remove before release；不得出现 zhaoming / 按上面的要求>" }] }`
+    2. `{ hash:"7d0b3e1", author:"林工", email:"lin_gong@dev-local.internal", message:"归档目录改到 /vault/2003q4，旧的先别删", time:"2003-10-15 21:40", changes:[{ file:"config/paths.json", additions:1, deletions:1, diff:"…" }] }`
+    3. `{ hash:"3e88aa0", author:"林工", email:"lin_gong@dev-local.internal", message:"加个 try/catch。别再让整批日志挂掉", time:"2003-10-09 19:02", changes:[{ file:"src/archive.js", additions:5, deletions:2, diff:"…" }] }`
+  - `commits` 数据模型扩展（可选字段）：`email?: string`（提交者邮箱显示用）、`changes?: Array<{ file: string; additions?: number; deletions?: number; diff: string }>`（`diff` 为纯文本 unified diff 风格，前端逐行高亮，`+`/`-` 行）。
+  - `sys-audit` 项目新增可选 `forgePuzzle`（驱动提交列表上的判断题 UI）：
+    ```jsonc
+    "forgePuzzle": { "puzzleId": "pz-commit-forge", "buttonLabel": "这条不是他写的",
+      "confirmText": "确定？选错了可以重改。", "wrongText": "不对。再看看邮箱。",
+      "solvedFlag": "commitForgedFound", "solvedTag": "不是他" }
+    ```
+  - `邮箱配置笔记.txt` 内容更新：保留既有密码规则线索（sys + 2003 + lin），并补充说明两个地址的区别——林工自己的账号是 `lin_gong@dev-local.internal`；`lin@hy-local.internal` 是公司统一发的别名，他自己从不用。
+  - `hints` 追加 `hint-commit-forge`：`title: "哪一条提交不是他写的"`；steps：①`他好像不是这个作息。` ②`你看过邮箱那本笔记吗？` ③`三条里，只有一条的邮箱不是他自己的。`（不出现答案 hash）。
+- **前端交互**（`RepoView`，仅当项目带 `forgePuzzle` 时）：
+  - Commits 列表每条显示 `author <email>`、时间、提交信息；点击某条提交可展开/查看该提交的 `changes`（文件名、+N −M、diff 逐行高亮：`+` 绿、`-` 红、其余普通）。
+  - 列表右上显示 [buttonLabel]（未解出时）；点击进入点选模式（三条加粗高亮）→ 选一条 → 确认弹窗（`confirmText`）→ `store.validate(forgePuzzle.puzzleId, 所选 hash)`：
+    * 失败：显示 `wrongText`（不揭示答案；按既有规则计一次 wrongAttempts）。
+    * 成功：`setFlag(solvedFlag, true, { immediate: true })`；该提交行变灰并带标签 `solvedTag`；按钮隐藏/禁用；刷新按 flag 恢复。
+  - 未点选前**不得**对任何提交行加异常标记（无红点/高亮/排序差异）；所有提交都正常显示邮箱。
+- **黑猫（agent）**：第一章 flag `commitForgedFound` 纳入进度/活动识别；`HINT_ORDER` 追加 `hint-commit-forge`（第一章提示末尾、不作为主线门控）；首次 `commitForgedFound === true` 主动说一次：`……这个人上班从来不在凌晨两点。`（一次性、刷新不重复、重置后可重触发；不点破答案）。
+
+### 12.2 第二章 `pz2-ghost-entry`（判断型，v1.2）
+
+- **puzzle**：`{ id: "pz2-ghost-entry", title: "这页不是她写的", answer: { type: "oneOf", values: ["10-19","1019","10月19日"], ignoreCase: false } }`（答案仅存服务端）。
+- **内容**（`chapter-02`）：
+  - `我的文档/工作/` 的 23 份初始日志 + 隐藏 `10-13.txt` 全部改为 `第二章文案草案.md` v1.1 §4.3 的表内文本（逐字；`10-19.txt` 为单行 `10-19  林工说他清理完了。他复制东西的时候，手很稳。`；`10-13.txt` 隐藏文件 content 仅 `（今天不记）` 一行；`10-21.txt` 为 `10-21  02:20` / `我在楼下。` / `——周`）。
+  - `工作` 文件夹（`work`）新增可选 `ghostEntry` 配置：
+    ```jsonc
+    "ghostEntry": { "puzzleId": "pz2-ghost-entry", "buttonLabel": "这页不是她写的",
+      "confirmText": "确定？可以改。", "wrongText": "再看看她平时怎么写。",
+      "solvedFlag": "ghostEntryFound", "revealedText": "这一页不是她写的。", "minReadCount": 23 }
+    ```
+  - `hints` 追加 `hint-ghost-entry`（v1.2 要求 hints 不出现 `10-19`、“篡改”、“不是她写的”等字样）：可写为 `title: "每一页的写法"`；steps：①`每一页好像都照着一个样子写。` ②`看看每一页怎么开头、最后一句写了谁、落款是什么。` ③`对照一下，有一页完全不是这个写法。`（不得出现禁用词与答案）。
+  - 答案安全：`10-19` 不因本题新增到 hints/说明/配置中（文件名 `10-19.txt` 及日志正文为既有内容；`ghostEntry` 不指明目标文件）；不出现“缺失/被篡改/证据链”等字样。
+- **前端交互**（`FileExplorer` 打开 `工作` 文件夹时）：
+  - **阅读记录**：玩家打开任何一份工作日志（`10-XX.txt`，含通过“按日期打开”打开、含隐藏恢复的 `10-13.txt`）时，把该日期/文件记入 `flags.workLogsRead`（对象或数组，如 `{ "10-01": true, ... }`；去重；immediate 保存）；刷新保留；重置清空。`已读份数 = workLogsRead 中属于工作文件夹的日期数`。
+  - 当 `已读份数 >= ghostEntry.minReadCount（23）` 且 `flags[solvedFlag] !== true` 时，在「工作」文件夹窗口右上显示 [buttonLabel]；未满足时不显示任何提示/角标。
+  - 点击进入点选模式：显示固定 **24** 个日期（`10-01` … `10-24`，来自工作文件夹全部子文件按日期排序，含隐藏的 10-13；加粗高亮可选）→ 选一天 → 确认弹窗（`confirmText`）→ `store.validate(ghostEntry.puzzleId, 所选日期字符串)`：
+    * 失败：显示 `wrongText`（按既有规则计一次 wrongAttempts；不列判据）。
+    * 成功：`setFlag(solvedFlag, true, { immediate: true })`；并记录玩家选中的日期（如 `flags.ghostEntryFile = "<所选日期对应的文件名>"`，玩家的输入派生，不硬编码答案）immediate；之后打开该日期的日志文件时，在正文顶部显示一行灰色 `revealedText`（在文件列表/图标上不加任何异常标记）；刷新保持；已解出后按钮隐藏或禁用。
+  - `10-19` 在解出前不得有任何视觉异常标记。
+- **黑猫（agent）**：`ghostEntryFound`、`workLogsRead` 纳入第二章活动/进度识别；`CH2_HINT_ORDER` 追加 `hint-ghost-entry`（建议放在 `hint-log-gap` 之后、`hint-duty` 之前；待办条件：`workLogsRead` 已读 ≥23 且 `ghostEntryFound !== true` 且未进入 2026/未合并；内容缺该 hint 时安全跳过）；不新增气泡。
+
+### 12.3 服务端校验/测试
+
+- `contentService` 接受并基本校验新字段：`projects[].commits[].email`（可选字符串）、`commits[].changes`（可选数组：file 非空字符串、diff 字符串、additions/deletions 可选非负数）、`projects[].forgePuzzle`（puzzleId 存在、solvedFlag/buttonLabel 非空字符串等）、`folders[].ghostEntry`（puzzleId 存在、solvedFlag/minReadCount 等）。
+- `validate` 复用 `oneOf`，无需新增校验类型。
+- 更新受影响测试：第一章 sys-audit commits 恰好 3 条（旧“至少 5 条”断言与新设计对齐，其他仓库仍 ≥5）；第二章 10-13 内容、10-19 单行、24 页体例、`pz2-ghost-entry` 答案容错；答案安全扫描（前排前端代码与脱敏内容中 `a41f2c8` 只在原始 puzzles 答案；hints 不含 hash/10-19；`ghostEntry` 不含 10-19）。
+
+---
+
+## 13. 第三章《上面的人》+ 结局层契约（2026-12-20，依据 `第三章大结局.md` v1.7 与 `第三章文案草案.md` v0.1）
+
+> 文案以 `第三章文案草案.md` 为准；答案只存服务端 `chapter-03/puzzles[].answer`。已确认口径：档案屏“送交人”只允许 `周工` 或留空；2026 搜索按 v1.6（无品牌极简搜索框、12 词、搜“周工”0 条后 Claude 补第四句“她把自己删掉了。”、搜齐 4 主词解锁 `wk-01` 每年 commit）；公开渠道只给发帖回执不建静态页；保留陈浩 2019 彩蛋；`pz3-bridge` 用大纲措辞；新闻正文纯文字不配图；`wk-01` 每年 commit 不在第二章提前露；`pz3-forgery` 不加二次确认；数据类文件用代表性数据集（数百行）+统计信息；结局三档阈值 `score>=96` 洞察 / `>=75` 还原 / 其他代价（score = max(0,100−2×wrong−1×hints)，跨章合计）。
+
+### 13.1 第二章 → 第三章入口（chapter-02 增量）
+
+- `clueEmail` 正文更新（保留主题“名单上第二个人”，追加链接行 `http://codehub.internal/for-chen`）。
+- `websites[]`（CodeHub）`projects[]` 支持可选 `branches: Array<{ name, showIfFlag?, commits: Array<{ hash, author, email?, message, time, attachment?: { name, sizeLabel, statusText, grantsFile, flag } }> }>`；`wk-01` 增加分支 `for-chen`（`showIfFlag: "filesRescued"`，一条 commit：author `zhouyi`、message `still here`、time `今天 03:12`，附件 `chen_ws.img`（`1.4 GB`，`上传中断，已校验`，`grantsFile:"chen_ws.img"`，`flag:"chenImgDownloaded"`））。
+- 前端 RepoView：有 `branches` 时提供分支切换/展示（默认分支 master；点 for-chen 显示该分支 commits 与附件【下载】；下载写 flag（immediate），提示已下载）。
+- `files[]` 新增 `chen_ws.img`（scene zhou、根、type `program`、programId `mount-image`、`showIf: {"flag":"chenImgDownloaded"}`、`mountImage: { enterChapterId:"chapter-03", flag:"imageMounted", durationMs:2000, lines:["正在挂载 chen_ws.img …","1.4 GB · 校验通过 · 只读快照"] }`）；双击播放挂载进度 → 写 flag → `ensureChapterState` + `switchChapter("chapter-03")`；已挂载后再双击仍可进入。
+
+### 13.2 chapter-03 内容 schema
+
+- 顶层：`schemaVersion:1`、`id:"chapter-03"`、`title:"第三章：上面的人"`、`order:3`、`boot.lines`（草案 §2.1）、`accounts:[{ id:"chenhao", displayName:"陈浩", avatar:"owner", isGuest:false, loginPuzzleId:"pz3-boot" }]`；新增 `login`: `{ fixedUsername:"chenhao", hintText:"密码提示：她的生日。", flag:"chenLoggedIn", maxFailuresHint:5, failHintText:"她不是他女儿。你想想为什么照片上有三个小孩。" }`（失败提示 = hintText；失败计数正常 `wrongAttempts+1`；成功后写 flag 进桌面）。
+- `scenes`: 单场景 `id:"chen"`、`taskbarLabel:"2003-11-14 · 陈浩的工位机"`、`wallpaper:"desk-frozen"`（新增内置壁纸 key，冻结桌面质感）、`clock:{ mode:"fixed", text:"2003-11-14 16:40" }`、`icons`。
+- `files[]`：沿用既有类型；程序类统一 `type:"program"` + `programId`：
+  `iomega`（Iomega 工具）、`vss`（sys-audit_ws）、`diff-view`（源码对比）、`csv-table`（导出记录.csv）、`audit-log`（audit_2003.log）、`pdf-scan`（审批单_扫描.pdf）、`outlook`（Outlook Express）、`scanpst`（scanpst）、`image-compare`（部门合影.bmp）、`audit-exe`（audit.exe）、`drawer`（上锁抽屉）、`cat-exe`（猫.exe，结局附件）。新增可选 `files[].onOpenFlag?: string`（打开该文件时写 flag=true immediate，如林工字条 `linNoteFound`）。
+- 新谜题：`pz3-boot`(ci-exact `980604`)、`pz3-zip-session`(oneOf `filter_v09.cpp`,`filter.cpp`,`filter_v09`, ignoreCase true)、`pz3-vss`(oneOf `20020902`,`2002-09-02`)、`pz3-diff`(oneOf `northbridge`,`NORTHBRIDGE CONSULTING LTD.`, ignoreCase true)、`pz3-pivot`(oneOf `20031017`,`2003-10-17`,`1017`)、`pz3-forgery`(oneOf `20031114`,`2003-11-14`,`1114`)、`pz3-receipt`(oneOf `20031022`,`2003-10-22`,`1022`)、`pz3-signature`(oneOf `20031018`,`2003-10-18`)、`pz3-audit`(`{ type:"cardSet", required:[2,3,5], forbidden:[4] }`；input = 逗号分隔卡号如 `"2,3,5"`，服务端解析集合判断：包含全部 required 且不含任何 forbidden；多余卡号允许)、`pz3-bridge`(`{ type:"choiceSet", values:["A+B","B+A","A+C","C+A","A+D","D+A","B+C","C+B","B+D","D+B","C+D","D+C"], canonical:"A+B" }`；input 为两个字母组合（忽略大小写/空格，规范化为 `A+B` 形式），命中任一为 success)。
+- 顶层功能配置（供前端各 app 与结局层读取；字段可按实现微调但需文档化）：
+  - `iomega`: `{ fileId, windowTitle, progressPercent:97, remainingLabel:"3 MB", writtenFiles:[{name,size,status}], puzzleId:"pz3-zip-session", prompt:"写不进去的那个文件是：", wrongText, flag:"sessionOpened", trayText:"Iomega — 已暂停", trayTooltip:"有 1 个写入会话未完成" }`
+  - `vss`: `{ fileId, windowTitle, fileName:"filter.cpp", checkedOutBy:"chenhao", checkedOutAt:"2003-10-15", prompt:"VSS 密码：", puzzleId:"pz3-vss", wrongText, failHintThreshold:3, failHintText:"他所有密码都跟“第一次”有关。", flag:"vssRestored", failCountFlag:"vssFailCount" }`
+  - `diff`: `{ fileId, leftLabel, rightLabel, left, right, prompt:"这条通道通向谁？", puzzleId:"pz3-diff", wrongText, flag:"filterDiffed" }`
+  - `csvTable`: `{ fileId:"export.csv", columns, rows (代表性数百行，CSV 或数组), pivot:{ hotDate:"2003-10-17", operator:"chenhao", destination:"NORTHBRIDGE-CONSULTING", prompt:"异常的那一天：", puzzleId:"pz3-pivot", wrongText, flag:"pivotFound", successText:"已标记", forgedRowMarker:"[已标记为不可信]" }, forgery:{ prompt:"这张表最后一次被动过的日期：", puzzleId:"pz3-forgery", wrongText, flag:"forgeryFound", unlockAuditLog:true } }`；文件属性按 `meta.createdAt:"2003-09-01 09:12"`、`meta.modifiedAt:"2003-11-14 09:12"`、`meta.sizeLabel:"1,284 KB"` 展示；`sys_events.log` 文本含 `2003-10-17 18:03  导出记录.csv  写入完成`（不高亮）。
+  - `auditLog`: `{ fileId, columns:["时间","账号","动作","字节数"], rows (代表性数百行，含 `2003-10-22 04:07  chenhao  EXPORT  412MB`), defaultSort:"时间", sortable:["字节数"], puzzleId:"pz3-receipt", flag:"realExportFound", wrongText:"不是这一条。", headerFlashAfterMs:180000 }`；默认时间升序；点表头字节数切换升降序；点某行 → 将其日期压缩为 YYYYMMDD 调 validate（成功写 flag；失败 `wrongText` 计一次）。
+  - `signature`: `{ fileId, title, printedDate:"2003-10-18", pencilDate:"10.20", handwritingDate:"10-18", hotspot:{ x:0.74, y:0.80, radius:0.09 }, holdMs:1500, puzzleId:"pz3-signature", flag:"signatureFound", noteLine:"他们连签字都是打印的。" }`（放大镜可拖动/滚轮缩放；命中热点持续 holdMs 后把 handwritingDate 去非数字作为 input 调 validate；页眉打印体最“正式”、页边铅笔字、右下角手写被红章压住）。
+  - `outlook`: `{ fileId, inbox:[{from,to?,subject,time,body,unread}], deletedMail:{ from, time, subject, body, flag? }, repair:{ toolFileId:"scanpst.exe", label:"修复 outlook.pst", durationMs:1500, flag:"outlookRepaired" }, callLog:{ time:"2003-10-22 03:12", type:"呼出", duration:"4分12秒", number:"021-****-***" } }`
+  - `drawer`: `{ fileId, prompt:"抽屉挂了锁。密码：", code:"0203", wrongText:"锁没开。", flag:"drawerOpened" }`（解锁后显示 `showIf drawerOpened` 的 `林工的字条.txt`，其 `onOpenFlag:"linNoteFound"`）。
+  - `photoCompare`: `{ fileId, otherChapterId:"chapter-01", otherFileId:"group_photo.png", label:"与第一章对照", line:"两张照片，同一天。", flag:"photoCompared", requireChapterFlag:{ chapterId:"chapter-01", flag:"clueEmailSent" } }`
+  - `auditExe`: `{ fileId, title:"audit.exe"（文件 showIf forgeryFound；check/commit 仅允许证据文件夹中当前可见的卡）, prompt:"audit>", cards:[{ id:1..7, title, content, checkLine, forgedFlag?:"forgeryFound" }], required:[2,3,5], forbidden:[4], redundant:[1,6,7], rejections:{ missing2:"…", missing3:"…", missing5:"…", has4:"…" }, successText:"证据链成立。", redundantText:"冗余项 {n} 个", puzzleId:"pz3-audit", flag:"chainBuilt", debug:{ trigger:"debug", lines:[…], flag:"debugSeen" } }`；命令：help / load evidence / check <n> / commit / debug / exit；commit 时把当前载入卡号排序 join(",") 作为 input 调 validate（服务端按 cardSet 判定；但需前端本地先判断驳回理由优先顺序：含4→缺2→缺3→缺5，命中则显示对应 rejection 不调用/或调用；建议：先走本地驳回理由展示，只有当集合满足 required 且不含 forbidden 时调 validate 确认成功后写 flag；冗余卡允许并显示 redundantText）。注意 pz3-audit 的 answer 仍只在服务端。
+  - `bridge`: `{ title:"外发通道", headerLines:[…], question:"通道只够送两句话。你想让他们先看见什么？", options:[{id:"A",text},…D], maxSelect:2, terminal:{ title:"2026 · 远程终端", notice:"此处不支持粘贴", prompt:"输入：", formatErrorText:"格式：A+B" }, puzzleId:"pz3-bridge", flag:"submitted", choiceFlag:"bridgeChoice", receiptLines:[…], zhaomingMail:{ from,to,cc,subject,body }, channels:[{ id:"laok", label:"交给老K", text/receiptLines[] },{ id:"public", label:"公开", … },{ id:"keep", label:"留着", … }], choiceFlagName:"endingChosen", logout:{ line:"她说她该走了。" } }`；提交：选择 2 项 → 终端手抄输入规范化（如 `A+B` 或 `B+A`）→ validate(pz3-bridge, "A+B"/所选规范串) → 成功写 `submitted=true`、`bridgeChoice` 规范化（字母升序如 "A+B"）→ 显示回执、赵明邮件、渠道三选（写 endingChosen = laok|public|keep）。
+  - `ending`: `{ archive:{ caseNo:"WK-01-C", lines:[…], nameHover:"不用记我。交给下一个。", remarkHover:"本人要求不记名。", placeholder:"（空）", options:[{ id:"zhougong", label:"周工" },{ id:"anonymous", label:"" }], invalidText:"这一栏只写一个称呼。", flag:"archiveNamed" }, claudeLines:[4 句], search:{ placeholder:"搜索…", noResultText:"没有找到相关结果", mainKeywords:[4 个], bonusKeywords:[8 个], results:[{ keyword, items:[{ id,title,snippet,body }] }…], news:{ titles:{ AB, AC, AD, default }, bodies:{ insight:{ AB, AC, AD, default }, restore:{…}, price:{…} }, sourcePrefix:{ laok:"一份匿名材料", public:"网络帖所述", keep:"未见来源的材料" }  // 正文模板为“据{来源}”，来源措辞不带“据”, nameText:{ zhougong:"一名化名周工的工作人员", anonymous:"一名不愿具名的工作人员" } } }, commits:{ repoId:"wk-01", startYear:2004, endYear:2026, date:"02-15", time:"03:12", message:"still here", author:"zhouyi", currentAuthor:"（自动化任务）" }, closingLines:[3], endings:{ insight:{ catLine:"她让我告诉你，别找她。" }, restore:{ catLine:"她说猫认人。" }, price:{ catLine:"" } }, scoreThresholds:{ insight:96, restore:75 } }`；章节 `clueEmail`: `{ subject, text(三行信), requiredFlag:"submitted", headerText:"这封信写于 2003 年。投递到 2026 年。收件人是此刻在看的你。" }`（`clueEmail.headerText` 为可选新字段，前端邮件页顶部显示）。
+- `flags`：`chenLoggedIn`、`loginFailCount`（第三章登录失败累计次数，供黑猫第 5 次失败提示；登录成功后不要清零）、`sessionOpened`、`vssRestored`、`vssFailCount`、`filterDiffed`、`pivotFound`、`forgeryFound`、`realExportFound`、`signatureFound`、`outlookRepaired`、`drawerOpened`、`linNoteFound`、`photoCompared`、`chainBuilt`、`bridgeChoice`、`submitted`、`endingChosen`、`archiveNamed`、`claudeSeen`、`newsSearched`（数组：`hongyuan`,`wk01`,`zhougong`,`chenhao`）、`commitSeen`、`debugSeen`、`catCarried`、`endingSeen`（本地存储跨周目三档记录亦可）、`bridgeRevised`（改选一次后为 true）、`auditRedundantCount`（ audits 通过时冗余卡数量）、`bootFirstTry`（首次登录一次答对快照，成就“不是意外”用）、`closingSeen`（收束黑屏播完）。跨章只读 `chapter-01.flags.commitForgedFound`、`chapter-02.flags.ghostEntryFound`（不写回）。
+- `hints`：第三章不配黑猫提示（可空）；黑猫台词由 agent 按 flags 触发（7 句 + 附加 2 句 + 跨章 1 句）。
+
+### 13.3 服务端（后端）
+
+- `validateService` 支持新答案类型：
+  - `cardSet`：`{ type:"cardSet", required:number[], forbidden:number[] }`；input 解析为卡号集合（接受 `2,3,5` / `2 3 5` / `[2,3,5]` 类似格式；非法/空 → false）：必须包含全部 required 且不包含任何 forbidden（多余卡号允许）。
+  - `choiceSet`：`{ type:"choiceSet", values:string[], canonical?:string }`；input trim + 转大写 + 去空白，两个字母用 `+` 连接；命中 values 任一 → true（前端据此写 bridgeChoice；`canonical` 供参考）。
+- `contentService`：答案类型白名单加入 `cardSet`/`choiceSet` 并校验结构（required/forbidden 为数字数组；values 为非空字符串数组）；接受 `projects[].branches`（基本结构校验：name 非空、commits 数组、attachment 基本字段）、`files[].onOpenFlag`、`mountImage`、`clueEmail.headerText` 及新顶层配置（未知字段宽容；若校验引用则需可通过真实 chapter-03 内容）。
+- 结算/排行榜：`GET /api/chapters` 将包含 3 章；`POST /api/players/:id/settlement` 要求全部 3 章 `clueEmailSent===true`（逻辑不变，自动生效）；章节标题来自章节列表。第三章结局三档/结局成就在前端本地计算展示（不强制纳入后端排行榜；如需可在后续扩展）。
+
+### 13.4 前端（第三章）与结局层
+
+- 入口：chapter-02 CodeHub `for-chen` 分支 → 下载 `chen_ws.img` → 桌面图标 → 挂载进度 → chapter-03 boot → 自定义登录（chenhao 固定 + 密码提示 + pz3-boot 校验 + 失败5次黑猫提示）→ 冻结桌面。
+- 第三章桌面：新增内置壁纸 `desk-frozen`；任务栏标签/时钟固定 16:40；程序图标按 programId 打开对应内置窗口/应用（`Iomega`、`VSS`、`diff-view`、`csv-table`、`audit-log`、`pdf-scan`、`outlook`、`scanpst`、`image-compare`、`audit-exe`、`drawer`、`cat-exe`）；文件属性支持 `createdAt`/`modifiedAt`/`sizeLabel`；私人物件/图片按内容显示（图片占位素材由内容提供）。
+- 各谜题交互与 flag 写入严格按 §13.2 配置与文案草案；`pz3-pivot` 答对只回“已标记”不得提示矛盾；`pz3-forgery` 只能由玩家主动打开属性/表格输入发现；`pz3-audit` CRT 绿字命令行；`debug` 隐藏房间；`pz3-bridge` 通道屏 32 字节 + 2026 只读终端手抄 + 回执 + 赵明邮件 + 渠道三选 + 注销序列；档案屏（周工/留空）→ 断电转场 → 2026 现代桌面（Claude 窗口三句 → 搜索 12 词/4 主词 → 0 条“周工”后第四句 → “还有一处。” → wk-01 每年 commit → 收束黑屏三行 → 结局三档末屏（黑猫台词/空椅子底稿）→ 猫.exe 跨屏 → 现实邮箱 clueEmail（顶部时间说明 + 三行信，每章一次））；结局三档按全章累计 stats 计算 score（insight>=96 / restore>=75 / price）；第三章成就（not-accident/not-fooled/own-walk/two-sentences/empty-chair）在结局/结算展示，不发“记住她”类成就；空椅子跨周目记录可用 localStorage 独立 key（重置进度不清）。
+- 反说教红线（对话框/文案扫描）：不得出现“致敬/英雄/奉献/不会被忘记/国家不会忘记/旗帜/宣誓/敬礼/蜡烛/纪念碑/抓了/判了/牺牲了/记住她/不要忘记”等词。

@@ -45,12 +45,14 @@ export const CH2_STAGE_ORDER: Ch2Stage[] = [
 
 /**
  * 第二章提示顺序（v0.3：hint-log-gap 在 zip 之后、duty 之前；hint-access-card 在 shadow 之后、
- * merge 之前；hint-cleanup 在 merge 之后。具体文案仍来自 content.hints，缺失时自动跳过）。
+ * merge 之前；hint-cleanup 在 merge 之后。v1.2（§12.2）：hint-ghost-entry 在 hint-log-gap 之后、
+ * hint-duty 之前。具体文案仍来自 content.hints，缺失时自动跳过）。
  */
 export const CH2_HINT_ORDER = [
   "hint-recycle",
   "hint-zip",
   "hint-log-gap",
+  "hint-ghost-entry",
   "hint-duty",
   "hint-2026-search",
   "hint-2026-source",
@@ -157,6 +159,72 @@ export function isClueEmailSent(p: AgentProgress): boolean {
   return flagIs(p, "clueEmailSent");
 }
 
+/** 第二章 v1.2（§12.2）：判断型谜题 pz2-ghost-entry 是否已解出。 */
+export function isGhostEntryFound(p: AgentProgress): boolean {
+  return flagIs(p, "ghostEntryFound") || puzzleDone(p, "pz2-ghost-entry");
+}
+
+/** 第二章 v1.2：打开过任意 minReadCount（23）份工作日志即解锁“ghostEntry”判断。 */
+export const CH2_GHOST_ENTRY_MIN_READ = 23;
+/** 工作日志日期形如 10-01；允许带 .txt 后缀（防御式兼容）。 */
+const WORK_LOG_DATE_PATTERN = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+function normalizeWorkLogKey(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  let key = raw.trim();
+  if (key.toLowerCase().endsWith(".txt")) key = key.slice(0, -4);
+  return WORK_LOG_DATE_PATTERN.test(key) ? key : null;
+}
+
+function isTruthyReadMark(value: unknown): boolean {
+  if (value === true) return true;
+  if (typeof value === "number") return Number.isFinite(value) && value > 0;
+  if (typeof value === "string") return value.length > 0 && value !== "false" && value !== "0";
+  return false;
+}
+
+/**
+ * 已读工作日志日期集合：兼容对象 {"10-01": true, ...} 与数组 ["10-01", "10-01.txt", ...]；
+ * 只计入合法日期键并去重（前端写 flags.workLogsRead；防御式忽略非法值）。
+ */
+export function readWorkLogDates(p: AgentProgress): Set<string> {
+  const raw = p.flags.workLogsRead;
+  const dates = new Set<string>();
+  const addDate = (key: unknown, active: boolean): void => {
+    if (!active) return;
+    const normalized = normalizeWorkLogKey(key);
+    if (normalized) dates.add(normalized);
+  };
+  if (Array.isArray(raw)) {
+    for (const item of raw) addDate(item, true);
+  } else if (isRecord(raw)) {
+    for (const [key, value] of Object.entries(raw)) {
+      addDate(key, isTruthyReadMark(value));
+    }
+  }
+  return dates;
+}
+
+/** 已读工作日志份数（去重后的合法日期数）。 */
+export function countWorkLogsRead(p: AgentProgress): number {
+  return readWorkLogDates(p).size;
+}
+
+/** 是否已读满 ghostEntry 要求的份数（缺省 23）。 */
+export function hasReadEnoughWorkLogs(
+  p: AgentProgress,
+  minRead: number = CH2_GHOST_ENTRY_MIN_READ,
+): boolean {
+  const need = Number.isFinite(minRead) && minRead > 0 ? Math.floor(minRead) : CH2_GHOST_ENTRY_MIN_READ;
+  return countWorkLogsRead(p) >= need;
+}
+
+/** 解出后前端记录的玩家所选日期文件名是否已写入（仅用于活动/重置识别，不参与判定）。 */
+export function hasGhostEntryFile(p: AgentProgress): boolean {
+  const raw = p.flags.ghostEntryFile;
+  return typeof raw === "string" && raw.length > 0;
+}
+
 export function isGlitchedTo2026(p: AgentProgress): boolean {
   return flagIs(p, "glitchedTo2026");
 }
@@ -253,6 +321,7 @@ const CH2_ACTIVITY_FLAGS = [
   "memoRestored",
   "zipOpened",
   "logGapSolved",
+  "ghostEntryFound",
   "dutySolved",
   "glitchedTo2026",
   "on2026",
@@ -283,6 +352,8 @@ export function hasCh2ProgressActivity(p: AgentProgress): boolean {
     p.readEmails.length > 0 ||
     Object.values(p.hintLevels).some((level) => level > 0) ||
     CH2_ACTIVITY_FLAGS.some((key) => flagIs(p, key)) ||
+    countWorkLogsRead(p) > 0 ||
+    hasGhostEntryFile(p) ||
     countNewsClues(p) > 0
   );
 }
@@ -415,6 +486,17 @@ export function isCh2HintPending(
     case "hint-log-gap":
       // 仅前期（zip 已解、尚未解出排班表、未进入故障转场/2026/返回）相关；旧存档跳过它不会在后期串提示
       return memo && zip && !isLogGapSolved(p) && !duty && !glitched && !returned;
+    case "hint-ghost-entry":
+      // v1.2（§12.2）：读完 23 页工作日志后即可待办（无论 log-gap/duty 是否已解），
+      // 直到解出或进入故障转场/2026/返回/合并；2026 场景已在上面提前返回 false
+      return (
+        hasReadEnoughWorkLogs(p) &&
+        !isGhostEntryFound(p) &&
+        !glitched &&
+        !returned &&
+        !merged &&
+        !twisted
+      );
     case "hint-duty":
       return memo && zip && !duty;
     case "hint-shadow":
@@ -440,6 +522,9 @@ export function ch2ProgressSignature(p: AgentProgress): string {
     memo: isMemoRestored(p),
     zip: isZipOpened(p),
     logGap: isLogGapSolved(p),
+    ghostEntry: isGhostEntryFound(p),
+    logsRead: countWorkLogsRead(p),
+    ghostFile: hasGhostEntryFile(p),
     duty: isDutySolved(p),
     glitched: isGlitchedTo2026(p),
     on2026: isOn2026(p),
