@@ -321,6 +321,16 @@ describe("现实邮箱发信错误码文案与成功弹窗文本", () => {
     expect(clueEmailErrorMessage(null)).toBe("邮件发送失败，请稍后重试");
   });
 
+  it("429 限流（RATE_LIMITED / HTTP_429 / status 429）提示“请求过于频繁，请稍后再试”", () => {
+    expect(CLUE_EMAIL_ERROR_TEXT.RATE_LIMITED).toBe("请求过于频繁，请稍后再试");
+    expect(clueEmailErrorMessage("RATE_LIMITED", 429)).toBe("请求过于频繁，请稍后再试");
+    expect(clueEmailErrorMessage("RATE_LIMITED")).toBe("请求过于频繁，请稍后再试");
+    expect(clueEmailErrorMessage("HTTP_429", 429)).toBe("请求过于频繁，请稍后再试");
+    expect(clueEmailErrorMessage(null, 429)).toBe("请求过于频繁，请稍后再试");
+    // 其他错误映射保持不变
+    expect(clueEmailErrorMessage("NETWORK_ERROR", 0)).toBe(CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED);
+  });
+
   it("成功弹窗文本按设计 7.8 逐行生成", () => {
     expect(buildClueEmailSentLines("player@example.com", "http://codehub.internal/")).toEqual([
       "邮件已发送至：player@example.com",

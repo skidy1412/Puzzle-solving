@@ -70,6 +70,14 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage("SOMETHING_ELSE", 418)).toBe(AUTH_ERROR_TEXT.UNKNOWN);
     expect(authErrorMessage(null)).toBe(AUTH_ERROR_TEXT.UNKNOWN);
   });
+
+  it("429 限流（RATE_LIMITED / HTTP_429 / status 429）提示“请求过于频繁，请稍后再试”", () => {
+    expect(AUTH_ERROR_TEXT.RATE_LIMITED).toBe("请求过于频繁，请稍后再试");
+    expect(authErrorMessage("RATE_LIMITED", 429)).toBe("请求过于频繁，请稍后再试");
+    expect(authErrorMessage("RATE_LIMITED")).toBe("请求过于频繁，请稍后再试");
+    expect(authErrorMessage("HTTP_429", 429)).toBe("请求过于频繁，请稍后再试");
+    expect(authErrorMessage(null, 429)).toBe("请求过于频繁，请稍后再试");
+  });
 });
 
 describe("resolveDisplayUsername", () => {

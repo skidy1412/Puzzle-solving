@@ -72,7 +72,11 @@ export function isCleanupSceneActive(
   return realSceneId === null || scene.id !== realSceneId;
 }
 
-/** 是否应开启一轮新的清理倒计时（twistSeen 已写且 filesRescued 未 true，且当前在非 2026 场景）。 */
+/**
+ * 是否应开启一轮新的清理倒计时（twistSeen 已写且 filesRescued 未 true，且当前在非 2026 场景）。
+ * BUG-312-03（旧通关存档）：已发线索邮件（clueEmailSent=true）的旧存档视为已完成，不再自动启动清理倒计时
+ * （与黑猫 ch2-complete 口径一致）。
+ */
 export function canTriggerCleanup(
   content: Pick<ChapterContent, "cleanup" | "scenes" | "glitch" | "passphrase"> | null | undefined,
   flags: Flags | undefined | null,
@@ -86,6 +90,8 @@ export function canTriggerCleanup(
   if (!isCleanupSceneActive(content, flags)) return false;
   if (flags?.[trigger] !== true) return false;
   if (flags?.[flag] === true) return false;
+  // BUG-312-03：旧通关存档（clueEmailSent=true 且未经历清理倒计时，即 filesRescued 未 true）跳过清理
+  if (flags?.clueEmailSent === true) return false;
   return true;
 }
 

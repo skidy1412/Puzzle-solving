@@ -254,6 +254,21 @@ describe("注册 / 登录（registerAccount / loginAccount）", () => {
     expect(useGameStore.getState().phase).toBe("auth");
   });
 
+  it("注册/登录 429 限流：提示“请求过于频繁，请稍后再试”，不写本地凭证，停留在 auth", async () => {
+    await useGameStore.getState().bootstrap();
+    mockedRegister.mockRejectedValueOnce(new ApiError("请求过于频繁，请稍后再试", 429, "RATE_LIMITED"));
+    const reg = await useGameStore.getState().registerAccount("Alice", "secret123");
+    expect(reg).toEqual({ ok: false, error: "请求过于频繁，请稍后再试" });
+    expect(storage.has(PLAYER_STORAGE_KEY)).toBe(false);
+    expect(useGameStore.getState().phase).toBe("auth");
+
+    mockedLogin.mockRejectedValueOnce(new ApiError("请求过于频繁，请稍后再试", 429, "RATE_LIMITED"));
+    const login = await useGameStore.getState().loginAccount("Alice", "secret123");
+    expect(login).toEqual({ ok: false, error: "请求过于频繁，请稍后再试" });
+    expect(storage.has(PLAYER_STORAGE_KEY)).toBe(false);
+    expect(useGameStore.getState().phase).toBe("auth");
+  });
+
   it("网络错误：提示可重试文案，不写本地凭证，可再次提交成功", async () => {
     await useGameStore.getState().bootstrap();
     mockedLogin.mockRejectedValueOnce(new ApiError("无法连接服务器", 0, "NETWORK_ERROR"));

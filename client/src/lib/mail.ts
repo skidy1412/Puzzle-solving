@@ -223,9 +223,10 @@ export const CLUE_EMAIL_ERROR_TEXT = {
   CLUE_ALREADY_SENT: "该进度已发送过线索邮件",
   MAIL_NOT_CONFIGURED: "邮件服务尚未配置，请稍后重试或联系创作者",
   MAIL_SEND_FAILED: "邮件发送失败，请稍后重试",
+  RATE_LIMITED: "请求过于频繁，请稍后再试",
 } as const;
 
-export function clueEmailErrorMessage(code: string | null | undefined): string {
+export function clueEmailErrorMessage(code: string | null | undefined, status?: number): string {
   switch (code) {
     case "INVALID_EMAIL":
       return CLUE_EMAIL_ERROR_TEXT.INVALID_EMAIL;
@@ -235,8 +236,13 @@ export function clueEmailErrorMessage(code: string | null | undefined): string {
       return CLUE_EMAIL_ERROR_TEXT.CLUE_ALREADY_SENT;
     case "MAIL_NOT_CONFIGURED":
       return CLUE_EMAIL_ERROR_TEXT.MAIL_NOT_CONFIGURED;
+    case "RATE_LIMITED":
+      return CLUE_EMAIL_ERROR_TEXT.RATE_LIMITED;
     case "MAIL_SEND_FAILED":
+      if (status === 429) return CLUE_EMAIL_ERROR_TEXT.RATE_LIMITED;
+      return CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED;
     default:
+      if (code === "HTTP_429" || status === 429) return CLUE_EMAIL_ERROR_TEXT.RATE_LIMITED;
       return CLUE_EMAIL_ERROR_TEXT.MAIL_SEND_FAILED;
   }
 }

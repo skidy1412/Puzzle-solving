@@ -25,6 +25,7 @@ const EMPTY_FLAGS: Record<string, unknown> = {};
  * - 触发：flags[cleanup.triggerFlag] === true 且 flags[cleanup.flag] !== true 且当前非 2026 场景；
  *   白猫 twist 播放结束写完 triggerFlag 后由本组件自动开始；刷新后进入桌面同样自动开新一轮；
  *   离开周工场景（去 2026）时取消且不惩罚，回来再重新开始；
+ *   BUG-312-03：旧通关存档（clueEmailSent=true 且 filesRescued 未 true）不自动启动清理（由 canTriggerCleanup 判定）；
  * - 计时：时间戳 + interval；unmount / 成功 / 超时 / 切换场景时清理；
  * - 成功：显示 successText/stoppedText（进度停在 stopPercent）→ 写 flags（立即保存）→ 短暂停留后关闭；
  * - 超时：recordWrongAttempt × wrongOnTimeout、写 cleanupFailed（立即保存）、弹窗【再试一次】重开一轮。

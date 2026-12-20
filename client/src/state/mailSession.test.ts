@@ -574,6 +574,31 @@ describe("mail session 现实邮箱发信（clue-email）", () => {
     expect(useMailSession.getState().realEmailSentTo).toBe(playerEmail);
   });
 
+  it("429 限流（RATE_LIMITED）：提示“请求过于频繁，请稍后再试”，不写 flag、不计数、可重试", async () => {
+    setupRealEmailStore();
+    mockedSendClueEmail.mockRejectedValueOnce(
+      new ApiError("请求过于频繁，请稍后再试", 429, "RATE_LIMITED"),
+    );
+    const ok = await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(ok).toBe(false);
+    expect(useMailSession.getState().realEmailError).toBe(CLUE_EMAIL_ERROR_TEXT.RATE_LIMITED);
+    expect(useMailSession.getState().realEmailStatus).toBe("idle");
+    expect(currentFlags().mailFormFilled).toBeUndefined();
+    expect(currentFlags().clueEmailSent).toBeUndefined();
+    expect(currentStats().wrongAttempts).toBe(0);
+
+    // 未带 code 的 429 回退（HTTP_429 / status 429）同样映射限流文案
+    mockedSendClueEmail.mockRejectedValueOnce(new ApiError("too many", 429, "HTTP_429"));
+    await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(useMailSession.getState().realEmailError).toBe(CLUE_EMAIL_ERROR_TEXT.RATE_LIMITED);
+
+    // 保留输入可重试成功
+    mockedSendClueEmail.mockResolvedValueOnce({ sent: true });
+    const retryOk = await useMailSession.getState().submitRealEmail(playerEmail);
+    expect(retryOk).toBe(true);
+    expect(useMailSession.getState().realEmailError).toBeNull();
+  });
+
   it("网络错误（非 ApiError / NETWORK_ERROR）统一提示稍后重试，不写 flag", async () => {
     setupRealEmailStore();
     mockedSendClueEmail.mockRejectedValueOnce(new ApiError("网络不可用", 0, "NETWORK_ERROR"));

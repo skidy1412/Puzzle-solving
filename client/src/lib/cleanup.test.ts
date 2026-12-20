@@ -97,6 +97,48 @@ describe("清理配置与触发条件", () => {
     expect(isCleanupSceneActive(content, { activeScene: "now" })).toBe(false);
     expect(isCleanupSceneActive(null, {})).toBe(false);
   });
+
+  it("BUG-312-03：旧通关存档（clueEmailSent=true 且无 filesRescued）不触发清理；新流程仍触发；filesRescued=true 不触发", () => {
+    const ch2Config: CleanupConfig = { ...config, triggerFlag: "twistSeen", flag: "filesRescued" };
+    const ch2Content = contentWith(ch2Config);
+
+    // 旧通关存档（M3 期通关、未做过清理倒计时）：视为已完成/跳过
+    expect(
+      canTriggerCleanup(ch2Content, {
+        handoverMerged: true,
+        twistSeen: true,
+        clueEmailSent: true,
+      }),
+    ).toBe(false);
+
+    // 新 v0.3 流程：twistSeen 后尚未清理 → 触发
+    expect(
+      canTriggerCleanup(ch2Content, {
+        handoverMerged: true,
+        twistSeen: true,
+      }),
+    ).toBe(true);
+
+    // 已完成清理（filesRescued=true）不再触发
+    expect(
+      canTriggerCleanup(ch2Content, {
+        handoverMerged: true,
+        twistSeen: true,
+        filesRescued: true,
+      }),
+    ).toBe(false);
+    expect(
+      canTriggerCleanup(ch2Content, {
+        handoverMerged: true,
+        twistSeen: true,
+        filesRescued: true,
+        clueEmailSent: true,
+      }),
+    ).toBe(false);
+
+    // 未看反转（twistSeen 未 true）不触发
+    expect(canTriggerCleanup(ch2Content, { handoverMerged: true, clueEmailSent: true })).toBe(false);
+  });
 });
 
 describe("清理状态机：启动 / 收集 / 成功", () => {

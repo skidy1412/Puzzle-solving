@@ -25,6 +25,7 @@ export const AUTH_ERROR_TEXT = {
   INVALID_PASSWORD: AUTH_RULES_TEXT.password,
   INVALID_CREDENTIALS: "用户名或密码错误",
   INVALID_REQUEST: "请求内容有误，请检查后重试",
+  RATE_LIMITED: "请求过于频繁，请稍后再试",
   NETWORK_ERROR: "无法连接服务器，请检查网络后重试",
   UNKNOWN: "操作失败，请稍后重试",
 } as const;
@@ -71,9 +72,12 @@ export function authErrorMessage(code: string | null | undefined, status?: numbe
       return AUTH_ERROR_TEXT.INVALID_CREDENTIALS;
     case "INVALID_REQUEST":
       return AUTH_ERROR_TEXT.INVALID_REQUEST;
+    case "RATE_LIMITED":
+      return AUTH_ERROR_TEXT.RATE_LIMITED;
     case "NETWORK_ERROR":
       return AUTH_ERROR_TEXT.NETWORK_ERROR;
     default:
+      if (code === "HTTP_429" || status === 429) return AUTH_ERROR_TEXT.RATE_LIMITED;
       if (status === 0) return AUTH_ERROR_TEXT.NETWORK_ERROR;
       if (status !== undefined && status >= 500) return AUTH_ERROR_TEXT.NETWORK_ERROR;
       return AUTH_ERROR_TEXT.UNKNOWN;

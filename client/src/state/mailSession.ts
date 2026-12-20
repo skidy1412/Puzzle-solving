@@ -295,6 +295,7 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
     } catch (error) {
       // 隐私红线：失败时不记录/不打印任何包含邮箱的内容，仅按错误码给出提示
       const code = error instanceof ApiError ? error.code : null;
+      const status = error instanceof ApiError ? error.status : undefined;
       if (code === "CLUE_ALREADY_SENT") {
         // M3（9.3.2）：409 CLUE_ALREADY_SENT 也视为该章已通关（立即写 clueEmailSent，保留原有错误提示）
         const game = useGameStore.getState();
@@ -305,7 +306,7 @@ export const useMailSession = create<MailSessionState>()((set, get) => ({
           game.setFlag("clueEmailSent", true, { immediate: true });
         }
       }
-      set({ realEmailStatus: "idle", realEmailError: clueEmailErrorMessage(code) });
+      set({ realEmailStatus: "idle", realEmailError: clueEmailErrorMessage(code, status) });
       return false;
     }
   },

@@ -998,3 +998,34 @@ CREATE TABLE IF NOT EXISTS leaderboard (
 4. `A: 软盘` 初始含 `README.txt` 与 `~$temp`；右键取消删除后桌面出现 `handover.part2`（显示名正确、可拖拽合并），刷新保持；`wk_private.zip` 不再直接给 `handover.part2`。
 5. 合并后桌面出现 `名单.md` 与 `card_0203.jpg`；卡号图不含姓名；白猫台词结束后进入清理倒计时：30s 内把两文件拖到 `A: 软盘` 成功 → `filesRescued=true`、停在 87%、显示 `CONNECTION LOST`、时钟跳现实时间、CodeHub 出现 `still here`/`for-chen`、线索邮件表单出现；超时 → wrongAttempts+1、clean.log 追加未完成、提示【再试一次】并立即重开计时，可无限重试；刷新在倒计时期间会重新开始一轮，不出死局。
 6. 黑猫：第二章首次问“周一是谁”（含问号/空格）无任何回复且仅一次；白猫台词后黑猫说一次“……原来是这样。”；第一章与既有测试不回归。
+
+---
+
+## 11. M3 应用级限流契约与已知遗留（2026-12-20）
+
+### 11.1 应用级限流（T-309，已实现）
+
+- 纯内存滑动窗口（按 `IP + 路由桶`），默认开启；单进程有效（重启清零，多实例不共享）。
+- 规则：
+  | 路由 | 限额 |
+  |---|---|
+  | `POST /api/accounts/register` | 5 次 / 10 分钟 / IP（失败/重名也计数） |
+  | `POST /api/accounts/login` | 10 次 / 10 分钟 / IP |
+  | `POST /api/players/:playerId/clue-email` | 3 次 / 10 分钟 / IP（在鉴权前计数） |
+  | `POST /api/agent/chat` | 20 次 / 分钟 / IP |
+- 超限：HTTP `429`，`{ "error": { "code": "RATE_LIMITED", "message": "请求过于频繁，请稍后再试" } }`，响应头 `Retry-After`（整数秒 ≥1）、`RateLimit-Limit/Remaining/Reset`；被限流请求不进入业务（不建玩家/不占位/不发信/不打 LLM），不计入窗口。
+- 环境变量：`RATE_LIMIT_DISABLED=1|true` 关闭限流（调试/测试）；`TRUST_PROXY=1|true` 启用 Express `trust proxy=1`（信任 1 跳反代 `X-Forwarded-For`；未设置时不信任该头）。Nginx 反代部署必须设 `TRUST_PROXY=1` 并让 Nginx 用 `$remote_addr` 覆盖 `X-Forwarded-For`。
+- 前端：注册/登录/线索邮件收到 429 `RATE_LIMITED` 显示“请求过于频繁，请稍后再试”；黑猫对话遇 429 静默降级本地规则。
+
+### 11.2 第二章 v0.3 hints / 阶段补充
+
+- `chapter-02.hints` 共 11 条：原 8 条 + `hint-log-gap`、`hint-access-card`、`hint-cleanup`（见 `第二章文案草案.md` §11.9 / T-310）。
+- 黑猫第二章阶段 13 个：`ch2-recycle → ch2-zip → ch2-log-gap → ch2-duty → ch2-2026-search → ch2-2026-source → ch2-2026-return → ch2-shadow → ch2-access-card → ch2-merge → ch2-cleanup → ch2-end → ch2-complete`；提示顺序 `hint-recycle → hint-zip → hint-log-gap → hint-duty → hint-2026-search → hint-2026-source → hint-passphrase → hint-shadow → hint-access-card → hint-merge → hint-cleanup`。
+- 旧通关存档口径（2026-12-20 用户确认）：`chapter-02` 若已有 `flags.clueEmailSent === true` 且无 `filesRescued`（M3 期旧存档），**不再自动启动清理倒计时**（视为已完成，与黑猫完成态一致）。
+
+### 11.3 已知遗留（不阻塞交付，2026-12-20 用户确认按现状交付，后续如需修复再派单）
+
+1. **BUG-312-01（P1，限流双斜杠绕过）**：限流中间件按原始 `req.path` 正则匹配，`POST /api/accounts//register`、`/api/players//<id>/clue-email`、`/api/agent//chat` 等双斜杠写法会被 Express 挂载层归一进入业务路由但不计入限流桶。按 `DEPLOY.md` 的 Nginx 默认配置（`merge_slashes on`）外网请求会先被 Nginx 合并斜杠，不受影响；仅直连 Node 端口/开发代理/关闭 merge_slashes 的反代环境有风险（生产请确保 3001 不暴露公网，网关层合并斜杠）。修复方向：匹配前折叠连续斜杠并补测试。
+2. **BUG-312-02（P2，文档）**：已由本节补齐限流契约、v0.3 hints/阶段与遗留；`DEPLOY.md` 启动日志示例已补 `[rate-limit]` 行。
+3. **BUG-312-04（P2，`hint-cleanup` 提示时机）**：`handoverMerged=true` 但 `twistSeen` 未写（白猫反转播放中）时，“给点提示”可能提前给出 `hint-cleanup`（此时清理尚未开始、拖拽无效）；不影响通关，玩家等白猫播完后即可正常触发。修复方向：待办条件收敛为 `twisted`。
+4. **待确认小项**：多个玩家在同一 NAT 出口 IP 后共享限流桶（注册 5/10min、登录 10/10min、线索邮件 3/10min、黑猫对话 20/min）；时间统计按“页面 visible + 聚焦”口径，系统休眠若保持前台会一次性计入；切章会清空 agent 会话（“……原来是这样。”/“周一是谁”沉默在切回第二章时可能再触发一次）；匿名玩家切换账号弹窗统一文案；票根“回收站唯一未删”仅文案体现。
