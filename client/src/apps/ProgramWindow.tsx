@@ -706,7 +706,7 @@ export function ProgramWindow({ payload, windowId }: AppProps): ReactElement {
         <ProgramPlaceholder file={file} />
       );
     case "csv-table":
-      return content.csvTable ? <CsvTableWindow config={content.csvTable} /> : <ProgramPlaceholder file={file} />;
+      return content.csvTable ? <CsvTableWindow config={content.csvTable} file={file} /> : <ProgramPlaceholder file={file} />;
     case "audit-log":
       return content.auditLog ? <AuditLogWindow config={content.auditLog} /> : <ProgramPlaceholder file={file} />;
     case "pdf-scan":

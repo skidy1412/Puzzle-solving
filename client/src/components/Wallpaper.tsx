@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 /**
  * 桌面壁纸：内置原创像素风壁纸（第一章 classic-blue / classic-teal / classic-gray；
  * 第二章 pitch-old 老看台 / terminal-2026 极简远程终端风；
- * 第三章 desk-frozen 冻结的 2003 工位机桌面），未知 key 回退 classic-blue；
+ * 第三章 desk-frozen 冻结的 2003 工位机桌面 / modern-2026 2026 结局层现代桌面），未知 key 回退 classic-blue；
  * 以 "/" 或 "http" 开头的值按 URL 渲染。
  */
 
@@ -302,7 +302,64 @@ function DeskFrozenArt(): ReactElement {
   );
 }
 
-const BUILTIN_WALLPAPERS = ["classic-blue", "classic-teal", "classic-gray", "pitch-old", "terminal-2026", "desk-frozen"] as const;
+/** 第三章结局层（2026，§19）：干净现代桌面壁纸——柔和渐变、远山与光晕，区别于 2003 复古与 desk-frozen。 */
+function Modern2026Art(): ReactElement {
+  return (
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="modern-2026-sky" x1="0" y1="0" x2="0.25" y2="1">
+          <stop offset="0%" stopColor="#dfeaf7" />
+          <stop offset="42%" stopColor="#eef1f8" />
+          <stop offset="72%" stopColor="#f7ece4" />
+          <stop offset="100%" stopColor="#f3e3d6" />
+        </linearGradient>
+        <radialGradient id="modern-2026-sun" cx="0.72" cy="0.3" r="0.36">
+          <stop offset="0%" stopColor="#fff7e8" stopOpacity="0.95" />
+          <stop offset="55%" stopColor="#ffe9cf" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#ffe9cf" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="modern-2026-hill-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#b9c8de" />
+          <stop offset="100%" stopColor="#9db0cc" />
+        </linearGradient>
+        <linearGradient id="modern-2026-hill-mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#8ea4c4" />
+          <stop offset="100%" stopColor="#7089ad" />
+        </linearGradient>
+        <linearGradient id="modern-2026-hill-near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#5c7599" />
+          <stop offset="100%" stopColor="#425a7d" />
+        </linearGradient>
+        <linearGradient id="modern-2026-water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#c9d7e6" />
+          <stop offset="100%" stopColor="#e9e3de" />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="200" fill="url(#modern-2026-sky)" />
+      <rect width="320" height="200" fill="url(#modern-2026-sun)" />
+      {/* 柔和云带 */}
+      <path d="M0 58 C48 46 86 58 126 54 C168 50 198 38 240 46 C268 51 300 48 320 54 L320 72 L0 72 Z" fill="#ffffff" opacity="0.34" />
+      <path d="M0 74 C52 66 96 76 150 70 C206 64 252 72 320 66 L320 84 L0 84 Z" fill="#ffffff" opacity="0.22" />
+      {/* 远山 / 中山 / 近山（平滑抽象色块） */}
+      <path d="M0 132 C42 104 76 92 112 100 C148 108 170 126 206 118 C248 108 280 92 320 106 L320 162 L0 162 Z" fill="url(#modern-2026-hill-far)" />
+      <path d="M0 150 C46 128 82 118 122 126 C164 134 190 148 232 140 C266 134 296 124 320 132 L320 176 L0 176 Z" fill="url(#modern-2026-hill-mid)" />
+      <path d="M0 168 C54 150 94 144 138 152 C182 160 214 168 258 160 C286 155 304 152 320 156 L320 200 L0 200 Z" fill="url(#modern-2026-hill-near)" />
+      {/* 水面与倒影 */}
+      <rect x="0" y="176" width="320" height="24" fill="url(#modern-2026-water)" opacity="0.86" />
+      <path d="M96 184 C136 181 178 181 220 184" stroke="#ffffff" strokeWidth="1" fill="none" opacity="0.5" />
+      <path d="M112 190 C146 188 176 188 208 190" stroke="#ffffff" strokeWidth="1" fill="none" opacity="0.36" />
+      <path d="M70 195 C118 193 168 193 214 195" stroke="#ffffff" strokeWidth="1" fill="none" opacity="0.28" />
+      {/* 细微光点 */}
+      <circle cx="246" cy="44" r="14" fill="#ffffff" opacity="0.38" />
+      <circle cx="246" cy="44" r="7" fill="#fff6e6" opacity="0.7" />
+      <circle cx="58" cy="34" r="1.2" fill="#ffffff" opacity="0.6" />
+      <circle cx="176" cy="26" r="1" fill="#ffffff" opacity="0.55" />
+      <circle cx="292" cy="30" r="1.4" fill="#ffffff" opacity="0.5" />
+    </svg>
+  );
+}
+
+const BUILTIN_WALLPAPERS = ["classic-blue", "classic-teal", "classic-gray", "pitch-old", "terminal-2026", "desk-frozen", "modern-2026"] as const;
 
 type BuiltinWallpaper = (typeof BUILTIN_WALLPAPERS)[number];
 
@@ -333,6 +390,8 @@ export function Wallpaper({ wallpaper }: WallpaperProps): ReactElement {
         <Terminal2026Art />
       ) : kind === "desk-frozen" ? (
         <DeskFrozenArt />
+      ) : kind === "modern-2026" ? (
+        <Modern2026Art />
       ) : (
         <ClassicBlueArt />
       )}

@@ -1,22 +1,34 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactElement,
+} from "react";
 import type { Flags } from "../api/types";
 import {
   MOUNT_DURATION_MS,
+  advanceMathQuestion,
   clickFirewallNode,
   clickScanNode,
   createHackerGame,
   formatMountProgress,
   hackerFailureText,
+  hackerMathTimeLimitMs,
   hackerSecondsLeft,
   hackerStageGuide,
   isHackerStageActive,
-  isShortCodeMatch,
   normalizeShortCode,
   resolveHackerConfig,
   retryHacker,
   setInjectInput,
+  setMathInput,
+  skipMathQuestion,
   startHackerGame,
   submitInjectCode,
+  submitMathAnswer,
   tickHacker,
   type HackerGameState,
 } from "../lib/hacker";
@@ -28,11 +40,22 @@ const TICK_MS = 100;
 const MAX_TICK_DELTA_MS = 500;
 const MOUNT_STEP_MS = 30;
 const MOUNT_STEP_PERCENT = Math.max(1, Math.round((100 / MOUNT_DURATION_MS) * MOUNT_STEP_MS));
+/** 第 4 阶段答对后的短暂“密钥正确”反馈时长。 */
+const MATH_CORRECT_FEEDBACK_MS = 700;
+
+const MATH_TYPE_LABELS: Record<string, string> = {
+  rsa: "RSA",
+  xor: "XOR",
+  congruence: "同余方程",
+  checksum: "校验和",
+  radix: "进制转换",
+};
 
 /**
- * 黑客控制台模拟小游戏（M2 契约 8.2）：纯前端、离线模拟，无真实网络请求/命令、无外部资源。
- * 三阶段：① 端口扫描 → ② 防火墙端口配对（避开红色蜜罐，错点扣 3 秒）→ ③ 会话注入（本局随机短码）。
- * 失败/超时仅提示并可无限重试，不写 flag、不计 wrongAttempts；成功后写 hackCompleted + imageMounted
+ * 黑客控制台模拟小游戏（M2 契约 8.2 + T-423 第 4 阶段）：纯前端、离线模拟，无真实网络请求/命令、无外部资源。
+ * 四阶段：① 端口扫描 → ② 防火墙端口配对（避开红色蜜罐，错点扣 3 秒）→ ③ 会话注入（本局随机短码）
+ * → ④ 密钥破解（数学题，由 content.hackerConsole.math 配置；math.enabled === false 时为原三阶段）。
+ * 失败/超时仅提示并可无限重试，不写 flag、不计 wrongAttempts；全部阶段通过后写 hackCompleted + imageMounted
  * （立即保存）→ 挂载进度 → ensureChapterState → switchChapter(enterChapterId)（进入第二章 boot）。
  * 已完成后再次双击：显示“已接管”并提供【进入第二章】（可重复进入）。
  */
@@ -51,9 +74,35 @@ export function HackerConsole(): ReactElement | null {
   const [entering, setEntering] = useState(false);
   const [enterError, setEnterError] = useState<string | null>(null);
   const enteringRef = useRef(false);
+  const flagsWrittenRef = useRef(false);
+  const mathInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeStage = isHackerStageActive(game.phase);
   const failed = game.failure !== null;
+  const mathTotal = config.math.questionCount;
+  const currentMathQuestion = game.phase === "math" ? game.mathQuestions[game.mathIndex] ?? null : null;
+
+  // 全部阶段通过（phase === "success"）时才写入 flag 并立即保存；阶段中失败/重试不写任何存档字段。
+  useEffect(() => {
+    if (game.phase !== "success" || flagsWrittenRef.current) return;
+    flagsWrittenRef.current = true;
+    setFlags({ [config.flag]: true, imageMounted: true }, { immediate: true });
+  }, [game.phase, config.flag, setFlags]);
+
+  // 第 4 阶段：答对后的短暂“密钥正确”反馈 → 进入下一题或成功。
+  useEffect(() => {
+    if (game.phase !== "math" || game.mathFeedback !== "correct" || failed || paused) return;
+    const timer = setTimeout(() => {
+      setGame((prev) => advanceMathQuestion(prev, config));
+    }, MATH_CORRECT_FEEDBACK_MS);
+    return () => clearTimeout(timer);
+  }, [game.phase, game.mathFeedback, game.mathIndex, game.attempt, failed, paused, config]);
+
+  // 第 4 阶段：题目出现/切题时自动聚焦输入框。
+  useEffect(() => {
+    if (game.phase !== "math" || failed || paused || game.mathFeedback === "correct") return;
+    mathInputRef.current?.focus();
+  }, [game.phase, game.mathIndex, game.mathFeedback, game.attempt, failed, paused]);
 
   const enterTargetChapter = useCallback(async (): Promise<void> => {
     if (enteringRef.current) return;
@@ -125,14 +174,20 @@ export function HackerConsole(): ReactElement | null {
   const handleSubmitInject = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (game.phase !== "inject" || failed || paused) return;
-    const input = game.injectInput;
-    if (normalizeShortCode(input).length === 0) return;
-    const correct = isShortCodeMatch(game.shortCode, input);
-    setGame((prev) => submitInjectCode({ ...prev, injectInput: input }));
-    if (correct) {
-      // 成功：写 flags.hackCompleted（或配置的 flag）=true 与 flags.imageMounted=true，立即保存
-      setFlags({ [config.flag]: true, imageMounted: true }, { immediate: true });
-    }
+    if (normalizeShortCode(game.injectInput).length === 0) return;
+    setGame((prev) => submitInjectCode(prev, config));
+  };
+
+  const handleSubmitMath = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (game.phase !== "math" || failed || paused) return;
+    if (game.mathInput.trim().length === 0) return;
+    setGame((prev) => submitMathAnswer(prev, config));
+  };
+
+  const handleSkipMath = (): void => {
+    if (game.phase !== "math" || failed || paused || game.mathFeedback === "correct") return;
+    setGame((prev) => skipMathQuestion(prev, config));
   };
 
   const renderHeader = (): ReactElement => (
@@ -161,7 +216,9 @@ export function HackerConsole(): ReactElement | null {
       <p className="xp-hacker-line">目标：{config.fileId}（{config.targetLabel}）</p>
       <p className="xp-hacker-line xp-hacker-dim">尝试建立临时会话…</p>
       <p className="xp-hacker-line xp-hacker-dim">
-        模拟入侵分三步：端口扫描 → 防火墙破解 → 会话注入。每步限时，失败可无限重试。
+        {config.math.enabled
+          ? `模拟入侵分四步：端口扫描 → 防火墙破解 → 会话注入 → ${config.math.title}。每步限时，失败可无限重试。`
+          : "模拟入侵分三步：端口扫描 → 防火墙破解 → 会话注入。每步限时，失败可无限重试。"}
       </p>
       <div className="xp-hacker-actions">
         <button type="button" className="xp-btn xp-btn-primary" onClick={handleStart}>
@@ -204,7 +261,7 @@ export function HackerConsole(): ReactElement | null {
     <div className="xp-hacker-screen">
       <h2 className="xp-hacker-h2 xp-hacker-error-title">连接中断</h2>
       <p className="xp-hacker-error" role="alert">
-        {hackerFailureText(game.failure)}
+        {hackerFailureText(game.failure, config)}
       </p>
       <div className="xp-hacker-actions">
         <button type="button" className="xp-btn xp-btn-primary" onClick={handleRetry}>
@@ -217,10 +274,13 @@ export function HackerConsole(): ReactElement | null {
     </div>
   );
 
+  const stepLabelFor = (phase: "scan" | "firewall" | "inject" | "math"): string =>
+    hackerStageGuide(phase, config)?.stepLabel ?? "";
+
   const renderScan = (): ReactElement => (
     <div className="xp-hacker-stage">
       <h3 className="xp-hacker-stage-title">
-        <span className="xp-hacker-step">[1/3]</span> 端口扫描
+        <span className="xp-hacker-step">{stepLabelFor("scan")}</span> 端口扫描
       </h3>
       <p className="xp-hacker-line">在倒计时内点击所有闪烁的开放端口。</p>
       <div className="xp-hacker-grid" role="group" aria-label="端口列表">
@@ -249,7 +309,7 @@ export function HackerConsole(): ReactElement | null {
   const renderFirewall = (): ReactElement => (
     <div className="xp-hacker-stage">
       <h3 className="xp-hacker-stage-title">
-        <span className="xp-hacker-step">[2/3]</span> 防火墙
+        <span className="xp-hacker-step">{stepLabelFor("firewall")}</span> 防火墙
       </h3>
       <p className="xp-hacker-line">匹配同一来源的端口对，避开蜜罐节点（红色）。错点扣 3 秒。</p>
       <div className="xp-hacker-grid xp-hacker-grid-fw" role="group" aria-label="防火墙节点">
@@ -294,7 +354,7 @@ export function HackerConsole(): ReactElement | null {
   const renderInject = (): ReactElement => (
     <div className="xp-hacker-stage">
       <h3 className="xp-hacker-stage-title">
-        <span className="xp-hacker-step">[3/3]</span> 会话注入
+        <span className="xp-hacker-step">{stepLabelFor("inject")}</span> 会话注入
       </h3>
       <p className="xp-hacker-line">输入屏幕上显示的会话短码。</p>
       <div className="xp-hacker-code" aria-label={`会话短码 ${game.shortCode}`}>
@@ -320,6 +380,79 @@ export function HackerConsole(): ReactElement | null {
       </form>
     </div>
   );
+
+  const renderMath = (): ReactElement => {
+    const question = currentMathQuestion;
+    const total = game.mathQuestions.length > 0 ? game.mathQuestions.length : mathTotal;
+    if (!question) return <div className="xp-hacker-stage" />;
+    const isCorrect = game.mathFeedback === "correct";
+    const isLast = game.mathIndex + 1 >= total;
+    const limitMs = hackerMathTimeLimitMs(config);
+    const ratio = Math.max(0, Math.min(100, (game.timeLeftMs / limitMs) * 100));
+    const typeLabel = MATH_TYPE_LABELS[question.type] ?? question.type;
+    return (
+      <div
+        className={`xp-hacker-stage xp-hacker-math ${
+          game.mathFeedback === "wrong" ? "is-wrong" : game.mathFeedback === "correct" ? "is-correct" : ""
+        }`}
+      >
+        <h3 className="xp-hacker-stage-title">
+          <span className="xp-hacker-step">{stepLabelFor("math")}</span> {config.math.title}
+        </h3>
+        <p className="xp-hacker-line">{config.math.guideText}</p>
+        <div className="xp-hacker-math-meta">
+          <span className="xp-hacker-math-count">
+            密钥 {game.mathIndex + 1}/{total}
+          </span>
+          <span className="xp-hacker-math-type">{typeLabel}</span>
+        </div>
+        <div className="xp-hacker-math-timebar" aria-hidden="true">
+          <div
+            className={`xp-hacker-math-timebar-fill ${game.timeLeftMs <= 10_000 ? "is-urgent" : ""}`}
+            style={{ width: `${ratio}%` }}
+          />
+        </div>
+        <div className="xp-hacker-math-prompt">{question.prompt}</div>
+        <form className="xp-hacker-inject-form" onSubmit={handleSubmitMath}>
+          <input
+            ref={mathInputRef}
+            className="xp-input xp-hacker-input xp-hacker-math-input"
+            type="text"
+            value={game.mathInput}
+            onChange={(event) => setGame((prev) => setMathInput(prev, event.target.value))}
+            placeholder={question.answerFormat === "hex" ? "输入答案（十六进制）" : "输入答案（数字）"}
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={paused || isCorrect}
+            aria-label="密钥答案"
+          />
+          <button
+            type="submit"
+            className="xp-btn xp-btn-primary"
+            disabled={paused || isCorrect || game.mathInput.trim().length === 0}
+          >
+            提交
+          </button>
+        </form>
+        <div className="xp-hacker-math-actions">
+          <button type="button" className="xp-btn xp-btn-small" onClick={handleSkipMath} disabled={paused || isCorrect}>
+            {config.math.skipLabel}
+          </button>
+        </div>
+        <div className="xp-hacker-feedback" aria-live="polite">
+          {game.mathFeedback === "correct"
+            ? isLast
+              ? "密钥正确。密钥破解完成，正在打开通道…"
+              : "密钥正确。"
+            : game.mathFeedback === "wrong"
+              ? config.math.wrongText
+              : ""}
+        </div>
+      </div>
+    );
+  };
 
   const renderSuccess = (): ReactElement => (
     <div className="xp-hacker-screen">
@@ -360,10 +493,11 @@ export function HackerConsole(): ReactElement | null {
     if (failed) return renderFailure();
     if (game.phase === "scan") return renderScan();
     if (game.phase === "firewall") return renderFirewall();
-    return renderInject();
+    if (game.phase === "inject") return renderInject();
+    return renderMath();
   };
 
-  const guide = hackerStageGuide(game.phase);
+  const guide = hackerStageGuide(game.phase, config);
   const showTimer = activeStage && !failed && !completed;
   const secondsLeft = hackerSecondsLeft(game.timeLeftMs);
   const urgent = secondsLeft <= 10;

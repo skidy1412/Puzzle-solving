@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { buildAuditEvidenceCardBack } from "../lib/chapter3Audit";
 import { buildCleanLogDisplayContent } from "../lib/cleanup";
 import { findAccountFile, isAdFlyerFile } from "../lib/files";
+import { getSysEventsLastWriteLabel } from "../lib/chapter3Media";
 import { getGhostRevealText } from "../lib/ghostEntry";
 import { isFloppyFileRestored } from "../lib/restore";
 import { useGameStore } from "../state/gameStore";
@@ -42,6 +43,8 @@ export function TextViewer({ payload }: AppProps): ReactElement {
   const displayContent = cardBack.displayContent;
   // M2 v1.2（§12.2）：指认成功后，打开所选日期对应的日志时在正文顶部显示一行灰字。
   const ghostReveal = getGhostRevealText(content, file, chapter.flags);
+  // §17.1：打开 sys_events.log 时正文顶部固定显示“最后写入”信息条（其余日志行不高亮）。
+  const sysEventsLastWrite = getSysEventsLastWriteLabel(content.csvTable, file);
 
   return (
     <div className="xp-textviewer">
@@ -56,6 +59,11 @@ export function TextViewer({ payload }: AppProps): ReactElement {
       {ghostReveal && (
         <div className="xp-textviewer-ghost-reveal" role="note">
           {ghostReveal}
+        </div>
+      )}
+      {sysEventsLastWrite && (
+        <div className="xp-textviewer-sys-events" role="note">
+          {sysEventsLastWrite}
         </div>
       )}
       <pre className={`xp-textviewer-content ${isEmptyFloppy ? "is-empty-file" : ""}`}>{displayContent}</pre>

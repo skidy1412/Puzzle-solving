@@ -67,7 +67,9 @@
           "广告单页.txt",
           "项目周报_1017.txt",
           "便签_生活.txt",
-          "会议纪要_1016.txt"
+          "会议纪要_1016.txt",
+          "我的文档",
+          "生活琐事"
         ]
       }
     }
@@ -124,7 +126,7 @@
       "parentId": null,
       "type": "text",
       "name": "邮箱配置笔记.txt",
-      "content": "# 本机内部虚拟邮箱配置\n内部办公邮件系统（仅这台机器内网使用）\n账户：lin_gong@dev-local.internal\n\n关于地址：\n公司统一发过一个别名 lin@hy-local.internal，我从来不用，收件也收不到，别往那儿发。\n我自己的账号只有上面这一个，内部办公邮件系统认的也是它。\n\n密码：老规矩，不直接写——\n      被删掉的那个模块代号 + 年份 + lin\n（模块代号看 todo，年份看日记）\n\n> 备注：\n这个邮箱只能接收来自项目内部人员的消息。\n最近收到一封来路不明的邮件，我没有转发出去。\n应用程序「虚拟邮件客户端」可以打开查看收件箱。",
+      "content": "# 本机内部虚拟邮箱配置\n内部办公邮件系统（仅这台机器内网使用）\n账户：lin_gong@dev-local.internal\n（登录时地址要填全，上次老孙只填了名字，白折腾半天）\n\n关于地址，说清楚免得搞混：\n公司统一发的别名是 lin@hy-local.internal，是给对外通讯录和系统群发用的，我从来不用，收件也收不到，别往那儿发。\n我自己的账号只有上面这一个，内部办公邮件系统认的也是它。\n行政发的通知里两种写法都出现过，别看岔了。\n\n密码：老规矩，不直接写——\n      被删掉的那个模块代号 + 年份 + lin\n（模块代号看 todo，年份看日记）\n\n> 备注：\n这个邮箱只能接收来自项目内部人员的消息。\n最近收到一封来路不明的邮件，我没有转发出去。\n应用程序「虚拟邮件客户端」可以打开查看收件箱。",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-20 22:15"
@@ -137,7 +139,7 @@
       "parentId": null,
       "type": "text",
       "name": "工作日记.txt",
-      "content": "2003-09-26\n今天那个顾问问我，为什么 9 月 11 日那天的日志只有 7 天。\n我说是规定。\n她说：规定是谁定的。\n我没答。\n\n2003-10-20\n最近接手的这个内部项目有点奇怪。\n需求含糊不清，很多文档被要求删除。\n我把一些草稿留在本地硬盘，不敢直接提交服务器。\n如果哪天我不在，希望有人能发现这些记录。",
+      "content": "2003-07-13\n生日。本来想请半天假，结果线上出了个 bug，加班到九点。\n老周下班前放了个小蛋糕在我桌上，说是路过买的。这人平时话不多，倒挺有心。\n妈打电话来，让我别老吃泡面。\n\n2003-08-30\n周六来公司修构建脚本，整层楼就我一个人和保洁阿姨。\n空调关了，热得半死。修完顺手把 login 页在 IE6 下错位的问题也改了。\n\n2003-09-20\n周工帮我看了一段归档的代码，问得特别细：日志为什么只留 90 天，过期的是删掉还是挪走。\n我说都是上面定的，我只管按配置跑。她点点头就没再问了。\n这人问问题总像在做审计。\n\n2003-09-26\n今天那个顾问问我，为什么 9 月 11 日那天的日志只有 7 天。\n我说是规定。\n她说：规定是谁定的。\n我没答。\n\n2003-10-15\n归档目录改到 /vault/2003q4，旧的先留着没删。\n赵组长说这是上面的安排，别多问。\n总感觉最近有人在盯着我们组的机器看，希望是我想多了。\n\n2003-10-19\n昨晚把备份打包发出去，被退回来了。安全策略拦的。\n原来出口一直是关着的。那他们平时是怎么把东西送出去的？\n\n2003-10-20\n最近接手的这个内部项目有点奇怪。\n需求含糊不清，很多文档被要求删除。\n我把一些草稿留在本地硬盘，不敢直接提交服务器。\n如果哪天我不在，希望有人能发现这些记录。",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-20 23:02"
@@ -176,7 +178,7 @@
       "parentId": null,
       "type": "text",
       "name": "草稿_未发送邮件.txt",
-      "content": "收件人：???\n主题：有些事情我觉得不对劲\n\n这份项目代码里面藏了不少异常逻辑。\n有些日志记录被刻意过滤掉了。\n我保留了部分证据，但是不能直接外传。\n也许后续需要其他同事来接着调查这件事……",
+      "content": "收件人：???\n主题：有些事情我觉得不对劲\n\n这份项目代码里面藏了不少异常逻辑。\n有些日志记录被刻意过滤掉了。\n我保留了部分证据，但是不能直接外传。\n也许后续需要其他同事来接着调查这件事……\n\n（写于 10-19 凌晨。天亮以后我想再试试别的办法。\n先不写收件人了，我还没想好能信谁。\n如果哪天我不在，希望看到这份草稿的人知道：这不是一起普通的意外。）",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-19 01:47"
@@ -243,7 +245,7 @@
       "parentId": null,
       "type": "text",
       "name": "项目周报_1017.txt",
-      "content": "宏远科技 · 内部项目周报\n项目：清道夫（内部代号 sys-audit）\n日期：2003-10-17\n负责人：赵组长（赵明）\n组员：林工、周工、小陈\n\n本周进展：\n1. sys 日志归档模块完成下线，历史数据已迁移至归档库。\n2. 按合规要求清理 2003-09 之前的操作日志，审计组已抽查通过。\n3. 小陈负责的导出权限已收回，相关账号停用。\n\n下周计划：\n- 配合公司内审，补充保密协议签署。\n- 统一回收本地代码副本，仓库权限另行调整。\n\n风险与备注：\n- 部分旧日志存在缺失，待确认原因。",
+      "content": "宏远科技 · 内部项目周报\n项目：清道夫（内部代号 sys-audit）\n日期：2003-10-17\n负责人：赵组长（赵明）\n组员：林工、周工、小陈\n\n本周进展：\n1. sys 日志归档模块完成下线，历史数据已迁移至归档库。\n2. 按合规要求清理 2003-09 之前的操作日志，审计组已抽查通过。\n3. 小陈负责的导出权限已收回，相关账号停用。\n\n下周计划：\n- 配合公司内审，补充保密协议签署。\n- 统一回收本地代码副本，仓库权限另行调整。\n\n风险与备注：\n- 部分旧日志存在缺失，待确认原因。\n\n日常与其他：\n- 10-15 磁盘告警一次，已到场处理，处理记录在运维台账。\n- 10-16 周会纪要已发项目组邮箱，周工 10:05 到会。\n- 上月加班餐补与打车票请于本月底前交行政部，事由统一写“内部支持”。\n- 三楼饮水机滤芯更换，已报修。\n\n本周工时（大概）：\n林工 46h / 周工 41h / 小陈 44h / 赵组长 39h\n\n填报：林工（代）",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-17 18:05"
@@ -256,7 +258,7 @@
       "parentId": null,
       "type": "text",
       "name": "便签_生活.txt",
-      "content": "10-25 交房租\n周末和老周看球（他说这次他请）\n妈让周末回家吃饭\n记得把冰箱里的牛奶喝掉\n生日快到了，老周说请我吃烧烤",
+      "content": "10-25 交房租\n周末和老周看球（他说这次他请）\n妈让周末回家吃饭\n记得把冰箱里的牛奶喝掉\n生日快到了，老周说请我吃烧烤\n水电费单子放桌上了，20 号前交\n老孙借的 20 块记得要回来\n降温了，把厚被子拿出来晒晒",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-18 08:12"
@@ -269,7 +271,7 @@
       "parentId": null,
       "type": "text",
       "name": "会议纪要_1016.txt",
-      "content": "宏远科技 · 清道夫项目组 第 14 次周会纪要\n日期：2003-10-16 09:30\n地点：三层小会议室\n主持：赵明\n参会：赵明、林工、小陈、（周工迟到）\n\n一、审计进度\n1. 按合规要求，2003-09 之前的操作日志于本周内完成清理。\n2. 归档库权限收归项目组统一管理。\n\n二、仓库调整\n1. sys 模块下线，代码不再对外提供。\n2. 各成员本地副本于下周前统一回收。\n\n三、其他\n1. 保密协议签署情况由行政部跟进。\n2. 会上一人建议“保留一份完整日志便于追查”，未采纳。\n\n备注：周工 10:05 到会，称在楼下等人。",
+      "content": "宏远科技 · 清道夫项目组 第 14 次周会纪要\n日期：2003-10-16 09:30\n地点：三层小会议室\n主持：赵明\n参会：赵明、林工、小陈、（周工迟到）\n\n一、审计进度\n1. 按合规要求，2003-09 之前的操作日志于本周内完成清理。\n2. 归档库权限收归项目组统一管理。\n\n二、仓库调整\n1. sys 模块下线，代码不再对外提供。\n2. 各成员本地副本于下周前统一回收。\n\n三、其他\n1. 保密协议签署情况由行政部跟进。\n2. 会上一人建议“保留一份完整日志便于追查”，未采纳。\n\n四、日常事务\n1. 小陈提出导出岗月末盘点人手不够，赵明表示“先放一放，审计完了再说”。\n2. 行政提醒：10-25 秋季团建报名，10-27 起年度体检，具体见邮件。\n3. 三楼茶水间咖啡机报修，维修期间去二楼接水。\n\n五、下阶段安排\n1. 审计组预计下周一进驻，工位上的纸质材料请收进抽屉，桌面保持整洁。\n2. 周报由林工汇总，周五下班前发赵组长。\n3. 散会前赵明再次提醒：对外口径统一，“不清楚、不掌握、不评论”。\n\n备注：周工 10:05 到会，称在楼下等人。",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-16 11:20"
@@ -294,6 +296,253 @@
       "showIf": {
         "flag": "wkBackupDownloaded"
       }
+    },
+    {
+      "id": "我的文档",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "folder",
+      "name": "我的文档",
+      "content": null,
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-19 23:48"
+      },
+      "hidden": false
+    },
+    {
+      "id": "生活琐事",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "folder",
+      "name": "生活琐事",
+      "content": null,
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-20 08:15"
+      },
+      "hidden": false
+    },
+    {
+      "id": "浏览器历史.txt",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "浏览器历史.txt",
+      "content": "浏览器历史记录（最近 30 天）\n（IE 自动保存的，一直没清）\n\n2003-10-19 23:36  http://oa.hy-local.internal/attendance/     内部考勤查询\n2003-10-19 23:28  http://bbs.lvyin.local/thread-2046.html     绿茵茶馆 · 周末看球约人帖\n2003-10-19 21:15  http://www.coder-tea.local/js/closure.html  JavaScript 闭包笔记\n2003-10-18 23:50  http://weather.local/city                  本地天气 · 周末降温\n2003-10-18 20:12  http://bbs.lvyin.local/                     绿茵茶馆\n2003-10-18 12:05  http://oa.hy-local.internal/notice/         内网公告\n2003-10-17 18:40  http://yp.local/                            本地黄页 · 找修打印机的\n2003-10-16 08:55  http://oa.hy-local.internal/meeting/        周会通知\n2003-10-15 21:52  http://log.hy-local.internal:8080/          旧日志检索（已停用）\n2003-10-14 13:20  http://www.jsref.local/                     JavaScript 参考手册\n2003-10-13 23:10  http://weather.local/                       天气\n2003-10-12 19:05  http://www.mengjuchang-fans.local/          梦剧场球迷资料站（老特拉福德）\n2003-10-12 18:58  http://www.mengjuchang-fans.local/stadium.html  老特拉福德小资料\n2003-10-11 10:22  http://oa.hy-local.internal/                内网办公\n2003-10-08 22:44  http://book.local/                          网上书店\n2003-10-06 20:30  http://www.coder-tea.local/                 技术博客\n2003-09-28 22:10  http://sports.local/                        体育新闻\n2003-09-28 21:58  http://chess.local/                         在线象棋\n\n搜索记录：\n- IE6 div 错位 居中\n- node 读取大文件 内存\n- 足总杯 2 月 15 日 主队 更衣室 冲突（那天的事，想再看看报纸怎么写）\n- 老特拉福德 梦剧场 资料",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-19 23:42"
+      },
+      "hidden": false
+    },
+    {
+      "id": "下载记录.txt",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "下载记录.txt",
+      "content": "下载记录（默认保存到 D:\\Downloads）\n超过 30 天的偶尔会清一次，没清干净的就留着吧\n\n2003-10-18 22:47  赛程表_0304_第28轮.xls            球迷论坛附件，32 KB\n2003-10-18 22:45  绿茵茶馆_看球约人帖.mht            网页另存，118 KB\n2003-10-16 12:30  办公软件_表格模板.zip              内网行政共享，240 KB\n2003-10-14 21:05  主板驱动_声卡补丁.exe              ……又蓝屏了，重装一遍\n2003-10-12 20:10  TCP-IP详解_卷一_电子版.chm         技术站找的，Part 1 还没看完\n2003-10-09 23:18  主板驱动_声卡补丁.exe              （重复下载，上次的不知道放哪了）\n2003-10-08 22:40  JavaScript权威指南_第4版_笔记.pdf   自己整理的，只有前 4 章\n2003-10-06 20:25  解压工具_试用版.exe\n2003-10-05 15:12  本周星座运势.txt                    同事发的中转站链接\n2003-09-28 21:40  体育彩票_开奖号码_0309.txt          路过随手下的\n2003-09-20 20:55  字体包_宋体_像素版.zip             做工具站用的",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-18 22:50"
+      },
+      "hidden": false
+    },
+    {
+      "id": "聊天记录_同事.txt",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "聊天记录_同事.txt",
+      "content": "内部即时通讯 本地聊天记录（文本导出）\n导出时间：2003-10-17 12:45\n\n===== 2003-10-13 周一 =====\n[11:32] 小陈：林哥，中午下楼吃盖浇饭不？楼下那家今天有回锅肉\n[11:33] 林工：去，等我两分钟，我把那个字段补完\n[11:35] 小陈：好嘞。对了薇薇这两天发烧，我明天可能要请一天假\n[11:35] 林工：行，导出那边有事你跟我说\n[11:36] 小陈：谢谢林哥。赵组长说请假要补个条子，我下午去交\n\n[14:08] 周工：老林，9 月 11 日之前的日志为什么只留 7 天？\n[14:09] 林工：规定呗，上面定的\n[14:10] 周工：……行吧\n[14:12] 林工：你问这个干嘛，审计不是查过了吗\n[14:15] 周工：随便问问。你周末看球不？老地方\n[14:16] 林工：看啊，北岸联那场\n\n===== 2003-10-14 周二 =====\n[15:20] 小陈：林哥，我回来了，薇薇退烧了\n[15:21] 林工：那就好。你桌上那本 VB 书看完了没\n[15:22] 小陈：才看到第三章，数组好难\n[15:23] 林工：慢慢来，等不忙了我教你\n[15:24] 小陈：嘿嘿，谢谢林哥\n\n===== 2003-10-15 周三 =====\n[19:40] 林工：周工，归档目录那个 paths 配置我改了，旧的先没删\n[19:41] 周工：好。你记得把改动提交一下，别只留本地\n[19:42] 林工：嗯，晚上回去提\n\n===== 2003-10-16 周四 =====\n[11:20] 周工：会上的纪要你整理一下？我 10 点多才到，前面漏了一段\n[11:21] 林工：行，我下午发群里。你早上又堵车？\n[11:25] 周工：在楼下等人。别问了\n[11:26] 林工：神秘兮兮的\n[11:40] 周工：对了，保密协议你签了没？行政催得紧\n[11:41] 林工：还没，说周五前交\n[11:42] 周工：早点签吧，上面最近严，别在这种事上被挑毛病\n\n===== 2003-10-17 周五 =====\n[09:15] 小陈：林哥……赵组长刚叫我去谈话了\n[09:16] 林工：谈什么？\n[09:18] 小陈：让我签个单子，导出权限要收回去，账号也要停\n[09:19] 林工：你先别慌，签之前看清楚写的是什么\n[09:22] 小陈：已经签了，他说就是走流程……\n[09:23] 林工：唉。有事随时找我\n[12:30] （部门群）赵组长：周报已发各位邮箱，请查收。下周起统一回收本地代码副本，请大家配合。\n[12:31] （部门群）赵组长：审计组进驻期间，不要在群里讨论项目细节，谢谢配合。\n[12:32] 林工：收到\n[12:32] 小陈：收到\n[12:33] 周工：收到",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-17 12:45"
+      },
+      "hidden": false
+    },
+    {
+      "id": "看球笔记.txt",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "看球笔记.txt",
+      "content": "看球笔记（2002-2003 赛季）\n—— 记性不好，重要比赛记两笔\n主队主场：老特拉福德（梦剧场），从小听到大的名字\n\n2002-10-19  主场 2:1 险胜，最后十分钟看得手心冒汗。老周说下场请我喝汽水，结果是我买的单。\n2002-11-09  客场 0:3，看完闷得慌，回去加了个班。\n2003-01-18  1:1。裁判的哨子真有水平，老周在场边骂了一整场。\n2003-02-15  足总杯。主场输了，老爵爷在更衣室里发火，听说贝克汉姆脸上见了血，第二天报纸全是这个。散场以后和老周在路边摊坐了半宿，他说这场球他记一辈子。\n2003-03-08  2:0，痛快！北岸联 9 号那脚射门真漂亮。\n2003-04-26  1:1，赛季差不多就这样了。下赛季再见。\n2003-09-13  新赛季第一场，3:1，开门红。\n2003-10-18  第 28 轮主场 2:1，北岸联 9 号和 7 号各进一个。看台上风大，老周把围巾借我围了半场。\n2003-10-19  昨天那场赢了，今天红枫FC 3:2 蓝湾，进球一个接一个，值回票价。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-19 23:05"
+      },
+      "hidden": false
+    },
+    {
+      "id": "技术书单.txt",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "技术书单.txt",
+      "content": "技术书单 / 想看的书\n（看完的打个勾，没看完的写进度）\n\n[√] JavaScript 高级程序设计          看完第 9 章，闭包那章反复看了三遍\n[√] TCP/IP 详解 卷一                  看到第 3 章，路由那部分先跳过\n[ ] 数据结构与算法分析               看到第 4 章（树）\n[ ] Windows 核心编程                  周工放在我桌上的，还没翻，先别弄脏\n[√] 代码大全                         每天睡前看两页，当闲书看\n[ ] 深入理解计算机系统                书店翻过，太贵，等发年终奖\n\n借阅记录：\n- 借给周工：《代码大全》 2003-09-02（他说两周还，至今没还）\n- 借给小陈：《VB 程序设计入门》 2003-09-15（他拿去复印了一本，说看完再还）—— 09-30 已还",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-09-20 21:10"
+      },
+      "hidden": false
+    },
+    {
+      "id": "读书摘录.txt",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "读书摘录.txt",
+      "content": "读书摘录\n（看到好的句子就抄下来，抄完手酸）\n\n《福尔摩斯探案集》：\n- “你看了，但你没有观察。”\n- “在平淡无奇的生活里，最微小的细节往往最要紧。”\n- 老周说这书他小时候也看过。我说那正好，借你看，他说不用，他记得结局。\n\n《代码大全》：\n- “先在纸上想清楚，再动手写代码。”\n- “注释要解释为什么，而不是解释做了什么。”\n\n《瓦尔登湖》：\n- “我步入丛林，因为我希望生活得有意义。”——上学时候抄在扉页上的，现在再看有点矫情，但还是喜欢。\n\n《程序员杂志》2003 年第 9 期：\n- 一篇讲日志系统设计的文章，抄了两行：“日志不是给人看的，是给未来的某一天看的。” 说得真好。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-06 22:35"
+      },
+      "hidden": false
+    },
+    {
+      "id": "旧版便签_作废.txt",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "旧版便签_作废.txt",
+      "content": "（作废，旧版本，别按这个做了）\n10-05 交房租（已交，收据在抽屉）\n10-08 去银行存钱\n10-12 给妈买降压药（已买）\n10-14 取干洗的大衣\n10-15 找行政领新的门禁卡（旧的消磁了）\n周末陪老周去修他的自行车",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-05 09:02"
+      },
+      "hidden": false
+    },
+    {
+      "id": "临时脚本_备份日志.bat",
+      "accountId": "owner",
+      "parentId": "我的文档",
+      "type": "text",
+      "name": "临时脚本_备份日志.bat",
+      "content": "@echo off\nrem 临时脚本：把日志目录拷一份到本机临时盘\nrem 2003-10-18 晚上写的，别放在项目目录里，省得被一起收走\nrem 只备到本机 D 盘，不外拷\n\nset SRC=D:\\logs\\project_db\nset DST=D:\\logs\\backup_tmp\\20031018\n\nif not exist \"%DST%\" mkdir \"%DST%\"\nxcopy \"%SRC%\\*.log\" \"%DST%\\\" /Y /Q\n\necho 完成，共复制：\ndir /b \"%DST%\\*.log\" | find /c /v \"\"\npause",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-18 23:30"
+      },
+      "hidden": false
+    },
+    {
+      "id": "待办与便签.txt",
+      "accountId": "owner",
+      "parentId": "生活琐事",
+      "type": "text",
+      "name": "待办与便签.txt",
+      "content": "待办（10 月下旬）\n- [x] 10-18 周六 看球，带围巾（风大）\n- [x] 10-19 把归档目录的配置提上去\n- [ ] 10-25 交房租（这月涨了 20）\n- [ ] 周末回家吃饭，给妈带点水果\n- [ ] 把冰箱里的牛奶喝掉，别又过期\n- [ ] 还老孙 20 块（上次看球他垫的饮料钱）\n- [ ] 修一下自行车后闸，天冷了骑着费劲\n- [ ] 生日快到了，老周说请吃烧烤——他说这次真的他请\n- [ ] 年终奖发了换个 17 寸显示器，现在这台偏色",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-20 08:10"
+      },
+      "hidden": false
+    },
+    {
+      "id": "购物清单.txt",
+      "accountId": "owner",
+      "parentId": "生活琐事",
+      "type": "text",
+      "name": "购物清单.txt",
+      "content": "周末采购清单（楼下超市，预算 80 以内）\n- 牛奶 一箱             28.0\n- 鸡蛋 两斤              7.6\n- 方便面 五包（加班用）  12.5\n- 火腿肠 一袋            6.0\n- 洗衣粉 小袋            9.8\n- 5 号电池 四节           4.0\n- 速溶咖啡 一盒         15.9  ← 咖啡机又坏了，只能自己冲\n- 牙膏                   4.5\n合计大概 88，超了一点，速溶咖啡看看有没有便宜的\n\n下次再买：\n- 茶叶（给周工带的，上次他说办公室的茶没了）\n- 指甲刀（好像又丢了）",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-18 19:25"
+      },
+      "hidden": false
+    },
+    {
+      "id": "加班记录.txt",
+      "accountId": "owner",
+      "parentId": "生活琐事",
+      "type": "text",
+      "name": "加班记录.txt",
+      "content": "加班记录（年底报销用，别弄丢）\n10-09  19:00-21:40  修归档模块的异常处理（try/catch），打车回家 18 元，票在钱包\n10-10  18:30-20:10  写接口说明，骑自行车回，没票\n10-14  18:30-21:00  陪小陈核对测试数据，楼下吃了碗面 6 元\n10-15  19:00-21:50  改归档目录配置，打车 21 元\n10-16  09:00-11:00  周会 + 整理纪要（不算加班，但记一下）\n10-17  17:30-19:00  赶周报，赵组长说本次算半天调休\n10-18  14:00-17:00  周末来公司处理磁盘告警，打车 25 元（周六打车能不能报？明天问行政）",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-19 10:05"
+      },
+      "hidden": false
+    },
+    {
+      "id": "报销便签.txt",
+      "accountId": "owner",
+      "parentId": "生活琐事",
+      "type": "text",
+      "name": "报销便签.txt",
+      "content": "报销便签\n- 打车票按财务要求贴在 A4 纸上，背面写：日期、事由、金额、签字\n- 事由统一写“内部支持”，别写具体项目名 —— 前台小吴特意交代的\n- 餐补每月 150，月底前在 OA 上点确认，过期不补\n- 10 月加班打车票共 4 张：18 + 21 + 25 + 12（12 那张是 9 月的，不知道还能不能报）\n- 体检发票自己留一份\n- 团建费每人 100，不去的话提前说一声",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-18 18:50"
+      },
+      "hidden": false
+    },
+    {
+      "id": "接口说明_sys-audit.md",
+      "accountId": "owner",
+      "parentId": "项目笔记",
+      "type": "text",
+      "name": "接口说明_sys-audit.md",
+      "content": "# sys-audit 接口说明（内部）\n\n最后更新：2003-10-10  编写：林工\n\n## 1. 命令行入口\n\n    node src/index.js --config config/default.json --from 2003-09-01 --to 2003-09-30\n\n参数说明：\n- --config  配置文件路径，默认 config/default.json\n- --from    归档起始日期（含），YYYY-MM-DD\n- --to      归档截止日期（含），YYYY-MM-DD\n\n不写 --from/--to 时使用配置里的 defaultRange。\n\n## 2. 配置文件\n\nconfig/default.json 字段：\n- logDir：在线日志目录，默认 D:\\logs\\project_db\n- archiveDir：归档目录（10 月 15 日之后改到 /vault/2003q4）\n- legacyArchiveDir：旧归档目录，暂时保留，先别删\n- deleteAfterArchive：归档后是否删除源日志，默认 false（只复制）\n- defaultRange：默认归档日期范围\n- filter.extraKeywords：额外过滤关键字，追加到内置列表后面\n\n## 3. 过滤规则（src/filter.js）\n\n- SENSITIVE_KEYWORDS：export / external / overseas / transfer / mailbox.example / gateway\n- shouldDrop(line, options)：按关键字做小写匹配，命中即丢弃\n- apply(entries, options)：先过滤，再返回保留的条目；options.stats 里记 dropped 数量\n\n注意：export 相关的条目按目前的规则会被丢掉，但 stats.exports 里会单独计数，\n审计对账的时候要看这个数。小陈提过关键字范围太宽，误伤正常日志，等下个迭代再评估。\n\n## 4. 输出\n\n- 归档目录下生成 index_<from>_<to>.txt，每行：日期、文件名、大小，用 Tab 分隔\n- 控制台输出一行汇总：scanned=… archived=… filtered=…\n\n## 5. 退出码（约定）\n\n- 0 正常结束\n- 1 参数错误或配置读取失败\n- 2 归档目录不可写\n\n## 6. 其他\n\n- 2003-10-17 起归档查询接口停止对外提供，只保留命令行。\n- 2003-09 起按合规要求只保留最近 90 天的在线日志。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-10 15:20"
+      },
+      "hidden": false
+    },
+    {
+      "id": "代码评审记录.txt",
+      "accountId": "owner",
+      "parentId": "项目笔记",
+      "type": "text",
+      "name": "代码评审记录.txt",
+      "content": "代码评审记录（清道夫项目组内部）\n\n2003-09-25  review: src/index.js\n评审人：周工\n- 参数解析太简单，--from/--to 缺值会读到 undefined。建议补默认值。\n- 林工：已改，用 config.defaultRange 兜底。\n- 周工：行。另外 windows 下路径反斜杠注意转义。\n\n2003-10-08  review: src/filter.js\n评审人：林工、小陈\n- 小陈：transfer 和 gateway 两个词范围太宽，正常传输日志也会被吃掉，归档库里会出现缺页。\n- 林工：我把命中数量记到 options.stats 里，先不改规则范围。\n- 小陈：至少留个计数，审计对账能说清楚。\n- 结论：加计数，规则范围下个版本再评估。\n\n2003-10-09  review: src/archiver.js\n评审人：周工\n- 单个文件读失败会让整批日志挂掉，建议加 try/catch 跳过坏文件。\n- 林工：晚上改。\n\n2003-10-14  review: config/paths.json\n评审人：周工\n- 归档目录改到 /vault/2003q4 之后，旧的 D:\\logs\\archive 先别删，留到年底。\n- keepLegacy 保持 true。\n\n日常吐槽：\n- 周工 review 的时候基本不说话，最后只留一句“行”或者“你再看看”。\n- 小陈每次签字都紧张，评审意见写得比代码还长。\n- 我提的注释总是被要求删掉，说“代码自己会说话”。但我觉得该写的还是得写。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-14 17:45"
+      },
+      "hidden": false
+    },
+    {
+      "id": "发布检查清单.txt",
+      "accountId": "owner",
+      "parentId": "项目笔记",
+      "type": "text",
+      "name": "发布检查清单.txt",
+      "content": "发布检查清单（sys-audit 2003-10 收尾）\n\n[√] 单元测试全部通过\n[√] config/default.json 与 config/paths.json 一致\n[√] 归档目录权限确认（运维已把 /vault/2003q4 设为组内只读）\n[√] CHANGELOG 已更新\n[√] 旧归档目录 D:\\logs\\archive 保留，未删除\n[ ] 导出权限交接单（等小陈那边签字）\n[ ] 本地代码副本登记（行政说下周统一收）\n[ ] 保密协议（周五前交）\n\n备注：\n- 发版人：林工\n- 这次的“发版”其实就是下线，写完 CHANGELOG 那一刻有点不是滋味。\n- 检查清单是给自己看的，别偷懒。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-17 19:10"
+      },
+      "hidden": false
+    },
+    {
+      "id": "测试数据说明.txt",
+      "accountId": "owner",
+      "parentId": "项目笔记",
+      "type": "text",
+      "name": "测试数据说明.txt",
+      "content": "测试数据说明（testdata）\n\n目录：D:\\logs\\testdata\n用途：验证归档与过滤逻辑，全部是构造数据，不含真实记录。\n\n1. 文件名规则：app-2003-09-01.log、auth-2003-09-02.log ……\n2. 每行格式：YYYY-MM-DD HH:MM:SS [LEVEL] source: message\n   示例：2003-09-02 10:15:03 [WARN] archive: 旧日志文件缺失，已跳过\n3. 平台组给的测试导出记录放在 testdata/export/ 下，文件名带 export 字样，\n   用来验证过滤规则是否会命中。\n4. IP 一律用文档保留段（192.0.2.x / 198.51.100.x / 203.0.113.x），别写真实的。\n5. 测试账号：test01 / test02，权限只读，跑完记得改回去。\n6. 大文件样例 big-300mb.log 别提交到仓库，本地用完就删。\n\n注意：testdata 目录不要跟着归档任务一起跑，配置里的 logDir 指向的是 project_db。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-08 11:30"
+      },
+      "hidden": false
+    },
+    {
+      "id": "周报草稿_1011_作废.txt",
+      "accountId": "owner",
+      "parentId": "项目笔记",
+      "type": "text",
+      "name": "周报草稿_1011_作废.txt",
+      "content": "（作废，最终版以 10-17 发的为准，这版数字不对）\n\n宏远科技 · 内部项目周报（草稿）\n日期：2003-10-11\n\n本周进展：\n1. 归档任务加了异常处理，个别坏文件不会拖垮整批。\n2. 归档目录迁移方案已定，预计下周切换。\n3. 导出权限梳理中，小陈在核对历史账号。\n\n下周计划：\n- 配合审计组抽查\n- 补充接口文档\n\n备注：磁盘告警两次，已清理临时文件。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-11 16:50"
+      },
+      "hidden": false
     }
   ],
   "puzzles": [
@@ -686,6 +935,114 @@
       "subject": "Re: 审计期间注意事项",
       "body": "收到，交接文档今天下班前发您。\n\n——周",
       "time": "2003-10-22 10:05"
+    },
+    {
+      "id": "mail-chen-lunch-order",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "小陈 <chenhao@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "小陈",
+      "toLabel": "林工",
+      "subject": "中午拼单吗？楼下盖浇饭",
+      "body": "林哥：\n\n中午拼单不？楼下盖浇饭满 4 份送一份，我、老吴、测试组的阿珍还差一个人。\n今天有回锅肉，快点回我，11:45 前下单。\n\n对了，薇薇退烧了，昨天谢谢你帮我顶了一下导出的活。\n\n小陈",
+      "time": "2003-10-14 11:26"
+    },
+    {
+      "id": "mail-football-fan-sun",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "球友老孙 <laosun@mail-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "球友老孙",
+      "toLabel": "林工",
+      "subject": "周日老地方看球？顺便说下 2 月那场",
+      "body": "林工：\n\n这周日老地方看球，来不来？老周说他尽量到，最近他们组好像挺忙。\n\n对了，前两天翻旧报纸又看到 2 月 15 日那场的报道，足总杯那晚更衣室的事写得跟小说似的。你当时不是说要把那场记下来吗，记了没？\n\n回个话，我好订位子。\n\n老孙",
+      "time": "2003-10-17 20:11"
+    },
+    {
+      "id": "mail-it-password-expire",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "IT 服务台 <it-help@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "IT 服务台",
+      "toLabel": "林工",
+      "subject": "【系统通知】内网邮箱密码将于月底到期，请及时修改",
+      "body": "林工，你好：\n\n系统检测到你的内网邮箱（lin_gong@dev-local.internal）密码将于本月底到期。\n为保障账号安全，请于 10 月 31 日前在“内网办公 → 账号设置”中修改密码。\n\n注意事项：\n1. 新密码长度不少于 6 位，请勿使用生日、姓名拼音等容易猜到的组合；\n2. 修改后请勿将密码写在便签上贴到显示器边；\n3. 如忘记密码，请携带工牌到三楼 IT 服务台重置。\n\n另外：本周六 22:00-24:00 邮件服务器例行维护，期间可能无法登录。\n\nIT 服务台",
+      "time": "2003-10-13 09:15"
+    },
+    {
+      "id": "mail-hr-team-building",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "行政部 <hr@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "行政部",
+      "toLabel": "林工",
+      "subject": "【通知】秋季团建报名与年度体检安排",
+      "body": "林工：\n\n你好。现将近期后勤安排通知如下：\n\n一、秋季团建\n时间：10 月 25 日（周六）全天，地点：西山拓展基地\n费用：公司承担每人 100 元，不参加的同事请于 10 月 20 日前回复本邮件。\n（项目组同事如因工作无法参加，请提前向组长报备。）\n\n二、年度体检\n时间：10 月 27 日-31 日，市第二体检中心（凭工牌预约）。\n请空腹前往，体检前一天不要喝酒。\n\n三、加班餐补与打车\n10 月起加班餐补按每人每餐 10 元标准，凭加班登记领取；\n晚 21:00 之后加班打车可报销，发票背面写明日期、事由与本人签字，\n事由统一填写“内部支持”即可。\n\n四、其他\n三楼茶水间咖啡机已报修，维修期间请使用二楼茶水间的。\n\n行政部",
+      "time": "2003-10-10 15:30"
+    },
+    {
+      "id": "mail-lin-to-zhou-coffee",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "sent",
+      "from": "林工 <lin_gong@dev-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "林工",
+      "toLabel": "周工",
+      "subject": "咖啡机又坏了，顺便问下 sys 日志的事",
+      "body": "周工：\n\n三楼咖啡机又坏了，今天只能喝速溶。你上次放我桌上的那本书我看了一点，太厚了，等忙完这阵再说。\n\n说正事：你前几天问我 sys 日志去哪了，我是真不知道，我手上就按赵组长给的清单清的，清单以外的我没动过。你要是不放心，可以去问赵组长。\n\n周末看球你去不去？老孙说周日老地方。\n\n——林工",
+      "time": "2003-10-13 14:20"
+    },
+    {
+      "id": "mail-lead-weekly-meeting",
+      "mailbox": "lin_gong@dev-local.internal",
+      "folder": "inbox",
+      "from": "赵组长 <project-lead@hy-local.internal>",
+      "to": "林工 <lin_gong@dev-local.internal>",
+      "fromLabel": "赵组长",
+      "toLabel": "林工",
+      "subject": "【周会通知】10 月 16 日（周四）09:30 三层小会议室",
+      "body": "林工：\n\n周四上午 09:30 在三层小会议室开项目组周会，请准时参加。\n\n请提前准备：\n1. 本周归档工作进度（一句话说清楚就行）；\n2. 还有哪些遗留问题需要协调。\n\n另：上次周报里有两处数据对不上，这次请核对后再发我。周工那边我会单独通知，他要是迟到你先记着。\n\n赵明",
+      "time": "2003-10-15 17:05"
+    },
+    {
+      "id": "mail-zhou-hr-medical",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "inbox",
+      "from": "行政部 <hr@hy-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "行政部",
+      "toLabel": "周工",
+      "subject": "【通知】2003 年度体检预约与团建报名",
+      "body": "周工：\n\n你好。2003 年度体检定于 10 月 27 日-31 日，市第二体检中心，请提前凭工牌预约。\n另：秋季团建定于 10 月 25 日（周六），费用公司承担，参加请于 10 月 20 日前回复。\n\n请尽快领取新版保密协议，签字后交回行政部前台。\n\n行政部",
+      "time": "2003-10-09 10:20"
+    },
+    {
+      "id": "mail-chen-to-zhou-leave",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "inbox",
+      "from": "小陈 <chenhao@hy-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "小陈",
+      "toLabel": "周工",
+      "subject": "周工，我明天请一天假，导出的活麻烦帮我盯一下",
+      "body": "周工：\n\n不好意思，家里孩子（我外甥女薇薇）发烧了，我明天想请一天假带她去卫生院。\n导出那边明天的例行核对麻烦你帮我盯一下，操作手册在共享盘 export 目录下，有一步我没写全，要是有问题可以问林哥。\n\n赵组长那边我明天一早补假条。\n\n谢谢！\n\n小陈",
+      "time": "2003-10-13 17:48"
+    },
+    {
+      "id": "mail-zhou-football-sun",
+      "mailbox": "zhouyi@dev-local.internal",
+      "folder": "inbox",
+      "from": "球友老孙 <laosun@mail-local.internal>",
+      "to": "周工 <zhouyi@dev-local.internal>",
+      "fromLabel": "球友老孙",
+      "toLabel": "周工",
+      "subject": "周日看球你去不去？老林说他也来",
+      "body": "周工：\n\n周日老地方看球，老林说他来，你呢？\n上次 2 月那场球你俩聊得挺起劲，这回别光坐着，点两串啊。\n\n对了，你那个比分小站我昨天又上去看了一眼，挺不错的，就是表格有点窄。\n\n老孙",
+      "time": "2003-10-17 20:20"
     }
   ],
   "websites": [
@@ -724,7 +1081,7 @@
             {
               "path": "README.md",
               "language": "Markdown",
-              "content": "# sys-audit\n\n宏远科技内部日志归档与审计组件（内部代号「清道夫」）。\n\n## 功能\n\n- 按日期范围批量归档旧的运行日志\n- 归档前过滤内部导出相关条目（见 src/filter.js）\n- 生成归档索引，供审计组抽查\n\n## 目录结构\n\n    src/index.js       命令行入口\n    src/archiver.js    归档任务与索引读写\n    src/filter.js      归档前过滤规则\n    config/default.json\n    config/paths.json  归档路径配置\n    docs/CHANGELOG.md\n\n## 用法\n\n    node src/index.js --config config/default.json --from 2003-09-01 --to 2003-09-30\n\n## 注意\n\n- 归档目录由运维统一分配，默认只保留最近 90 天的在线日志。\n- 2003-10 起按公司要求下线本模块，仓库停止更新。"
+              "content": "# sys-audit\n\n宏远科技内部日志归档与审计组件（内部代号「清道夫」）。2003-07 立项，2003-10 下线。\n\n## 功能\n\n- 按日期范围批量归档旧的运行日志\n- 归档前过滤内部导出相关条目（见 src/filter.js）\n- 生成归档索引，供审计组抽查\n\n## 目录结构\n\n    src/index.js       命令行入口\n    src/archiver.js    归档任务与索引读写\n    src/filter.js      归档前过滤规则\n    config/default.json\n    config/paths.json  归档路径配置\n    docs/CHANGELOG.md\n\n## 用法\n\n    node src/index.js --config config/default.json --from 2003-09-01 --to 2003-09-30\n\n    # 只打印扫描结果，不实际写归档目录（本地调试用，还没接完）\n    node src/index.js --dry-run\n\n## 开发约定\n\n- 只使用 Node 内置模块，不引入第三方依赖（内网装不了）。\n- 提交信息写清楚“改了什么、为什么”，别只写 fix。\n- 注释写“为什么”，别写“是什么”。\n- 改归档路径前先看 config/paths.json 里的 note，旧目录先别删。\n\n## 待办 / TODO\n\n- [ ] --dry-run 还没接进 main()，等有空补\n- [ ] 索引文件加上文件校验和（审计组提过，没排期）\n- [ ] 单元测试覆盖率还不够，testdata 里的样例先凑合用\n\n## 注意\n\n- 归档目录由运维统一分配，默认只保留最近 90 天的在线日志。\n- 2003-09 起按合规要求，导出、外部流转相关条目不再进入归档库。\n- 2003-10 起按公司要求下线本模块，仓库停止更新。"
             },
             {
               "path": "src/index.js",
@@ -754,7 +1111,7 @@
             {
               "path": "docs/CHANGELOG.md",
               "language": "Markdown",
-              "content": "# Changelog\n\n## 2003-10-19\n- 按公司要求下线 sys 模块，仓库设为只读\n- 导出权限已收回，相关账号停用\n\n## 2003-10-15\n- 归档目录改到 /vault/2003q4，旧的先别删\n\n## 2003-10-09\n- 加个 try/catch。别再让整批日志挂掉\n"
+              "content": "# Changelog\n\n## 2003-10-19\n- 按公司要求下线 sys 模块，仓库设为只读\n- 导出权限已收回，相关账号停用\n\n## 2003-10-17\n- 停止对外提供归档查询接口，仅保留命令行\n- README 补充开发约定（早该写了）\n\n## 2003-10-15\n- 归档目录改到 /vault/2003q4，旧的先别删\n\n## 2003-10-12\n- config/default.json 增加 filter.extraKeywords 说明\n- 索引文件日期格式统一为 YYYY-MM-DD\n\n## 2003-10-09\n- 加个 try/catch。别再让整批日志挂掉\n\n## 2003-09-28\n- filter.js：命中条目增加计数，stats.dropped / stats.exports\n- 修正 transfer 关键字大小写匹配问题\n\n## 2003-09-20\n- 初版归档脚本上线，支持按日期范围复制日志\n- 生成 index_<from>_<to>.txt 索引"
             }
           ],
           "commits": [
@@ -825,6 +1182,20 @@
               "author": "小陈",
               "status": "open",
               "body": "SENSITIVE_KEYWORDS 里的 transfer 和 gateway 范围太宽，部分正常的系统传输日志也被过滤了，归档库里出现缺页。\n建议至少保留命中条目的计数，方便审计时核对。"
+            },
+            {
+              "id": 4,
+              "title": "index 文件里的日期和文件名对不上",
+              "author": "小陈",
+              "status": "closed",
+              "body": "9 月 30 日那批归档，index 里写的日期是 10-01，文件名却是 09-30 的。\n\n排查是脚本里有台机器的时区设成了 UTC，跨零点就错位了。\n处理结果：统一取服务器本地时间，重新生成了 9 月索引。"
+            },
+            {
+              "id": 5,
+              "title": "归档任务把 testdata 也扫进去了",
+              "author": "林工",
+              "status": "closed",
+              "body": "本地跑的时候 --config 指错了目录，把 D:\\logs\\testdata 里的构造数据也归档了一份。已经手动清掉，并在 README 里补了提醒。\n教训：跑之前先看 logDir。"
             }
           ],
           "forgePuzzle": {
@@ -843,7 +1214,7 @@
           "collaborators": [],
           "language": "JavaScript",
           "defaultBranch": "master",
-          "updatedAt": "2003-09-28 16:40",
+          "updatedAt": "2003-10-20 23:12",
           "stars": 3,
           "forks": 0,
           "watchers": 1,
@@ -851,7 +1222,7 @@
             {
               "path": "README.md",
               "language": "Markdown",
-              "content": "# logviewer\n\n宏远科技内部日志检索小工具：读取指定目录下的 .log 文件，按关键字与时间过滤后在页面中展示。\n\n## 用法\n\n    node src/main.js --dir D:\\logs --port 8080\n\n然后在浏览器打开 http://localhost:8080，在页面中输入关键字或时间范围。\n\n## 功能\n\n- 读取日志目录，按日期解析每行记录\n- 支持关键字过滤（不区分大小写）\n- 支持按时间范围过滤\n- 首页面为服务端模板渲染，无第三方前端框架\n\n## 说明\n\n- 默认只读，不修改任何日志文件。\n- 大文件建议先用 --max-lines 限制返回行数。"
+              "content": "# logviewer\n\n宏远科技内部日志检索小工具：读取指定目录下的 .log 文件，按关键字与时间过滤后在页面中展示。\n\n## 用法\n\n    node src/main.js --dir D:\\logs --port 8080\n\n然后在浏览器打开 http://localhost:8080，在页面中输入关键字或时间范围。\n\n可选参数：\n- --max-lines 200   最多返回多少行，默认 200\n- --port 8080       监听端口\n\n## 功能\n\n- 读取日志目录，按日期解析每行记录\n- 支持关键字过滤（不区分大小写）\n- 支持按时间范围过滤\n- 首页面为服务端模板渲染，无第三方前端框架\n\n## 日志格式\n\n单行一条，例如：\n\n    2003-10-18 21:40:12 [WARN] archive: 旧日志文件缺失，已跳过\n\n解析不了的行会被忽略，不影响其他记录。\n\n## 说明\n\n- 默认只读，不修改任何日志文件。\n- 大文件建议先用 --max-lines 限制返回行数。\n- 个人练手项目，代码写得一般，欢迎提 issue 吐槽。"
             },
             {
               "path": "src/main.js",
@@ -867,6 +1238,21 @@
               "path": "public/index.html",
               "language": "HTML",
               "content": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>logviewer - 日志检索</title>\n  <style>\n    body { font-family: SimSun, \"宋体\", sans-serif; font-size: 12px; margin: 16px; background: #f3f3f3; }\n    h1 { font-size: 16px; margin: 0 0 12px; }\n    form { border: 1px solid #999; background: #fff; padding: 8px; margin-bottom: 12px; }\n    label { margin-right: 12px; }\n    input[type=text] { border: 1px solid #7f9db9; padding: 2px 4px; font-size: 12px; }\n    table.log-table { width: 100%; border-collapse: collapse; background: #fff; }\n    table.log-table th, table.log-table td { border: 1px solid #c0c0c0; padding: 4px 6px; text-align: left; vertical-align: top; }\n    table.log-table th { background: #d4d0c8; }\n    mark { background: #ffff00; }\n    .empty { color: #666; }\n  </style>\n</head>\n<body>\n  <h1>logviewer 内部日志检索</h1>\n  <form method=\"get\" action=\"/\">\n    <label>关键字：<input type=\"text\" name=\"keyword\" value=\"{{KEYWORD}}\"></label>\n    <label>开始时间：<input type=\"text\" name=\"from\" value=\"{{FROM}}\" placeholder=\"2003-10-01 00:00:00\"></label>\n    <label>结束时间：<input type=\"text\" name=\"to\" value=\"{{TO}}\" placeholder=\"2003-10-31 23:59:59\"></label>\n    <button type=\"submit\">查询</button>\n    <span>共 {{TOTAL}} 条</span>\n  </form>\n  {{ROWS}}\n</body>\n</html>"
+            },
+            {
+              "path": "docs/CHANGELOG.md",
+              "language": "Markdown",
+              "content": "# Changelog\n\n## 2003-10-20\n- README 补充日志格式说明\n- 待办：按来源模块筛选（见 issue #3）\n\n## 2003-10-17\n- refactor: 把 renderList 里的转义单独抽出来，方便以后写单测\n- fix: 时间范围只填一半时不再把另一半当成空字符串比较\n\n## 2003-10-13\n- fix: 页脚加上“共 N 条”\n- style: 查询按钮改成复古立体边框\n\n## 2003-10-06\n- fix typo in README（recieve -> receive）\n- 国庆值班顺手把关键字前后空格 trim 掉了\n\n## 2003-10-01\n- style: 国庆值班改了下表格边框，看着舒服点\n\n## 2003-09-28\n- docs: add usage notes and max-lines option\n\n## 2003-09-14\n- fix: escape html in rendered rows\n\n## 2003-09-02\n- feat: filter entries by keyword and time range\n\n## 2003-08-25\n- feat: parse log lines into records\n\n## 2003-08-21\n- feat: list log files by directory"
+            },
+            {
+              "path": "config/default.json",
+              "language": "JSON",
+              "content": "{\n  \"logDir\": \"D:\\\\logs\\\\project_db\",\n  \"port\": 8080,\n  \"maxLines\": 200,\n  \"encoding\": \"utf8\",\n  \"note\": \"只读，不会修改日志文件；大目录建议配合时间范围查询\"\n}"
+            },
+            {
+              "path": "samples/app.log",
+              "language": "Log",
+              "content": "2003-09-02 09:12:40 [INFO] auth: user lin_gong logged in from 10.0.0.21\n2003-09-02 09:15:03 [WARN] archive: 旧日志文件缺失，已跳过\n2003-09-02 10:02:17 [ERROR] archive: 无法读取 archive/2003-08-31.log (EACCES)\n2003-09-03 11:40:22 [INFO] sync: 索引写入完成，共 128 条\n2003-09-04 18:05:51 [WARN] auth: 账号 guest01 连续 3 次登录失败\n2003-09-05 09:00:00 [INFO] archive: 每日归档任务开始"
             }
           ],
           "commits": [
@@ -899,6 +1285,36 @@
               "author": "林工",
               "message": "docs: add usage notes and max-lines option",
               "time": "2003-09-28 16:40"
+            },
+            {
+              "hash": "6f0c1a9",
+              "author": "林工",
+              "message": "style: 国庆值班改了下表格边框，看着舒服点",
+              "time": "2003-10-01 15:20"
+            },
+            {
+              "hash": "7c2e9a4",
+              "author": "林工",
+              "message": "fix: 关键字前后空格没去掉，输 ' archive ' 查不到",
+              "time": "2003-10-06 20:35"
+            },
+            {
+              "hash": "e41b7d0",
+              "author": "林工",
+              "message": "fix: 页脚补上共 N 条，时间范围只填一半也能查",
+              "time": "2003-10-13 21:18"
+            },
+            {
+              "hash": "2a9f6c3",
+              "author": "林工",
+              "message": "refactor: 抽出 renderList，顺手把注释补全",
+              "time": "2003-10-17 22:04"
+            },
+            {
+              "hash": "b8d3e52",
+              "author": "林工",
+              "message": "docs: README 补充日志格式说明和已知问题",
+              "time": "2003-10-20 23:12"
             }
           ],
           "issues": [
@@ -922,6 +1338,20 @@
               "author": "小陈",
               "status": "open",
               "body": "现在只能按关键字和时间筛选，能否增加一个来源下拉框，比如只看 archive 或 auth 模块的日志？"
+            },
+            {
+              "id": 4,
+              "title": "日志里的中文在 IE6 下偶尔乱码",
+              "author": "小陈",
+              "status": "closed",
+              "body": "有时候打开查询页，中文日志显示成方框，刷新一下又好了。\n\n处理结果：响应头里补全了 charset=utf-8，服务端读取模板时统一按 utf8 解码。"
+            },
+            {
+              "id": 5,
+              "title": "能不能加个只看 ERROR 的快捷入口",
+              "author": "小陈",
+              "status": "open",
+              "body": "每次查报错都要手输 ERROR，能不能在页面上放几个快捷按钮，点一下就填好关键字？"
             }
           ]
         },
@@ -932,7 +1362,7 @@
           "collaborators": [],
           "language": "JavaScript",
           "defaultBranch": "master",
-          "updatedAt": "2003-07-03 11:20",
+          "updatedAt": "2003-10-08 23:02",
           "stars": 2,
           "forks": 0,
           "watchers": 1,
@@ -940,7 +1370,7 @@
             {
               "path": "README.md",
               "language": "Markdown",
-              "content": "# web-toolkit\n\n宏远科技内部后台使用的老式风格网页组件库（2003 年）。\n\n## 包含组件\n\n- window.js 可拖动窗口（标题栏、最小化/关闭按钮）\n- dialog.js 模态对话框（alert / confirm / 自定义按钮）\n- tooltip.js 鼠标悬停提示\n- styles/win98.css 经典灰白立体边框样式\n\n## 快速开始\n\n在页面中依次引入样式与脚本：\n\n    <link rel=\"stylesheet\" href=\"styles/win98.css\">\n    <script src=\"src/window.js\"></script>\n    <script src=\"src/dialog.js\"></script>\n    <script src=\"src/tooltip.js\"></script>\n\n完整示例见 examples/index.html。\n\n## 约定\n\n- 不使用任何第三方库，兼容 IE6 与 Netscape 7。\n- 所有组件挂载在全局对象 WTK 下。\n- 组件只负责界面展示，不包含业务逻辑。"
+              "content": "# web-toolkit\n\n宏远科技内部后台使用的老式风格网页组件库（2003 年）。写给自己用的，顺便给组里其他页面搭把手。\n\n## 包含组件\n\n- window.js 可拖动窗口（标题栏、最小化/关闭按钮）\n- dialog.js 模态对话框（alert / confirm / 自定义按钮）\n- tooltip.js 鼠标悬停提示\n- styles/win98.css 经典灰白立体边框样式\n\n## 快速开始\n\n在页面中依次引入样式与脚本：\n\n    <link rel=\"stylesheet\" href=\"styles/win98.css\">\n    <script src=\"src/window.js\"></script>\n    <script src=\"src/dialog.js\"></script>\n    <script src=\"src/tooltip.js\"></script>\n\n完整示例见 examples/index.html。\n\n## 约定\n\n- 不使用任何第三方库，兼容 IE6 与 Netscape 7。\n- 所有组件挂载在全局对象 WTK 下。\n- 组件只负责界面展示，不包含业务逻辑。\n- 改样式前先看 examples/index.html，别把示例页弄坏了。\n\n## 已知问题 / 计划\n\n- 窗口拖出屏幕外就拖不回来了（还没做边界限制）。\n- 表格分页组件还没写，见 issue #3。\n- 输入框样式没统一，各个页面各写各的。\n\n## 几句废话\n\n代码都是下班后写的，风格比较老派，能用就行。\n有不顺眼的地方直接提 issue，别改我的缩进。"
             },
             {
               "path": "src/window.js",
@@ -966,6 +1396,11 @@
               "path": "examples/index.html",
               "language": "HTML",
               "content": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>web-toolkit 示例</title>\n  <link rel=\"stylesheet\" href=\"../styles/win98.css\">\n  <style>\n    .demo-bar { padding: 8px; background: #c0c0c0; border-bottom: 1px solid #808080; }\n    .demo-tip { display: inline-block; margin-left: 12px; padding: 2px 6px; background: #ffffe1; border: 1px solid #808080; }\n  </style>\n</head>\n<body>\n  <div class=\"demo-bar\">\n    <button class=\"wtk-btn\" id=\"open-window\">打开窗口</button>\n    <button class=\"wtk-btn\" id=\"open-dialog\">打开对话框</button>\n    <span class=\"demo-tip\" data-tip=\"这是悬停提示\">鼠标放上来看看</span>\n  </div>\n\n  <script src=\"../src/window.js\"></script>\n  <script src=\"../src/dialog.js\"></script>\n  <script src=\"../src/tooltip.js\"></script>\n  <script>\n    document.getElementById('open-window').onclick = function () {\n      WTK.Window.create({\n        title: '示例窗口',\n        width: 320,\n        height: 200,\n        content: '<p>这是一个使用 web-toolkit 创建的窗口。</p>'\n      });\n    };\n\n    document.getElementById('open-dialog').onclick = function () {\n      WTK.Dialog.alert('这是一个模态对话框。', '示例');\n    };\n\n    WTK.Tooltip.init(document);\n  </script>\n</body>\n</html>"
+            },
+            {
+              "path": "docs/CHANGELOG.md",
+              "language": "Markdown",
+              "content": "# Changelog\n\n## 2003-10-08\n- docs: README 补充已知问题和计划\n- fix: dialog 的按钮值统一转成字符串，避免 true/false 被当成数字\n\n## 2003-09-21\n- fix: tooltip 连续划过多个元素时上一个提示不消失\n- docs: 示例页加了一个悬停提示\n\n## 2003-08-19\n- fix: 拖动窗口时限制最小尺寸，防止缩成一条线\n- fix typo: windwo -> window\n\n## 2003-07-08\n- refactor: 把创建标题栏的代码抽成小函数\n- fix: 关闭按钮在 IE6 下不触发 onClose"
             }
           ],
           "commits": [
@@ -973,37 +1408,61 @@
               "hash": "1a2b3c4",
               "author": "林工",
               "message": "feat: add draggable window component",
-              "time": "2003-05-12 14:20"
+              "time": "2003-07-01 14:20"
             },
             {
               "hash": "6d7e8f9",
               "author": "林工",
               "message": "feat: add modal dialog component",
-              "time": "2003-05-28 10:05"
+              "time": "2003-07-02 10:05"
             },
             {
               "hash": "2c3d4e5",
               "author": "林工",
               "message": "feat: add tooltip helper",
-              "time": "2003-06-10 16:48"
+              "time": "2003-07-02 16:48"
             },
             {
               "hash": "8f9a0b1",
               "author": "林工",
               "message": "style: add win98 theme stylesheet",
-              "time": "2003-06-18 11:30"
+              "time": "2003-07-03 09:30"
             },
             {
               "hash": "4e5f6a7",
               "author": "林工",
               "message": "fix: release mouse capture on drag end",
-              "time": "2003-06-25 09:52"
+              "time": "2003-07-03 10:52"
             },
             {
               "hash": "7b8c9d0",
               "author": "林工",
               "message": "docs: add demo page and usage notes",
               "time": "2003-07-03 11:20"
+            },
+            {
+              "hash": "5c1d8e2",
+              "author": "林工",
+              "message": "refactor: 抽出标题栏创建函数，修关闭按钮",
+              "time": "2003-07-08 22:15"
+            },
+            {
+              "hash": "9e4b2a6",
+              "author": "林工",
+              "message": "fix: 拖动时限制最小尺寸；顺手改了个拼写错误",
+              "time": "2003-08-19 21:40"
+            },
+            {
+              "hash": "3f7a0c9",
+              "author": "林工",
+              "message": "fix: 悬停提示切换时上一个不消失",
+              "time": "2003-09-21 20:25"
+            },
+            {
+              "hash": "d2c8e41",
+              "author": "林工",
+              "message": "docs: README 补充已知问题；dialog 按钮值统一转字符串",
+              "time": "2003-10-08 23:02"
             }
           ],
           "issues": [
@@ -1027,6 +1486,20 @@
               "author": "小陈",
               "status": "open",
               "body": "后台列表页越来越多，建议在 web-toolkit 里补一个简单的表格分页组件，统一各页面的翻页样式。"
+            },
+            {
+              "id": 4,
+              "title": "双击标题栏没有最大化",
+              "author": "小陈",
+              "status": "open",
+              "body": "后台窗口现在只能拖，双击标题栏没反应。能不能按老习惯加一个双击最大化？"
+            },
+            {
+              "id": 5,
+              "title": "tooltip 在 IE6 下偶尔不消失",
+              "author": "林工",
+              "status": "closed",
+              "body": "鼠标从带提示的元素快速划到别的窗口上时，提示框会一直留在屏幕上。\n\n处理结果：在 onmouseout 里先清掉延迟定时器，再统一隐藏；9-21 的提交已修。"
             }
           ]
         }
@@ -1048,7 +1521,7 @@
             {
               "path": "README.md",
               "language": "Markdown",
-              "content": "# football-live\n\n一个简单的球迷比分小站，用来在比赛日实时更新比分和赛程。\n\n## 页面\n\n- 首页：今日赛程与最新比分（index.html）\n- 积分榜：按胜平负自动计算积分\n- 比赛详情：点击比分查看进球时间线\n\n## 数据更新\n\n比分数据写在 data/matches.js，由站长每周手动更新一次。\njs/scoreboard.js 负责渲染表格。\n\n## 说明\n\n- 纯静态页面，2003 年风格，兼容 IE6。\n- 页面每 30 秒自动刷新一次比分。\n- 仅个人爱好项目，与公司无关。"
+              "content": "# football-live\n\n一个简单的球迷比分小站，用来在比赛日实时更新比分和赛程。\n下班写的个人项目，纯属爱好，和公司没有任何关系。\n\n## 页面\n\n- 首页：今日赛程与最新比分（index.html）\n- 积分榜：按胜平负自动计算积分\n- 比赛详情：点击比分查看进球时间线\n- 关于本站：站点说明（about.html）\n\n## 数据更新\n\n比分数据写在 data/matches.js，由站长每周手动更新一次。\njs/scoreboard.js 负责渲染表格。\n更新完记得改一下页脚时间（现在还是手写的，有空改成自动的）。\n\n## 说明\n\n- 纯静态页面，2003 年风格，兼容 IE6。\n- 页面每 30 秒自动刷新一次比分。\n- 仅个人爱好项目，与公司无关。\n- 欢迎球友提意见，留言板入口暂时关了（见 issue #3）。\n\n## TODO\n\n- [ ] 手机浏览器适配（表格太宽）\n- [ ] 同分时补上进球数比较\n- [ ] 数据改成从 txt 读，省得每周改 js"
             },
             {
               "path": "index.html",
@@ -1069,9 +1542,37 @@
               "path": "css/style.css",
               "language": "CSS",
               "content": "/* 球迷比分小站 2003 */\nbody {\n  margin: 0;\n  padding: 0;\n  background: #e8e8e8;\n  font-family: SimSun, \"宋体\", Arial, sans-serif;\n  font-size: 13px;\n  color: #222;\n}\n\n.page {\n  width: 760px;\n  margin: 16px auto;\n  background: #ffffff;\n  border: 1px solid #999999;\n}\n\n.header {\n  padding: 12px 16px;\n  background: #1f5c2e;\n  color: #ffffff;\n  overflow: hidden;\n}\n\n.header h1 {\n  margin: 0;\n  font-size: 20px;\n  float: left;\n}\n\n.nav {\n  float: right;\n  padding-top: 6px;\n}\n\n.nav a {\n  color: #ffffff;\n  margin-left: 12px;\n  text-decoration: underline;\n}\n\n.section {\n  padding: 12px 16px;\n}\n\n.section h2 {\n  margin: 0 0 8px;\n  font-size: 15px;\n  border-left: 4px solid #1f5c2e;\n  padding-left: 6px;\n}\n\ntable.match-table, table.league-table {\n  width: 100%;\n  border-collapse: collapse;\n}\n\ntable.match-table th, table.match-table td,\ntable.league-table th, table.league-table td {\n  border: 1px solid #cccccc;\n  padding: 4px 6px;\n  text-align: center;\n}\n\ntable.match-table th, table.league-table th {\n  background: #eef3ee;\n}\n\ntd.team {\n  font-weight: bold;\n}\n\ntd.score {\n  color: #b00000;\n  font-weight: bold;\n}\n\ntr.scorers td {\n  color: #666666;\n  font-size: 12px;\n  text-align: left;\n  background: #fafafa;\n}\n\n.footer {\n  padding: 10px 16px;\n  border-top: 1px solid #cccccc;\n  color: #777777;\n  font-size: 12px;\n}\n\n/* 小屏幕适配 */\n@media screen and (max-width: 800px) {\n  .page {\n    width: auto;\n    margin: 8px;\n  }\n}"
+            },
+            {
+              "path": "about.html",
+              "language": "HTML",
+              "content": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>球迷比分小站 - 关于本站</title>\n  <link rel=\"stylesheet\" href=\"css/style.css\">\n</head>\n<body>\n  <div class=\"page\">\n    <div class=\"header\">\n      <h1>球迷比分小站</h1>\n      <div class=\"nav\">\n        <a href=\"index.html\">今日赛程</a>\n        <a href=\"index.html#table\">积分榜</a>\n        <a href=\"about.html\">关于本站</a>\n      </div>\n    </div>\n\n    <div class=\"section\">\n      <h2>关于本站</h2>\n      <p>2003 年夏天开始瞎折腾的小站，一开始只是为了看球的时候不用翻报纸。</p>\n      <p>比分和赛程都是站长手工录入的，更新不及时请见谅。</p>\n      <p>本站纯属个人爱好，与任何公司、组织无关。</p>\n      <p>主场：老特拉福德，梦剧场。</p>\n      <p>联系站长：在留言板留言（近期暂时关闭，原因见 issue #3）。</p>\n    </div>\n\n    <div class=\"footer\">\n      球迷比分小站 · 2003\n    </div>\n  </div>\n</body>\n</html>"
+            },
+            {
+              "path": "docs/CHANGELOG.md",
+              "language": "Markdown",
+              "content": "# Changelog\n\n## 2003-10-20\n- fix: 临时关闭留言板入口，等风头过了再开（issue #3）\n- docs: 更新本文件，补上之前懒得写的记录\n\n## 2003-10-19\n- data: update round 28 and 29 results\n- fix: 页脚“最后更新”时间改对了\n\n## 2003-10-12\n- fix: show scorers under each match row\n- fix: 积分榜同分时按净胜球排，再相同按队名排\n\n## 2003-09-27\n- fix: 主队进球后比分颜色没变红\n\n## 2003-09-20\n- style: green header and classic tables\n\n## 2003-09-13\n- feat: compute league standings from matches\n\n## 2003-09-06\n- feat: add match list and score table\n\n## 2003-08-16\n- style: 加窄屏适配（手机还是有点挤）\n\n## 2003-07-19\n- docs: 写了关于本站页面\n\n## 2003-07-12\n- 初始化项目，先放了一场示例比赛的数据试试"
             }
           ],
           "commits": [
+            {
+              "hash": "4e8a1c3",
+              "author": "周工",
+              "message": "init: 先把首页和一场示例比赛搭起来",
+              "time": "2003-07-12 21:30"
+            },
+            {
+              "hash": "8b2d6f0",
+              "author": "周工",
+              "message": "docs: 写了个关于本站页面",
+              "time": "2003-07-19 20:10"
+            },
+            {
+              "hash": "a6f3c12",
+              "author": "周工",
+              "message": "style: 加窄屏适配，手机看着不那么挤了",
+              "time": "2003-08-16 22:45"
+            },
             {
               "hash": "7a1c9e2",
               "author": "周工",
@@ -1091,16 +1592,34 @@
               "time": "2003-09-20 20:05"
             },
             {
+              "hash": "2d9e5b7",
+              "author": "周工",
+              "message": "fix: 主队进球后比分没变红，补上样式",
+              "time": "2003-09-27 21:55"
+            },
+            {
               "hash": "5d4a0c6",
               "author": "周工",
               "message": "fix: show scorers under each match row",
               "time": "2003-10-12 19:30"
             },
             {
+              "hash": "f5c1a84",
+              "author": "周工",
+              "message": "fix: 同分先比净胜球，再按队名排",
+              "time": "2003-10-12 23:05"
+            },
+            {
               "hash": "1f6b8d3",
               "author": "周工",
               "message": "data: update round 28 and 29 results",
               "time": "2003-10-19 23:18"
+            },
+            {
+              "hash": "0e7b4d9",
+              "author": "周工",
+              "message": "fix: 临时关掉留言板，最近访问的人太多有点卡",
+              "time": "2003-10-20 22:40"
             },
             {
               "hash": "c3e5a72",
@@ -1130,6 +1649,27 @@
               "author": "周工",
               "status": "open",
               "body": "从 10 月 20 日晚上开始，访问日志里出现大量来自陌生 IP 的请求，页面经常打不开。\n已经临时关掉了留言板入口，但流量还是没有降下来，正在想办法。"
+            },
+            {
+              "id": 4,
+              "title": "积分榜里“红枫FC”的队名显示不全",
+              "author": "球迷老张",
+              "status": "closed",
+              "body": "队名长一点的，在 800x600 分辨率下会换行，看着乱。\n\n处理结果：表格列宽调了一下，给队名列多留了点位置。"
+            },
+            {
+              "id": 5,
+              "title": "能不能加上往期的比分？",
+              "author": "球迷老张",
+              "status": "open",
+              "body": "有时候想翻上周的比赛，现在页面上只留了最近两轮。能不能在页面底下加个“往期回顾”的链接？"
+            },
+            {
+              "id": 6,
+              "title": "【看球帖】周六老地方，有人一起吗",
+              "author": "球迷老张",
+              "status": "open",
+              "body": "这周六第 29 轮，老地方看球，下午六点先到先占位。\n来的在下面吱一声，方便订桌子。"
             },
             {
               "id": 7,
@@ -1266,7 +1806,25 @@
     "successText": "已接管 zhouyi-laptop",
     "mountText": "正在挂载 wk_backup.img … 100%",
     "enterChapterId": "chapter-02",
-    "flag": "hackCompleted"
+    "flag": "hackCompleted",
+    "math": {
+      "enabled": true,
+      "questionCount": 2,
+      "timeLimitSec": 45,
+      "wrongPenaltySec": 5,
+      "types": [
+        "rsa",
+        "xor",
+        "congruence",
+        "checksum",
+        "radix"
+      ],
+      "title": "密钥破解",
+      "guideText": "通道还差最后一步：算出下面的密钥。",
+      "wrongText": "密钥不对，再算一次。",
+      "timeoutText": "密钥破解超时。重新来一次？",
+      "skipLabel": "换一题（-5 秒）"
+    }
   },
   "triggers": []
 }

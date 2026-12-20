@@ -5,7 +5,9 @@ import {
   DEFAULT_MAGNIFIER_ZOOM,
   DEFAULT_OUTLOOK_REPAIR_FLAG,
   DEFAULT_REPAIR_DURATION_MS,
+  DEFAULT_SIGNATURE_CONFIRM_HINT,
   DEFAULT_SIGNATURE_HOLD_MS,
+  DEFAULT_SYS_EVENTS_FILE_ID,
   appendNoteLine,
   auditColumnKind,
   auditRowInput,
@@ -19,9 +21,13 @@ import {
   getVisibleDeletedMail,
   hasSignatureNote,
   isOutlookRepaired,
+  isPointInSignatureHotspot,
   isSignatureHoldSatisfied,
   isSignatureHotspotHit,
+  isSysEventsFile,
+  getSysEventsLastWriteLabel,
   nextAuditSort,
+  nextCsvCountSort,
   nextMagnifierZoom,
   normalizeSignatureDate,
   normalizeSignatureHotspot,
@@ -37,6 +43,7 @@ import {
   resolveAuditHeaderFlashMs,
   resolveAuditTimeColumnIndex,
   resolveCsvForgeryFlag,
+  resolveCsvFilePropertySummary,
   resolveCsvForgerySuccessText,
   resolveCsvPivotFlag,
   resolveCsvPivotSuccessText,
@@ -44,14 +51,22 @@ import {
   resolveOutlookRepairFlag,
   resolveRepairDurationMs,
   resolveRepairLabel,
+  resolveSignatureConfirmHint,
   resolveSignatureFlag,
   resolveSignatureHoldMs,
   resolveSignatureHotspotPage,
+  resolveSignatureHoverState,
   resolveSignatureInitialPage,
+  resolveSignatureTrigger,
+  resolveSysEventsFileId,
+  shouldConfirmSignatureClick,
   shouldShowForgeryPrompt,
+  signatureSubmitInput,
   sortAuditRows,
+  sortCsvRowsByCount,
   summarizeByDate,
   summarizeByDestination,
+  toNormalizedPagePoint,
   type AuditSortState,
 } from "./chapter3Media";
 
@@ -443,5 +458,221 @@ describe("Outlook / scanpst 修复门控与进度", () => {
     expect(repairProgressPercent(2000, 1000)).toBe(100);
     expect(repairProgressPercent(10, 0)).toBe(100);
     expect(repairProgressPercent(Number.NaN, 1000)).toBe(0);
+  });
+});
+
+
+describe("§17.1 导出记录：条数排序、文件属性摘要、sys_events 最后写入行", () => {
+  const columns = ["时间", "操作人", "目的地", "条数"];
+  const rows: string[][] = [
+    ["1999-02-19 09:00", "alice", "EXT-A", "1,000"],
+    ["1999-02-19 10:00", "bob", "INT-1", "200"],
+    ["1999-02-20 12:00", "bob", "EXT-A", "40000"],
+    ["1999-02-20 13:00", "alice", "INT-1", "1000"],
+    ["1999-02-21 08:00", "carol", "INT-2", "50"],
+  ];
+
+  it("nextCsvCountSort：未排序 → 降序 → 升序 → 降序", () => {
+    expect(nextCsvCountSort(null)).toBe("desc");
+    expect(nextCsvCountSort("desc")).toBe("asc");
+    expect(nextCsvCountSort("asc")).toBe("desc");
+  });
+
+  it("sortCsvRowsByCount 按数值排序（非字典序），相同值稳定，不修改入参；携带原始行号", () => {
+    const snapshot = rows.map((row) => [...row]);
+    const desc = sortCsvRowsByCount(rows, columns, "desc");
+    expect(desc.map((entry) => entry.row[3])).toEqual(["40000", "1,000", "1000", "200", "50"]);
+    // 相同数值 1000（原行 0 与行 3）保持原始相对顺序
+    expect(desc.map((entry) => entry.index)).toEqual([2, 0, 3, 1, 4]);
+    const asc = sortCsvRowsByCount(rows, columns, "asc");
+    expect(asc.map((entry) => entry.row[3])).toEqual(["50", "200", "1,000", "1000", "40000"]);
+    expect(asc.map((entry) => entry.index)).toEqual([4, 1, 0, 3, 2]);
+    expect(rows).toEqual(snapshot);
+  });
+
+  it("sortCsvRowsByCount 列顺序变化时仍按“条数”列排序", () => {
+    const reorderedColumns = ["条数", "目的地", "时间", "操作人"];
+    const reorderedRows = rows.map((row) => [row[3], row[2], row[0], row[1]]);
+    const desc = sortCsvRowsByCount(reorderedRows, reorderedColumns, "desc");
+    expect(desc[0]?.row[0]).toBe("40000");
+    expect(desc[desc.length - 1]?.row[0]).toBe("50");
+  });
+
+  it("resolveCsvFilePropertySummary：取 meta 创建/修改时间与大小，缺失字段为空串", () => {
+    const full = resolveCsvFilePropertySummary({
+      id: "f1",
+      accountId: "u1",
+      parentId: null,
+      type: "program",
+      name: "测试记录.csv",
+      meta: { createdAt: " 1999-01-01 09:00 ", modifiedAt: "1999-02-02 10:00", sizeLabel: " 12 KB " },
+    });
+    expect(full).toEqual({
+      name: "测试记录.csv",
+      createdAt: "1999-01-01 09:00",
+      modifiedAt: "1999-02-02 10:00",
+      sizeLabel: "12 KB",
+    });
+    const partial = resolveCsvFilePropertySummary({
+      id: "f2",
+      accountId: "u1",
+      parentId: null,
+      type: "program",
+      name: "只有名字.csv",
+    });
+    expect(partial).toEqual({ name: "只有名字.csv", createdAt: "", modifiedAt: "", sizeLabel: "" });
+    const sized = resolveCsvFilePropertySummary({
+      id: "f3",
+      accountId: "u1",
+      parentId: null,
+      type: "program",
+      name: "带字节数.csv",
+      meta: { size: 2048 },
+    });
+    expect(sized.sizeLabel).toBe("2048 字节");
+    expect(sized.createdAt).toBe("");
+    expect(sized.modifiedAt).toBe("");
+    expect(resolveCsvFilePropertySummary(null)).toEqual({ name: "", createdAt: "", modifiedAt: "", sizeLabel: "" });
+  });
+
+  it("sys_events 文件名解析与顶部最后写入文案判定", () => {
+    expect(DEFAULT_SYS_EVENTS_FILE_ID).toBe("sys_events.log");
+    expect(resolveSysEventsFileId(undefined)).toBe("sys_events.log");
+    expect(resolveSysEventsFileId({ sysEventsFileId: " custom.log " })).toBe("custom.log");
+    const config = { sysEventsLastWriteLabel: " 最后写入：1999-01-01 00:00 " };
+    expect(isSysEventsFile(config, { id: "sys_events.log", name: "x.txt" })).toBe(true);
+    expect(isSysEventsFile(config, { id: "x", name: "sys_events.log" })).toBe(true);
+    expect(isSysEventsFile(config, { id: "other.log", name: "other.log" })).toBe(false);
+    expect(isSysEventsFile(config, null)).toBe(false);
+    expect(getSysEventsLastWriteLabel(config, { id: "sys_events.log", name: "sys_events.log" })).toBe(
+      "最后写入：1999-01-01 00:00",
+    );
+    expect(getSysEventsLastWriteLabel(config, { id: "other.log", name: "other.log" })).toBeNull();
+    expect(getSysEventsLastWriteLabel({}, { id: "sys_events.log", name: "sys_events.log" })).toBeNull();
+    expect(
+      isSysEventsFile({ sysEventsFileId: "custom.log" }, { id: "sys_events.log", name: "sys_events.log" }),
+    ).toBe(false);
+    expect(
+      getSysEventsLastWriteLabel(
+        { sysEventsFileId: "custom.log", sysEventsLastWriteLabel: "L" },
+        { id: "custom.log", name: "renamed.log" },
+      ),
+    ).toBe("L");
+  });
+});
+
+describe("§17.2 审批单扫描件：点击确认、热点高亮状态与点击命中", () => {
+  const hotspot = { x: 0.7, y: 0.8, radius: 0.1 };
+
+  it("触发方式缺省 click；hold 保留兼容；未知值按 click", () => {
+    expect(resolveSignatureTrigger(undefined)).toBe("click");
+    expect(resolveSignatureTrigger({})).toBe("click");
+    expect(resolveSignatureTrigger({ trigger: "click" })).toBe("click");
+    expect(resolveSignatureTrigger({ trigger: " HOLD " })).toBe("hold");
+    expect(resolveSignatureTrigger({ trigger: "other" })).toBe("click");
+  });
+
+  it("confirmHint 取内容配置，缺省“点击确认”", () => {
+    expect(DEFAULT_SIGNATURE_CONFIRM_HINT).toBe("点击确认");
+    expect(resolveSignatureConfirmHint({})).toBe("点击确认");
+    expect(resolveSignatureConfirmHint({ confirmHint: " 点一下 " })).toBe("点一下");
+  });
+
+  it("resolveSignatureHoverState：click 模式命中热点 → 高亮 + 确认提示；移出/换页/解出/hold 不显示", () => {
+    const base = {
+      trigger: "click" as const,
+      pageIndex: 1,
+      hotspotPage: 1,
+      solved: false,
+      lensX: 0.72,
+      lensY: 0.79,
+      hotspot,
+      confirmHint: "点击确认",
+    };
+    expect(resolveSignatureHoverState(base)).toEqual({ inHotspot: true, highlighted: true, confirmHint: "点击确认" });
+    expect(resolveSignatureHoverState({ ...base, lensX: 0.2, lensY: 0.2 })).toEqual({
+      inHotspot: false,
+      highlighted: false,
+      confirmHint: null,
+    });
+    expect(resolveSignatureHoverState({ ...base, pageIndex: 0 })).toEqual({
+      inHotspot: false,
+      highlighted: false,
+      confirmHint: null,
+    });
+    expect(resolveSignatureHoverState({ ...base, solved: true })).toEqual({
+      inHotspot: false,
+      highlighted: false,
+      confirmHint: null,
+    });
+    expect(resolveSignatureHoverState({ ...base, trigger: "hold" })).toEqual({
+      inHotspot: true,
+      highlighted: false,
+      confirmHint: null,
+    });
+    expect(resolveSignatureHoverState({ ...base, confirmHint: " " }).confirmHint).toBe("点击确认");
+  });
+
+  it("toNormalizedPagePoint：视口坐标转换为 0–1 归一化坐标；尺寸/坐标非法返回 null", () => {
+    const rect = { left: 100, top: 50, width: 400, height: 200 };
+    expect(toNormalizedPagePoint(300, 150, rect)).toEqual({ x: 0.5, y: 0.5 });
+    expect(toNormalizedPagePoint(100, 50, rect)).toEqual({ x: 0, y: 0 });
+    expect(toNormalizedPagePoint(10, 10, { left: 0, top: 0, width: 0, height: 100 })).toBeNull();
+    expect(toNormalizedPagePoint(10, 10, null)).toBeNull();
+    expect(toNormalizedPagePoint(Number.NaN, 10, rect)).toBeNull();
+  });
+
+  it("isPointInSignatureHotspot 命中判定（空点/非法不命中）", () => {
+    expect(isPointInSignatureHotspot({ x: 0.7, y: 0.8 }, hotspot)).toBe(true);
+    expect(isPointInSignatureHotspot({ x: 0.7 + 0.1, y: 0.8 }, hotspot)).toBe(true);
+    expect(isPointInSignatureHotspot({ x: 0.95, y: 0.8 }, hotspot)).toBe(false);
+    expect(isPointInSignatureHotspot(null, hotspot)).toBe(false);
+    expect(isPointInSignatureHotspot({ x: 0.7, y: 0.8 }, null)).toBe(false);
+  });
+
+  it("shouldConfirmSignatureClick：点击点或放大镜在热点内即确认；hold/已解出/换页/外部不确认", () => {
+    const base = {
+      trigger: "click" as const,
+      pageIndex: 1,
+      hotspotPage: 1,
+      solved: false,
+      lensPosition: { x: 0.2, y: 0.2 },
+      hotspot,
+    };
+    // 点击点落在热点内
+    expect(shouldConfirmSignatureClick({ ...base, clickPoint: { x: 0.72, y: 0.81 } })).toBe(true);
+    // 放大镜位于热点内，点击页面其他位置
+    expect(
+      shouldConfirmSignatureClick({ ...base, lensPosition: { x: 0.7, y: 0.8 }, clickPoint: { x: 0.1, y: 0.1 } }),
+    ).toBe(true);
+    // 放大镜位于热点内，无点击坐标（点击放大镜本身）
+    expect(shouldConfirmSignatureClick({ ...base, lensPosition: { x: 0.7, y: 0.8 }, clickPoint: null })).toBe(true);
+    // 点击点与放大镜均在热点外
+    expect(shouldConfirmSignatureClick({ ...base, clickPoint: { x: 0.1, y: 0.1 } })).toBe(false);
+    expect(shouldConfirmSignatureClick({ ...base })).toBe(false);
+    // hold 模式不走点击确认
+    expect(
+      shouldConfirmSignatureClick({
+        ...base,
+        trigger: "hold",
+        lensPosition: { x: 0.7, y: 0.8 },
+        clickPoint: { x: 0.7, y: 0.8 },
+      }),
+    ).toBe(false);
+    // 已解出 / 非热点页 / 非法热点
+    expect(
+      shouldConfirmSignatureClick({ ...base, solved: true, clickPoint: { x: 0.7, y: 0.8 }, lensPosition: { x: 0.7, y: 0.8 } }),
+    ).toBe(false);
+    expect(shouldConfirmSignatureClick({ ...base, pageIndex: 0, clickPoint: { x: 0.7, y: 0.8 } })).toBe(false);
+    expect(
+      shouldConfirmSignatureClick({ ...base, hotspot: null, lensPosition: { x: 0.7, y: 0.8 }, clickPoint: { x: 0.7, y: 0.8 } }),
+    ).toBe(false);
+  });
+
+  it("signatureSubmitInput：规范化为 YYYYMMDD 提交输入", () => {
+    expect(signatureSubmitInput({ handwritingDate: "07-04", printedDate: "1999-07-04" })).toBe("19990704");
+    expect(signatureSubmitInput({ handwritingDate: "1999-07-04" })).toBe("19990704");
+    expect(signatureSubmitInput({})).toBe("");
+    expect(signatureSubmitInput(null)).toBe("");
   });
 });

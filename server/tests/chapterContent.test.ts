@@ -98,6 +98,7 @@ describe("第一章真实内容加载", () => {
       desktop: { wallpaper: "classic-teal" },
     });
     expect(guest.desktop.icons).toEqual(["备忘录.txt", "合影.png", "加密备忘录.txt"]);
+    // T-431：原有 11 个图标顺序不变，末尾追加 2 个生活/文档文件夹入口
     expect(owner.desktop.icons).toEqual([
       "邮箱配置笔记.txt",
       "工作日记.txt",
@@ -110,6 +111,8 @@ describe("第一章真实内容加载", () => {
       "项目周报_1017.txt",
       "便签_生活.txt",
       "会议纪要_1016.txt",
+      "我的文档",
+      "生活琐事",
     ]);
 
     for (const account of chapter.accounts) {
@@ -265,8 +268,29 @@ describe("第一章真实内容加载", () => {
         "",
         "风险与备注：",
         "- 部分旧日志存在缺失，待确认原因。",
+        "",
+        "日常与其他：",
+        "- 10-15 磁盘告警一次，已到场处理，处理记录在运维台账。",
+        "- 10-16 周会纪要已发项目组邮箱，周工 10:05 到会。",
+        "- 上月加班餐补与打车票请于本月底前交行政部，事由统一写“内部支持”。",
+        "- 三楼饮水机滤芯更换，已报修。",
+        "",
+        "本周工时（大概）：",
+        "林工 46h / 周工 41h / 小陈 44h / 赵组长 39h",
+        "",
+        "填报：林工（代）",
       ].join("\n"),
     );
+    // T-431：润色后关键事实保持不变
+    for (const phrase of [
+      "小陈负责的导出权限已收回，相关账号停用。",
+      "按合规要求清理 2003-09 之前的操作日志，审计组已抽查通过。",
+      "部分旧日志存在缺失，待确认原因。",
+    ]) {
+      expect(weekly.content).toContain(phrase);
+    }
+    expect(weekly.content).not.toContain("0203");
+    expect(weekly.content).not.toContain("卡号");
 
     const note = files.get("便签_生活.txt")!;
     expect(note.accountId).toBe("owner");
@@ -280,6 +304,9 @@ describe("第一章真实内容加载", () => {
         "妈让周末回家吃饭",
         "记得把冰箱里的牛奶喝掉",
         "生日快到了，老周说请我吃烧烤",
+        "水电费单子放桌上了，20 号前交",
+        "老孙借的 20 块记得要回来",
+        "降温了，把厚被子拿出来晒晒",
       ].join("\n"),
     );
 
@@ -302,7 +329,7 @@ describe("第一章真实内容加载", () => {
       type: "text",
     });
     expect(owner.desktop.icons).toContain("会议纪要_1016.txt");
-    expect(owner.desktop.icons).toHaveLength(11);
+    expect(owner.desktop.icons).toHaveLength(13);
     expect(minutes.content).toBe(
       [
         "宏远科技 · 清道夫项目组 第 14 次周会纪要",
@@ -323,6 +350,16 @@ describe("第一章真实内容加载", () => {
         "1. 保密协议签署情况由行政部跟进。",
         "2. 会上一人建议“保留一份完整日志便于追查”，未采纳。",
         "",
+        "四、日常事务",
+        "1. 小陈提出导出岗月末盘点人手不够，赵明表示“先放一放，审计完了再说”。",
+        "2. 行政提醒：10-25 秋季团建报名，10-27 起年度体检，具体见邮件。",
+        "3. 三楼茶水间咖啡机报修，维修期间去二楼接水。",
+        "",
+        "五、下阶段安排",
+        "1. 审计组预计下周一进驻，工位上的纸质材料请收进抽屉，桌面保持整洁。",
+        "2. 周报由林工汇总，周五下班前发赵组长。",
+        "3. 散会前赵明再次提醒：对外口径统一，“不清楚、不掌握、不评论”。",
+        "",
         "备注：周工 10:05 到会，称在楼下等人。",
       ].join("\n"),
     );
@@ -335,11 +372,34 @@ describe("第一章真实内容加载", () => {
     const diary = files.get("工作日记.txt")!;
     expect(diary.content).toBe(
       [
+        "2003-07-13",
+        "生日。本来想请半天假，结果线上出了个 bug，加班到九点。",
+        "老周下班前放了个小蛋糕在我桌上，说是路过买的。这人平时话不多，倒挺有心。",
+        "妈打电话来，让我别老吃泡面。",
+        "",
+        "2003-08-30",
+        "周六来公司修构建脚本，整层楼就我一个人和保洁阿姨。",
+        "空调关了，热得半死。修完顺手把 login 页在 IE6 下错位的问题也改了。",
+        "",
+        "2003-09-20",
+        "周工帮我看了一段归档的代码，问得特别细：日志为什么只留 90 天，过期的是删掉还是挪走。",
+        "我说都是上面定的，我只管按配置跑。她点点头就没再问了。",
+        "这人问问题总像在做审计。",
+        "",
         "2003-09-26",
         "今天那个顾问问我，为什么 9 月 11 日那天的日志只有 7 天。",
         "我说是规定。",
         "她说：规定是谁定的。",
         "我没答。",
+        "",
+        "2003-10-15",
+        "归档目录改到 /vault/2003q4，旧的先留着没删。",
+        "赵组长说这是上面的安排，别多问。",
+        "总感觉最近有人在盯着我们组的机器看，希望是我想多了。",
+        "",
+        "2003-10-19",
+        "昨晚把备份打包发出去，被退回来了。安全策略拦的。",
+        "原来出口一直是关着的。那他们平时是怎么把东西送出去的？",
         "",
         "2003-10-20",
         "最近接手的这个内部项目有点奇怪。",
@@ -472,13 +532,13 @@ describe("第一章真实内容加载", () => {
     expect(notes.rows[2].value).toBe("日志清理工作由项目组长直接负责");
   });
 
-  it("邮件数据：共 17 封（原有 5 封 + 剧情丰富新增 12 封），关键邮件 id 与内容完整", () => {
+  it("邮件数据：共 26 封（原有 5 封 + 剧情丰富 12 封 + T-431 生活化 9 封），关键邮件 id 与内容完整", () => {
     const chapter = store.getChapter("chapter-01")!;
     const emails = chapter.emails!;
-    expect(emails).toHaveLength(17);
-    expect(new Set(emails.map((e) => e.id)).size).toBe(17);
+    expect(emails).toHaveLength(26);
+    expect(new Set(emails.map((e) => e.id)).size).toBe(26);
 
-    // 原有 5 封关键邮件 id 保持不变（前端依赖 id 判断 keyInfoFound 等）
+    // 原有 17 封邮件 id 与顺序保持不变（前端依赖 id 判断 keyInfoFound 等），T-431 新增 9 封追加在末尾
     expect(emails.map((e) => e.id)).toEqual([
       "mail-lin-to-zhou",
       "mail-mysterious-incoming",
@@ -497,6 +557,15 @@ describe("第一章真实内容加载", () => {
       "mail-lead-to-zhou",
       "mail-admin-alert",
       "mail-zhou-to-lead-2",
+      "mail-chen-lunch-order",
+      "mail-football-fan-sun",
+      "mail-it-password-expire",
+      "mail-hr-team-building",
+      "mail-lin-to-zhou-coffee",
+      "mail-lead-weekly-meeting",
+      "mail-zhou-hr-medical",
+      "mail-chen-to-zhou-leave",
+      "mail-zhou-football-sun",
     ]);
 
     const linSent = emails.find((e) => e.id === "mail-lin-to-zhou")!;
@@ -711,9 +780,9 @@ describe("第一章真实内容加载", () => {
     expect(byId.get("mail-zhou-inbox-lin")!.body).toBe(byId.get("mail-lin-to-zhou")!.body);
     expect(byId.get("mail-zhou-football-reply")!.body).toBe(byId.get("mail-zhou-reply-football")!.body);
 
-    // 林工邮箱 10 封（3 原有 + 7 新增），周工邮箱 7 封（2 原有 + 5 新增）
-    expect(emails.filter((e) => e.mailbox === "lin_gong@dev-local.internal")).toHaveLength(10);
-    expect(emails.filter((e) => e.mailbox === "zhouyi@dev-local.internal")).toHaveLength(7);
+    // 林工邮箱 16 封（3 原有 + 7 剧情新增 + 6 生活化新增），周工邮箱 10 封（2 原有 + 5 剧情新增 + 3 生活化新增）
+    expect(emails.filter((e) => e.mailbox === "lin_gong@dev-local.internal")).toHaveLength(16);
+    expect(emails.filter((e) => e.mailbox === "zhouyi@dev-local.internal")).toHaveLength(10);
 
     // 全部邮件（from/to/subject/body）不得出现任何答案明文（大小写不敏感）
     const forbidden = /0215|sys_2003lin|matchday99|贝克街221b|stop|root:admin|0713hello|hy_admin|oldtrafford/i;
@@ -722,6 +791,132 @@ describe("第一章真实内容加载", () => {
       expect(text, `邮件 ${email.id} 不应包含答案明文`).not.toMatch(forbidden);
       expect(email.body, `邮件 ${email.id} 不应包含答案明文`).not.toMatch(forbidden);
     }
+  });
+
+  it("T-431 生活化邮件 9 封：邮箱/文件夹/主题/时间/要点正确，无 condition、不含答案", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const emails = chapter.emails!;
+    const byId = new Map(emails.map((e) => [e.id, e]));
+
+    interface ExpectedLifeMail {
+      mailbox: string;
+      folder: string;
+      from: string;
+      to: string;
+      subject: string;
+      time: string;
+      contains: string[];
+    }
+
+    const expected: Record<string, ExpectedLifeMail> = {
+      "mail-chen-lunch-order": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "chenhao@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "中午拼单吗？楼下盖浇饭",
+        time: "2003-10-14 11:26",
+        contains: ["盖浇饭", "回锅肉", "薇薇退烧了"],
+      },
+      "mail-football-fan-sun": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "laosun@mail-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "周日老地方看球？顺便说下 2 月那场",
+        time: "2003-10-17 20:11",
+        contains: ["老地方看球", "2 月 15 日", "足总杯", "老周"],
+      },
+      "mail-it-password-expire": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "it-help@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "【系统通知】内网邮箱密码将于月底到期，请及时修改",
+        time: "2003-10-13 09:15",
+        contains: ["lin_gong@dev-local.internal", "10 月 31 日", "勿使用生日", "邮件服务器例行维护"],
+      },
+      "mail-hr-team-building": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "hr@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "【通知】秋季团建报名与年度体检安排",
+        time: "2003-10-10 15:30",
+        contains: ["西山拓展基地", "市第二体检中心", "内部支持", "咖啡机"],
+      },
+      "mail-lin-to-zhou-coffee": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "sent",
+        from: "lin_gong@dev-local.internal",
+        to: "zhouyi@dev-local.internal",
+        subject: "咖啡机又坏了，顺便问下 sys 日志的事",
+        time: "2003-10-13 14:20",
+        contains: ["三楼咖啡机又坏了", "赵组长给的清单", "老孙说周日老地方"],
+      },
+      "mail-lead-weekly-meeting": {
+        mailbox: "lin_gong@dev-local.internal",
+        folder: "inbox",
+        from: "project-lead@hy-local.internal",
+        to: "lin_gong@dev-local.internal",
+        subject: "【周会通知】10 月 16 日（周四）09:30 三层小会议室",
+        time: "2003-10-15 17:05",
+        contains: ["项目组周会", "周工那边我会单独通知", "赵明"],
+      },
+      "mail-zhou-hr-medical": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "inbox",
+        from: "hr@hy-local.internal",
+        to: "zhouyi@dev-local.internal",
+        subject: "【通知】2003 年度体检预约与团建报名",
+        time: "2003-10-09 10:20",
+        contains: ["市第二体检中心", "秋季团建", "新版保密协议"],
+      },
+      "mail-chen-to-zhou-leave": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "inbox",
+        from: "chenhao@hy-local.internal",
+        to: "zhouyi@dev-local.internal",
+        subject: "周工，我明天请一天假，导出的活麻烦帮我盯一下",
+        time: "2003-10-13 17:48",
+        contains: ["外甥女薇薇", "导出那边", "操作手册", "问林哥"],
+      },
+      "mail-zhou-football-sun": {
+        mailbox: "zhouyi@dev-local.internal",
+        folder: "inbox",
+        from: "laosun@mail-local.internal",
+        to: "zhouyi@dev-local.internal",
+        subject: "周日看球你去不去？老林说他也来",
+        time: "2003-10-17 20:20",
+        contains: ["老地方看球", "2 月那场球", "比分小站", "表格有点窄"],
+      },
+    };
+
+    expect(Object.keys(expected)).toHaveLength(9);
+    const forbidden = /0215|sys_2003lin|matchday99|贝克街221b|stop|root:admin|0713hello|hy_admin|oldtrafford|a41f2c8/i;
+    for (const [id, spec] of Object.entries(expected)) {
+      const mail = byId.get(id);
+      expect(mail, `邮件 ${id} 应存在`).toBeDefined();
+      if (!mail) continue;
+      expect(mail.mailbox).toBe(spec.mailbox);
+      expect(mail.folder).toBe(spec.folder);
+      expect(mail.from).toContain(spec.from);
+      expect(mail.to).toContain(spec.to);
+      expect(mail.subject).toBe(spec.subject);
+      expect(mail.time).toBe(spec.time);
+      expect(mail.condition).toBeUndefined();
+      expect(mail.body.length).toBeGreaterThan(20);
+      for (const snippet of spec.contains) {
+        expect(mail.body, `${id} 正文应包含：${snippet}`).toContain(snippet);
+      }
+      const text = [mail.from, mail.to, mail.subject, mail.body].join("\n");
+      expect(text, `邮件 ${id} 不应包含答案明文`).not.toMatch(forbidden);
+    }
+
+    // 生活化邮件不新增关键剧情触发条件（关键邮件仍只有神秘回信带 condition）
+    expect(emails.filter((e) => e.condition !== undefined && e.condition !== null).map((e) => e.id)).toEqual([
+      "mail-mysterious-reply",
+    ]);
   });
 
   it("网站数据：CodeHub 账号、项目、周工项目、capture.txt 握手解谜一致", () => {
@@ -845,12 +1040,21 @@ describe("第一章真实内容加载", () => {
         expect(file.content.trim().length, `${label} ${file.path}`).toBeGreaterThan(40);
       }
 
-      // commits：sys-audit 恰好 3 条（v1.1 §8A.4），其他仓库至少 5 条，短 hash 7 位
+      // commits：sys-audit 恰好 3 条（v1.1 §8A.4），其他仓库 T-431 加厚到 8~15 条，短 hash 7 位
       expect(Array.isArray(repo.commits), label).toBe(true);
       if (repo.id === "sys-audit") {
         expect(repo.commits!.length, label).toBe(3);
       } else {
-        expect(repo.commits!.length, label).toBeGreaterThanOrEqual(5);
+        expect(repo.commits!.length, label).toBeGreaterThanOrEqual(8);
+        expect(repo.commits!.length, label).toBeLessThanOrEqual(15);
+        // T-431：commits 时间线合理——2003 年 7~10 月、按时间升序、最早一条不晚于最晚一条
+        const times = repo.commits!.map((c) => c.time);
+        expect([...times].sort(), `${label} commits 应按时间升序`).toEqual(times);
+        for (const time of times) {
+          expect(time, `${label} commit 时间应在 2003 年 7~10 月`).toMatch(/^2003-(07|08|09|10)-\d{2} \d{2}:\d{2}$/);
+        }
+        expect(times[0] <= repo.updatedAt, label).toBe(true);
+        expect(times[times.length - 1] <= repo.updatedAt, label).toBe(true);
       }
       for (const commit of repo.commits!) {
         expect(commit.hash, label).toMatch(/^[0-9a-f]{7}$/);
@@ -984,8 +1188,16 @@ describe("第一章真实内容加载", () => {
     expect(sysIssue1).toMatchObject({ title: "2003-09 之前的日志无法检索", status: "closed" });
     const sysIssue2 = sysAudit.issues!.find((i) => i.title === "导出权限被收回后备份任务失败")!;
     expect(sysIssue2.status).toBe("open");
+    // T-431：sys-audit 在原 1~3 号基础上新增 2 条日常技术 issue（原有 1~3 号内容不变）
+    expect(sysAudit.issues!.map((i) => i.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(sysAudit.issues!.find((i) => i.id === 3)!.title).toBe("filter.js 过滤规则会把正常审计日志一起丢掉");
+    expect(sysAudit.issues!.filter((i) => i.status === "open" || i.status === "closed")).toHaveLength(5);
+    // sys-audit README / CHANGELOG 已扩充但仍保留关键技术文档内容
+    expect(sysFiles.get("README.md")).toContain("开发约定");
+    expect(sysFiles.get("README.md")).toContain("待办 / TODO");
+    expect(sysFiles.get("docs/CHANGELOG.md")).toContain("停止对外提供归档查询接口");
 
-    // logviewer：4 个真实代码文件
+    // logviewer：7 个文件（原 4 个代码文件 + CHANGELOG / 配置 / 示例日志），commits 10 条，issues 5 条
     const logviewer = byId.get("logviewer")!;
     expect(logviewer.collaborators).toEqual([]);
     expect(logviewer.files!.map((f) => f.path)).toEqual([
@@ -993,9 +1205,21 @@ describe("第一章真实内容加载", () => {
       "src/main.js",
       "src/parser.js",
       "public/index.html",
+      "docs/CHANGELOG.md",
+      "config/default.json",
+      "samples/app.log",
     ]);
+    expect(logviewer.commits).toHaveLength(10);
+    expect(logviewer.commits!.map((c) => c.hash)).toContain("3d8f0a2");
+    expect(logviewer.commits!.map((c) => c.hash)).toContain("b8d3e52");
+    expect(logviewer.issues!.map((i) => i.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(logviewer.issues!.find((i) => i.id === 3)!.title).toBe("希望支持按来源模块筛选");
+    const logviewerFiles = new Map(logviewer.files!.map((f) => [f.path, f.content]));
+    expect(logviewerFiles.get("README.md")).toContain("日志格式");
+    expect(logviewerFiles.get("samples/app.log")).toContain("[ERROR] archive:");
+    expect(logviewerFiles.get("config/default.json")).toContain("maxLines");
 
-    // web-toolkit：6 个文件（含 CSS 与示例页）
+    // web-toolkit：7 个文件（含 CSS、示例页与 CHANGELOG），commits 10 条，issues 5 条
     const toolkit = byId.get("web-toolkit")!;
     expect(toolkit.collaborators).toEqual([]);
     expect(toolkit.files!.map((f) => f.path)).toEqual([
@@ -1005,9 +1229,15 @@ describe("第一章真实内容加载", () => {
       "src/tooltip.js",
       "styles/win98.css",
       "examples/index.html",
+      "docs/CHANGELOG.md",
     ]);
+    expect(toolkit.commits).toHaveLength(10);
+    expect(toolkit.commits!.map((c) => c.hash)).toContain("1a2b3c4");
+    expect(toolkit.commits!.map((c) => c.hash)).toContain("d2c8e41");
+    expect(toolkit.issues!.map((i) => i.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(toolkit.issues!.find((i) => i.id === 3)!.title).toBe("增加表格分页组件");
 
-    // football-live：周工项目，5 个文件，2003 风格看球小站
+    // football-live：周工项目，7 个文件（原 5 个 + about / CHANGELOG），commits 12 条，issues 7 条（保留 #3 与 #7）
     const football = byId.get("football-live")!;
     expect(football.underAttack).toBe(true);
     expect(football.collaborators).toEqual([]);
@@ -1017,12 +1247,36 @@ describe("第一章真实内容加载", () => {
       "js/scoreboard.js",
       "data/matches.js",
       "css/style.css",
+      "about.html",
+      "docs/CHANGELOG.md",
     ]);
+    expect(football.commits).toHaveLength(12);
+    expect(football.commits!.map((c) => c.hash)).toContain("7a1c9e2");
+    expect(football.commits!.map((c) => c.hash)).toContain("c3e5a72");
+    expect(football.commits!.at(-1)?.time).toBe("2003-10-20 23:55");
+    expect(football.issues!.map((i) => i.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(football.issues!.find((i) => i.id === 3)).toMatchObject({
+      title: "10 月 20 日之后访问量暴涨，页面经常打不开",
+      author: "周工",
+      status: "open",
+    });
+    expect(football.issues!.find((i) => i.id === 7)).toMatchObject({
+      title: "这台机器我先放这儿了",
+      author: "zhouyi",
+      status: "open",
+      condition: "flag:mailFormFilled",
+    });
     const footballFiles = new Map(football.files!.map((f) => [f.path, f.content]));
     expect(footballFiles.get("js/scoreboard.js")).toContain("function buildTable");
     expect(footballFiles.get("data/matches.js")).toContain("var MATCHES");
     expect(footballFiles.get("data/matches.js")).toContain("var LEAGUE_TEAMS");
+    // 1902 线索保留在 matches.js 首行注释（第二章压缩包密码来源）
+    expect(footballFiles.get("data/matches.js")!.split("\n")[0]).toBe("// since 1902, Old Trafford");
     expect(footballFiles.get("css/style.css")).toContain(".match-table");
+    expect(footballFiles.get("about.html")).toContain("个人爱好");
+    expect(footballFiles.get("about.html")).not.toContain("1902");
+    expect(footballFiles.get("README.md")).toContain("仅个人爱好项目，与公司无关");
+    expect(JSON.stringify(footballFiles.get("about.html"))).not.toContain("1902");
 
     // 数据库 site_users 仍为 3 行（账号数据未被改动）
     expect(chapter.database!.tables.find((t) => t.name === "site_users")!.rows).toHaveLength(3);
@@ -1093,6 +1347,39 @@ describe("第一章真实内容加载", () => {
     expect(chapter.clueEmail!.text).toContain("http://codehub.internal");
     const sanitized = JSON.stringify(sanitizeChapter(chapter));
     expect(sanitized).not.toContain("\"answer\"");
+  });
+
+  it("hackerConsole 含第四章密钥破解 math 配置（T-422）", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const hackerConsole = chapter.hackerConsole!;
+    expect(hackerConsole).toMatchObject({
+      fileId: "wk_backup.img",
+      title: "黑客控制台 v0.3",
+      targetLabel: "周工的旧笔记本镜像",
+      timeLimitSec: 45,
+      enterChapterId: "chapter-02",
+      flag: "hackCompleted",
+    });
+    const math = hackerConsole.math as Record<string, unknown> | undefined;
+    expect(math).toEqual({
+      enabled: true,
+      questionCount: 2,
+      timeLimitSec: 45,
+      wrongPenaltySec: 5,
+      types: ["rsa", "xor", "congruence", "checksum", "radix"],
+      title: "密钥破解",
+      guideText: "通道还差最后一步：算出下面的密钥。",
+      wrongText: "密钥不对，再算一次。",
+      timeoutText: "密钥破解超时。重新来一次？",
+      skipLabel: "换一题（-5 秒）",
+    });
+    expect((math!.types as string[])).toHaveLength(5);
+
+    // 脱敏后的下发内容保留 math 配置（题目由前端生成，无答案）
+    const sanitized = sanitizeChapter(chapter);
+    expect(sanitized.hackerConsole?.math).toEqual(math);
+    const json = JSON.stringify(sanitized);
+    expect(json).not.toContain("\"answer\"");
   });
 
   it("脱敏后的下发内容不含任何 answer 键与答案明文/校验规则", () => {

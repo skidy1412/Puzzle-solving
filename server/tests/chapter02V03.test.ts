@@ -335,7 +335,29 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     expect(chapter02.scenes!.find((scene) => scene.id === "zhou")!.icons).toContain("floppy-a");
 
     const floppyFiles = chapter02.files.filter((file) => file.parentId === "floppy-a");
-    expect(floppyFiles.map((file) => file.id).sort()).toEqual(["floppy-readme.txt", "handover.part2"]);
+    expect(floppyFiles.map((file) => file.id).sort()).toEqual([
+      "floppy-backup-memo",
+      "floppy-match-tapes",
+      "floppy-photo-notes",
+      "floppy-readme.txt",
+      "handover.part2",
+    ]);
+    // 新增的三个生活化文件：仅 ~$temp 带 floppyRestore，其余不可“取消删除”
+    expect(floppyFiles.filter((file) => file.floppyRestore !== undefined).map((file) => file.id)).toEqual([
+      "handover.part2",
+    ]);
+    for (const id of ["floppy-match-tapes", "floppy-photo-notes", "floppy-backup-memo"]) {
+      const extra = fileById(id);
+      expect(extra.parentId).toBe("floppy-a");
+      expect(extra.scene).toBe("zhou");
+      expect(extra.type).toBe("text");
+      expect(extra.showIf).toBeUndefined();
+      expect(extra.floppyRestore).toBeUndefined();
+      expect("restore" in (extra as unknown as Record<string, unknown>)).toBe(false);
+    }
+    expect(fileById("floppy-match-tapes").name).toBe("看球录像清单.txt");
+    expect(fileById("floppy-photo-notes").name).toBe("旧照片说明.txt");
+    expect(fileById("floppy-backup-memo").name).toBe("备份_便签.txt");
 
     const readme = fileById("floppy-readme.txt");
     expect(readme.name).toBe("README.txt");
@@ -353,7 +375,7 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
       resultName: "handover.part2",
       flag: "floppyRecovered",
     });
-    expect(part2.content).toContain("4. 老K       如果以上都不在了，找他。");
+    expect(part2.content).toContain("4. 如果以上都不在了，找他。");
     expect(part2.content).toContain("密码我已经交给煤球了。它知道该带谁去。");
     expect(part2.content).toContain("他的卡在我这儿。");
     expect(part2.content!.trimEnd().endsWith("他的卡在我这儿。我用不上，你拿去。")).toBe(true);
@@ -370,12 +392,51 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     expect(fileById("roster.md").showIf).toEqual({ flag: "handoverMerged" });
   });
 
-  it("名单.md 内容与 handover.part1 + handover.part2 合并结果完全一致（含末段）", () => {
+  it("名单碎片化（§15.1）：part1 仅名字半张、part2 仅描述半张、roster 为完整名单（含末段）", () => {
     const part1 = fileById("handover.part1").content ?? "";
     const part2 = fileById("handover.part2").content ?? "";
     const roster = fileById("roster.md").content ?? "";
-    expect(roster).toBe(`${part1}\n${part2}`);
+    const names = ["赵明", "小陈", "林工", "老K"];
+    const descriptions = [
+      "清道夫项目负责人，负责“收尾”。",
+      "导出权限的经手人。他电脑里有一份原始版本。",
+      "他已经知道了，但他什么都没说。别让他卷进来。",
+      "如果以上都不在了，找他。",
+    ];
+
+    // part1：只有名字半张
+    expect(part1).toContain("如果我出了事，请从这几个人查起。");
+    expect(part1).toContain("—— 前半张：名字");
+    for (const name of names) {
+      expect(part1, `part1 应包含姓名 ${name}`).toContain(`${names.indexOf(name) + 1}. ${name}`);
+    }
+    for (const desc of descriptions) {
+      expect(part1, `part1 不应包含描述 ${desc}`).not.toContain(desc);
+    }
+    expect(part1).not.toContain("密码我已经交给煤球了");
+    expect(part1).not.toContain("他的卡在我这儿");
+
+    // part2：只有描述半张，不含四个人名
+    expect(part2).toContain("—— 后半张：他们各自负责什么");
+    for (const desc of descriptions) {
+      expect(part2, `part2 应包含描述 ${desc}`).toContain(desc);
+    }
+    for (const name of names) {
+      expect(part2, `part2 不应包含姓名 ${name}`).not.toContain(name);
+    }
+    expect(part2).toContain("密码我已经交给煤球了。它知道该带谁去。");
+
+    // roster：完整名单（四项姓名 + 四段描述 + 末段）
+    for (const name of names) {
+      expect(roster, `roster 应包含姓名 ${name}`).toContain(name);
+    }
+    for (const desc of descriptions) {
+      expect(roster, `roster 应包含描述 ${desc}`).toContain(desc);
+    }
+    expect(roster).toContain("密码我已经交给煤球了。它知道该带谁去。");
     expect(roster.split("\n").at(-1)).toBe("另：他的卡在我这儿。我用不上，你拿去。");
+    // 不再要求 roster 等于机械拼接
+    expect(roster).not.toBe(`${part1}\n${part2}`);
   });
 
   it("票根.png：回收站内图像，描述与资源引用正确，无答案", () => {
@@ -465,12 +526,40 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     const wk01 = projects.find((project) => project.id === "wk-01")!;
     expect(wk01.visibility).toBe("private");
     expect(wk01.owner).toBe("wk01");
-    expect(wk01.files![0]).toMatchObject({
+    // §15.1：wk-01 已扩充实化（README / notes / tools / docs / handover.part1）
+    expect(wk01.files!.length).toBeGreaterThanOrEqual(8);
+    const wkPaths = wk01.files!.map((file) => file.path);
+    for (const p of ["README.md", "notes/看球笔记.md", "tools/backup_notes.sh", "docs/交接说明.md", "handover.part1"]) {
+      expect(wkPaths, p).toContain(p);
+    }
+    const part1File = wk01.files!.find((file) => file.path === "handover.part1");
+    expect(part1File).toMatchObject({
       path: "handover.part1",
       downloadable: true,
       fileId: "handover.part1",
     });
-    expect(wk01.commits!.map((commit) => commit.author)).toEqual(["wk01", "wk01"]);
+    expect(part1File!.content).toBe(fileById("handover.part1").content);
+    // §15.1：commits 为 2002–2003 的日常提交 + 末尾 wk01 交接提交
+    expect(wk01.commits!.length).toBe(8);
+    expect(wk01.commits!.slice(0, 6).every((commit) => commit.author === "zhouyi")).toBe(true);
+    expect(wk01.commits!.slice(0, 6).map((commit) => commit.time)).toEqual([
+      "2002-09-14 23:40",
+      "2003-02-15 23:58",
+      "2003-04-12 22:10",
+      "2003-06-21 21:33",
+      "2003-08-09 20:15",
+      "2003-10-23 03:05",
+    ]);
+    expect(wk01.commits!.slice(6).map((commit) => commit.author)).toEqual(["wk01", "wk01"]);
+    expect(wk01.commits!.some((commit) => commit.author === "wk01" && commit.message.includes("handover.part1"))).toBe(true);
+    expect(wk01.commits!.some((commit) => commit.author === "wk01")).toBe(true);
+    // issues 1–3 条，且 wk-01 内不出现任何谜题答案
+    expect(wk01.issues!.length).toBeGreaterThanOrEqual(1);
+    expect(wk01.issues!.length).toBeLessThanOrEqual(3);
+    const wkJson = JSON.stringify(wk01);
+    for (const secret of ["记忆", "1902", "matchday99", "10-13", "10-19", "1019", "10月19日"]) {
+      expect(wkJson, `wk-01 不应包含 ${secret}`).not.toContain(secret);
+    }
   });
 
   it("第一章 sys-audit 恰好三条提交（无 chenhao (0203)）；项目周报_1017.txt 不加卡号", () => {
@@ -558,6 +647,120 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     for (const hint of chapter02.hints!) {
       expect(JSON.stringify(hint), hint.id).not.toContain("10-19");
     }
+  });
+
+  it("hackConsole 配置（ARCHITECTURE §16.1）：字段齐全/值正确、脱敏保留、无答案；chen_ws.img 挂载配置保留", () => {
+    const expectedHackConsole = {
+      enabled: true,
+      fileId: "chen_ws.img",
+      title: "入侵程序 · CHEN-WS",
+      targetLabel: "陈浩的工位机（2003-11-14 16:40 冻结）",
+      successText: "会话已建立。正在挂载 chen_ws.img …",
+      flag: "hackCompleted",
+      stages: [
+        {
+          id: "process",
+          title: "[1/3] 进程清理",
+          guideText: "目标机被冻结保护占用。在倒计时内点掉所有闪烁的异常进程，避开正常进程（误点扣 3 秒）。",
+          timeLimitSec: 20,
+          failText: "清理超时。重新试一次？",
+          retryLabel: "重试",
+          processCount: 9,
+          anomalyCount: 3,
+          wrongPenaltySec: 3,
+          processNames: [
+            "kernel_tick",
+            "iomega_svc",
+            "outlook_agent",
+            "audit_guard",
+            "frozen_guard",
+            "win_logon",
+            "print_spooler",
+            "disk_index",
+            "clock_daemon",
+            "vss_helper",
+            "net_mount",
+            "shell_ui",
+          ],
+        },
+        {
+          id: "sequence",
+          title: "[2/3] 恢复会话",
+          guideText: "按闪烁顺序依次点出十六进制信号，重建会话序列。",
+          timeLimitSec: 30,
+          failText: "会话序列错乱。重新来一次？",
+          retryLabel: "重试",
+          rounds: 3,
+          startLength: 4,
+          lengthIncrement: 1,
+          flashMs: 550,
+          gapMs: 180,
+          wrongPenaltySec: 3,
+          alphabet: "0123456789ABCDEF",
+        },
+        {
+          id: "math",
+          title: "[3/3] 密钥破解",
+          guideText: "通道还差最后一步：算出下面的密钥。",
+          timeLimitSec: 45,
+          failText: "密钥破解超时。重新来一次？",
+          retryLabel: "重试",
+          questionCount: 2,
+          wrongPenaltySec: 5,
+          wrongText: "密钥不对，再算一次。",
+          skipLabel: "换一题（-5 秒）",
+          types: ["xor", "congruence", "checksum", "radix", "modinv"],
+        },
+      ],
+    };
+
+    // 内容文件与加载后的章节对象都含 hackConsole，且与 §16.1 逐字段一致
+    expect(rawChapter02.hackConsole).toEqual(expectedHackConsole);
+    const loadedHackConsole = (chapter02 as unknown as Record<string, unknown>).hackConsole;
+    expect(loadedHackConsole).toEqual(expectedHackConsole);
+    // 加载 0 errors（contentService 宽容未知顶层字段）
+    expect(store.errors).toEqual([]);
+
+    // 脱敏保留 hackConsole
+    const publicContent = sanitizeChapter(chapter02);
+    const publicJson = JSON.stringify(publicContent);
+    expect((publicContent as unknown as Record<string, unknown>).hackConsole).toEqual(expectedHackConsole);
+    expect(publicJson).toContain('"hackConsole"');
+    expect(publicJson).toContain('"modinv"');
+
+    // hackConsole 内不含答案/校验规则字段
+    const hackJson = JSON.stringify(expectedHackConsole);
+    for (const forbidden of [
+      '"answer"',
+      "ignoreCase",
+      "记忆",
+      "1902",
+      "matchday99",
+      "10-13",
+      "10-19",
+      "1019",
+      "10月19日",
+    ]) {
+      expect(hackJson, `hackConsole 不应包含 ${forbidden}`).not.toContain(forbidden);
+    }
+    expect(hackJson.split("陈浩").length - 1).toBe(1);
+
+    // processNames 数量足够支持 processCount / anomalyCount，且互不重复
+    const processStage = expectedHackConsole.stages[0];
+    expect(new Set(processStage.processNames).size).toBe(processStage.processNames.length);
+    expect(processStage.processNames.length).toBeGreaterThanOrEqual(processStage.processCount);
+    expect(processStage.anomalyCount).toBeLessThan(processStage.processCount);
+
+    // 既有 chen_ws.img 的 mountImage 配置与 clueEmail 保留
+    const chenWs = fileById("chen_ws.img");
+    expect(chenWs.programId).toBe("mount-image");
+    expect(chenWs.mountImage).toEqual({
+      enterChapterId: "chapter-03",
+      flag: "imageMounted",
+      durationMs: 2000,
+      lines: ["正在挂载 chen_ws.img …", "1.4 GB · 校验通过 · 只读快照"],
+    });
+    expect(chapter02.clueEmail?.requiredFlag).toBe("filesRescued");
   });
 
   it("提示文案保持 12 个 id（原 8 条顺序不变 + v0.3 新增 3 条 + v1.2 新增 1 条），且不含任何答案明文或“缺失/少了一天/10-19”", () => {
@@ -670,8 +873,8 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
 
   it("答案安全检查：门禁记录正文、新闻③、card 资源均不含姓名；陈浩只出现在允许位置", () => {
     const raw02 = fs.readFileSync(CHAPTER_02_FILE, "utf8");
-    // “陈浩”仅：pz2-access-card answer、门禁记录.txt worksheet.unlockedContent、既有新闻 4（2 处）
-    expect(raw02.split("陈浩").length - 1).toBe(4);
+    // “陈浩”仅：pz2-access-card answer、门禁记录.txt worksheet.unlockedContent、既有新闻 4（2 处）、hackConsole.targetLabel（§16.1 契约文案）
+    expect(raw02.split("陈浩").length - 1).toBe(5);
     const occurrences: string[] = [];
     for (const file of chapter02.files) {
       if ((file.content ?? "").includes("陈浩")) occurrences.push(`file:${file.id}#content`);
@@ -683,8 +886,11 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     for (const puzzle of chapter02.puzzles) {
       if (JSON.stringify(puzzle.answer).includes("陈浩")) occurrences.push(`puzzle:${puzzle.id}`);
     }
+    const hackConsole = rawChapter02.hackConsole as { targetLabel: string };
+    if (JSON.stringify(hackConsole).includes("陈浩")) occurrences.push("hackConsole.targetLabel");
     expect(occurrences.sort()).toEqual([
       "file:门禁记录.txt#unlockedContent",
+      "hackConsole.targetLabel",
       "page:news-4",
       "puzzle:pz2-access-card",
     ]);

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent as ReactMouseEvent,
   type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
@@ -19,6 +20,7 @@ import type {
   OutlookConfig,
   SignatureConfig,
 } from "../api/types";
+import { FilePropertiesDialog } from "../components/FilePropertiesDialog";
 import { DEFAULT_PROGRAM_SOLVED_TEXT, isFlagSolved, programWrongText } from "../lib/chapter3";
 import {
   DEFAULT_AUDIT_COLUMNS,
@@ -36,7 +38,6 @@ import {
   hasSignatureNote,
   isOutlookRepaired,
   isSignatureHoldSatisfied,
-  isSignatureHotspotHit,
   nextAuditSort,
   nextMagnifierZoom,
   normalizeSignatureDate,
@@ -51,6 +52,7 @@ import {
   resolveCsvForgeryFlag,
   resolveCsvForgerySuccessText,
   resolveCsvColumnRoles,
+  resolveCsvFilePropertySummary,
   resolveCsvPivotFlag,
   resolveCsvPivotSuccessText,
   resolveForgedRowMarker,
@@ -59,16 +61,26 @@ import {
   resolveRepairLabel,
   resolveSignatureFlag,
   resolveSignatureHoldMs,
+  resolveSignatureConfirmHint,
   resolveSignatureHotspotPage,
+  resolveSignatureHoverState,
   resolveSignatureInitialPage,
+  resolveSignatureTrigger,
+  shouldConfirmSignatureClick,
   shouldShowForgeryPrompt,
   sortAuditRows,
+  sortCsvRowsByCount,
   summarizeByDate,
   summarizeByDestination,
+  toNormalizedPagePoint,
+  nextCsvCountSort,
   type AuditRowEntry,
   type AuditSortState,
+  type CsvCountSortDirection,
+  type CsvRowEntry,
   type DestinationSummaryRow,
   type DateSummaryRow,
+  type NormalizedPoint,
 } from "../lib/chapter3Media";
 import { getStateEpoch, useGameStore } from "../state/gameStore";
 
@@ -106,13 +118,15 @@ function isStaleResponse(mounted: boolean, startChapterId: string, startEpoch: n
 
 type CsvView = "all" | "destination" | "date";
 
-function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
+function CsvTableApp({ config, file }: { config: CsvTableConfig; file?: GameFile | null }): ReactElement {
   const flags = useFlags();
   const validate = useGameStore((s) => s.validate);
   const setFlag = useGameStore((s) => s.setFlag);
   const mountedRef = useMountedRef();
 
   const [view, setView] = useState<CsvView>("all");
+  const [countSort, setCountSort] = useState<CsvCountSortDirection | null>(null);
+  const [showProperties, setShowProperties] = useState(false);
   const [pivotInput, setPivotInput] = useState("");
   const [pivotBusy, setPivotBusy] = useState(false);
   const [pivotError, setPivotError] = useState<string | null>(null);
@@ -128,6 +142,7 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
   const countColumnIndex = useMemo(() => resolveCsvColumnRoles(columns).count, [columns]);
   const pivot = config.pivot ?? EMPTY_PIVOT;
   const forgery = config.forgery ?? EMPTY_FORGERY;
+  const propertySummary = useMemo(() => resolveCsvFilePropertySummary(file), [file]);
 
   const destinationSummary = useMemo<DestinationSummaryRow[]>(
     () => summarizeByDestination(rows, columns),
@@ -135,6 +150,10 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
   );
   const dateSummary = useMemo<DateSummaryRow[]>(() => summarizeByDate(rows, columns), [rows, columns]);
   const pivotRowIndex = useMemo(() => findPivotRowIndex(rows, pivot, columns), [rows, pivot, columns]);
+  const allEntries = useMemo<CsvRowEntry[]>(() => {
+    if (countSort !== null) return sortCsvRowsByCount(rows, columns, countSort);
+    return rows.map((row, index) => ({ row, index }));
+  }, [rows, columns, countSort]);
 
   const pivotFlag = resolveCsvPivotFlag(config);
   const forgeryFlag = resolveCsvForgeryFlag(config);
@@ -205,21 +224,46 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
       <table className="xp-csv-table">
         <thead>
           <tr>
-            {columns.map((col, index) => (
-              <th key={`${col}-${index}`} scope="col">
-                {col}
-              </th>
-            ))}
+            {columns.map((col, index) => {
+              const isCountColumn = index === countColumnIndex;
+              const activeSort = isCountColumn && countSort !== null;
+              return (
+                <th
+                  key={`${col}-${index}`}
+                  scope="col"
+                  className={isCountColumn ? "is-num" : undefined}
+                  aria-sort={activeSort ? (countSort === "asc" ? "ascending" : "descending") : undefined}
+                >
+                  {isCountColumn ? (
+                    <button
+                      type="button"
+                      className="xp-csv-sortbtn"
+                      onClick={() => setCountSort((current) => nextCsvCountSort(current))}
+                      aria-label={`按${col}排序`}
+                    >
+                      {col}
+                      {activeSort && (
+                        <span className="xp-csv-sort-arrow" aria-hidden="true">
+                          {countSort === "asc" ? " ▲" : " ▼"}
+                        </span>
+                      )}
+                    </button>
+                  ) : (
+                    col
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, rowIndex) => {
-            const marked = forgerySolved && rowIndex === pivotRowIndex && forgedRowMarker.length > 0;
+          {allEntries.map((entry) => {
+            const marked = forgerySolved && entry.index === pivotRowIndex && forgedRowMarker.length > 0;
             return (
-              <tr key={rowIndex} className={marked ? "is-forged" : undefined}>
+              <tr key={entry.index} className={marked ? "is-forged" : undefined}>
                 {columns.map((_, colIndex) => (
                   <td key={colIndex} className={colIndex === countColumnIndex ? "is-num" : undefined}>
-                    {row[colIndex] ?? ""}
+                    {entry.row[colIndex] ?? ""}
                     {marked && colIndex === countColumnIndex && (
                       <span className="xp-csv-forged-marker" role="note">
                         {" "}
@@ -244,7 +288,7 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
           <tr>
             <th scope="col">目的地</th>
             <th scope="col">记录数</th>
-            <th scope="col">合计条数</th>
+            <th scope="col">总条数</th>
             <th scope="col">操作人</th>
           </tr>
         </thead>
@@ -270,7 +314,7 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
           <tr>
             <th scope="col">日期</th>
             <th scope="col">记录数</th>
-            <th scope="col">合计条数</th>
+            <th scope="col">总条数</th>
             <th scope="col">操作人</th>
           </tr>
         </thead>
@@ -290,22 +334,50 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
 
   return (
     <div className="xp-program xp-csv">
+      {file && (
+        <div className="xp-csv-infobar" aria-label="文件信息">
+          <span className="xp-csv-infobar-name">{propertySummary.name}</span>
+          {propertySummary.createdAt && (
+            <span className="xp-csv-infobar-item">
+              创建时间：<span className="xp-csv-infobar-val">{propertySummary.createdAt}</span>
+            </span>
+          )}
+          {propertySummary.modifiedAt && (
+            <span className="xp-csv-infobar-item">
+              修改时间：<span className="xp-csv-infobar-val">{propertySummary.modifiedAt}</span>
+            </span>
+          )}
+          {propertySummary.sizeLabel && (
+            <span className="xp-csv-infobar-item">
+              大小：<span className="xp-csv-infobar-val">{propertySummary.sizeLabel}</span>
+            </span>
+          )}
+          <button
+            type="button"
+            className="xp-btn xp-btn-small xp-csv-propsbtn"
+            onClick={() => setShowProperties(true)}
+          >
+            属性
+          </button>
+        </div>
+      )}
+      {showProperties && file && <FilePropertiesDialog file={file} onClose={() => setShowProperties(false)} />}
       <div className="xp-csv-topbar">
         <div className="xp-csv-views" role="tablist" aria-label="表格视图">
           <button
             type="button"
             role="tab"
             aria-selected={view === "all"}
-            className={`xp-btn xp-btn-small xp-csv-viewbtn ${view === "all" ? "is-active" : ""}`}
+            className={`xp-btn xp-csv-viewbtn ${view === "all" ? "is-active" : ""}`}
             onClick={() => setView("all")}
           >
-            全部记录
+            原始数据
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={view === "destination"}
-            className={`xp-btn xp-btn-small xp-csv-viewbtn ${view === "destination" ? "is-active" : ""}`}
+            className={`xp-btn xp-csv-viewbtn ${view === "destination" ? "is-active" : ""}`}
             onClick={() => setView("destination")}
           >
             按目的地汇总
@@ -314,7 +386,7 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
             type="button"
             role="tab"
             aria-selected={view === "date"}
-            className={`xp-btn xp-btn-small xp-csv-viewbtn ${view === "date" ? "is-active" : ""}`}
+            className={`xp-btn xp-csv-viewbtn ${view === "date" ? "is-active" : ""}`}
             onClick={() => setView("date")}
           >
             按日期汇总
@@ -323,9 +395,6 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
         <span className="xp-csv-rowcount">
           {view === "all" ? `显示 ${rows.length} 行` : view === "destination" ? `${destinationSummary.length} 个目的地` : `${dateSummary.length} 天`}
         </span>
-      </div>
-      <div className="xp-csv-tablewrap" role="region" aria-label="导出记录表">
-        {view === "all" ? renderAllTable() : view === "destination" ? renderDestinationTable() : renderDateTable()}
       </div>
       <div className="xp-csv-forms">
         <form className="xp-program-form xp-csv-form" onSubmit={(event) => void handlePivotSubmit(event)}>
@@ -406,6 +475,9 @@ function CsvTableApp({ config }: { config: CsvTableConfig }): ReactElement {
             )}
           </form>
         )}
+      </div>
+      <div className="xp-csv-tablewrap" role="region" aria-label="导出记录表">
+        {view === "all" ? renderAllTable() : view === "destination" ? renderDestinationTable() : renderDateTable()}
       </div>
     </div>
   );
@@ -570,6 +642,8 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
   const pages = useMemo(() => normalizeSignaturePages(config, file?.src), [config, file?.src]);
   const hotspot = useMemo(() => normalizeSignatureHotspot(config.hotspot), [config.hotspot]);
   const hotspotPage = useMemo(() => resolveSignatureHotspotPage(pages, file?.src), [pages, file?.src]);
+  const trigger = resolveSignatureTrigger(config);
+  const confirmHint = resolveSignatureConfirmHint(config);
 
   const [pageIndex, setPageIndex] = useState<number>(() => resolveSignatureInitialPage(pages, file?.src));
   const [lensPos, setLensPos] = useState<{ x: number; y: number }>({ ...DEFAULT_MAGNIFIER_POSITION });
@@ -578,17 +652,29 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
   const [dragging, setDragging] = useState(false);
   const [attempting, setAttempting] = useState(false);
   const [holdBlocked, setHoldBlocked] = useState(false);
+  const [networkError, setNetworkError] = useState<string | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+  const confirmBusyRef = useRef(false);
 
   const currentPage = pages[pageIndex] ?? pages[0] ?? null;
   const signatureFlag = resolveSignatureFlag(config);
   const solved = isFlagSolved(flags, signatureFlag);
   const holdMs = resolveSignatureHoldMs(config);
   const onHotspotPage = hotspotPage >= 0 && pageIndex === hotspotPage;
-  const hit = onHotspotPage && !solved && isSignatureHotspotHit(lensPos.x, lensPos.y, hotspot);
+  const hover = resolveSignatureHoverState({
+    trigger,
+    pageIndex,
+    hotspotPage,
+    solved,
+    lensX: lensPos.x,
+    lensY: lensPos.y,
+    hotspot,
+    confirmHint,
+  });
+  const hit = hover.inHotspot;
 
   const measurePage = useCallback((): void => {
     const el = pageRef.current;
@@ -636,13 +722,14 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
     [],
   );
 
-  // 离开热点后解除失败锁定，允许再次停留触发。
+  // 离开热点后解除失败锁定，允许再次停留触发（仅 hold 模式使用）。
   useEffect(() => {
     if (!hit) setHoldBlocked(false);
   }, [hit]);
 
-  // 持续停在热点 holdMs 后自动提交规范化手写日期；离开/卸载/解出即重置计时。
+  // hold 模式兼容（旧内容 trigger 为 "hold" 时）：持续停在热点 holdMs 后自动提交；click 模式不启用。
   useEffect(() => {
+    if (trigger !== "hold") return;
     if (!hit || solved || attempting || holdBlocked) return;
     const puzzleId = trimmed(config.puzzleId);
     const input = normalizeSignatureDate(config.handwritingDate, config.printedDate);
@@ -671,7 +758,21 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [hit, solved, attempting, holdBlocked, holdMs, config.puzzleId, config.handwritingDate, config.printedDate, signatureFlag, validate, setFlag, mountedRef]);
+  }, [
+    trigger,
+    hit,
+    solved,
+    attempting,
+    holdBlocked,
+    holdMs,
+    config.puzzleId,
+    config.handwritingDate,
+    config.printedDate,
+    signatureFlag,
+    validate,
+    setFlag,
+    mountedRef,
+  ]);
 
   // 极隐蔽辅助：窗口打开一段时间仍未解出 → 记事本末尾追加 noteLine（一次；已存在不重复）。
   useEffect(() => {
@@ -695,6 +796,54 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
     return () => clearTimeout(timer);
   }, [solved, config.noteLine, mountedRef]);
 
+  /** click 模式：热点高亮状态下点击 → 立即以规范化手写日期校验。失败静默可再点；网络错误提示不判错。 */
+  const confirmClick = async (clickPoint: NormalizedPoint | null): Promise<void> => {
+    if (trigger !== "click" || solved || confirmBusyRef.current) return;
+    const accepted = shouldConfirmSignatureClick({
+      trigger,
+      pageIndex,
+      hotspotPage,
+      solved,
+      lensPosition: lensPos,
+      clickPoint,
+      hotspot,
+    });
+    if (!accepted) return;
+    const puzzleId = trimmed(config.puzzleId);
+    const input = normalizeSignatureDate(config.handwritingDate, config.printedDate);
+    if (!puzzleId || !input) return;
+    confirmBusyRef.current = true;
+    setNetworkError(null);
+    const startChapterId = useGameStore.getState().chapterId;
+    const startEpoch = getStateEpoch();
+    const result = await validate(puzzleId, input);
+    if (isStaleResponse(mountedRef.current, startChapterId, startEpoch)) {
+      confirmBusyRef.current = false;
+      return;
+    }
+    if (result.ok) {
+      // 成功后保持禁用（flag 重渲染前也不重复提交）。
+      confirmBusyRef.current = true;
+      setFlag(signatureFlag, true, { immediate: true });
+      return;
+    }
+    confirmBusyRef.current = false;
+    if (result.error) {
+      setNetworkError(NETWORK_ERROR_TEXT);
+      return;
+    }
+    // 校验失败：静默，不提示对错，可再次点击。
+  };
+
+  const handlePageClick = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (trigger !== "click" || solved) return;
+    const pageEl = pageRef.current;
+    if (!pageEl) return;
+    const rect = pageEl.getBoundingClientRect();
+    const clickPoint = toNormalizedPagePoint(event.clientX, event.clientY, rect);
+    void confirmClick(clickPoint);
+  };
+
   const handleLensPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
@@ -707,22 +856,30 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
     const startY = event.clientY;
     const originX = lensPos.x;
     const originY = lensPos.y;
+    let moved = false;
     setDragging(true);
     const onMove = (ev: PointerEvent): void => {
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 4) moved = true;
       const nx = originX + (ev.clientX - startX) / Math.max(1, rect.width);
       const ny = originY + (ev.clientY - startY) / Math.max(1, rect.height);
       setLensPos(clampMagnifierPosition(nx, ny));
     };
     const cleanup = (): void => {
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", cleanup);
+      window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", cleanup);
       dragCleanupRef.current = null;
       setDragging(false);
     };
+    const onPointerUp = (ev: PointerEvent): void => {
+      const wasClick = !moved;
+      cleanup();
+      // 点击放大镜（未拖动）：放大镜位于热点内时立即确认。
+      if (wasClick) void confirmClick(toNormalizedPagePoint(ev.clientX, ev.clientY, rect));
+    };
     dragCleanupRef.current = cleanup;
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", cleanup);
+    window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", cleanup);
   };
 
@@ -753,7 +910,14 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
               role="tab"
               aria-selected={index === pageIndex}
               className={`xp-btn xp-btn-small xp-pdf-pagebtn ${index === pageIndex ? "is-active" : ""}`}
-              onClick={() => setPageIndex(index)}
+              onClick={() => {
+                if (index !== pageIndex) {
+                  // 换页即清除热点高亮（放大镜复位，避免跨页残留高亮）。
+                  setPageIndex(index);
+                  setLensPos({ ...DEFAULT_MAGNIFIER_POSITION });
+                }
+                setNetworkError(null);
+              }}
             >
               {page.label}
             </button>
@@ -764,7 +928,7 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
         </span>
       </div>
       <div className="xp-pdf-stage" ref={stageRef}>
-        <div className="xp-pdf-page" ref={pageRef}>
+        <div className="xp-pdf-page" ref={pageRef} onClick={handlePageClick}>
           <img
             key={currentPage.src}
             className="xp-pdf-page-img"
@@ -785,9 +949,33 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
               }}
             />
           )}
+          {hover.highlighted && (
+            <span
+              className="xp-pdf-hotspot-highlight"
+              aria-hidden="true"
+              style={{
+                left: `${(hotspot.x - hotspot.radius) * 100}%`,
+                top: `${(hotspot.y - hotspot.radius) * 100}%`,
+                width: `${hotspot.radius * 2 * 100}%`,
+                height: `${hotspot.radius * 2 * 100}%`,
+              }}
+            />
+          )}
+          {hover.confirmHint && (
+            <span
+              className="xp-pdf-confirm-hint"
+              role="status"
+              style={{
+                left: `${hotspot.x * 100}%`,
+                top: `${(hotspot.y - hotspot.radius) * 100}%`,
+              }}
+            >
+              {hover.confirmHint}
+            </span>
+          )}
           {lensVisible && (
             <div
-              className={`xp-pdf-lens ${dragging ? "is-dragging" : ""}`}
+              className={`xp-pdf-lens ${dragging ? "is-dragging" : ""} ${hover.highlighted ? "is-hit" : ""}`}
               role="img"
               aria-label="放大镜"
               style={{
@@ -797,6 +985,7 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
                 height: MAGNIFIER_LENS_SIZE,
               }}
               onPointerDown={handleLensPointerDown}
+              onClick={(event) => event.stopPropagation()}
             >
               <img
                 className="xp-pdf-lens-img"
@@ -809,6 +998,11 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
           )}
         </div>
       </div>
+      {networkError && !solved && (
+        <div className="xp-program-error xp-pdf-network-error" role="alert">
+          {networkError}
+        </div>
+      )}
       {solved && (
         <div className="xp-program-solved xp-pdf-solved" role="status">
           {DEFAULT_PROGRAM_SOLVED_TEXT}
@@ -1050,8 +1244,8 @@ function ScanpstApp({ config }: { config: OutlookConfig }): ReactElement {
  * 第三章程序窗口分发（T-413）：csv-table / audit-log / pdf-scan / outlook / scanpst。
  * 由 ProgramWindow 按 programId 调用；配置缺失时由调用方回退占位。
  */
-export function CsvTableWindow({ config }: { config: CsvTableConfig }): ReactElement {
-  return <CsvTableApp config={config} />;
+export function CsvTableWindow({ config, file }: { config: CsvTableConfig; file?: GameFile | null }): ReactElement {
+  return <CsvTableApp config={config} file={file} />;
 }
 
 export function AuditLogWindow({ config }: { config: AuditLogConfig }): ReactElement {

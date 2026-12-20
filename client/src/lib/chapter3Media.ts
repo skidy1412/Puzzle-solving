@@ -4,6 +4,7 @@ import type {
   CsvTableForgeryConfig,
   CsvTablePivotConfig,
   Flags,
+  GameFile,
   OutlookCallLog,
   OutlookConfig,
   OutlookDeletedMail,
@@ -13,12 +14,14 @@ import type {
   SignaturePage,
 } from "../api/types";
 import { DEFAULT_PROGRAM_SOLVED_TEXT, isFlagSolved } from "./chapter3";
+import { fileSizeLabel } from "./files";
 
 /**
  * 第三章第二幕下半（T-413）前端纯逻辑：
- * - csv-table：表格行解析（数组 / CSV 文本）、按目的地/日期聚合、诱饵行定位、日期压缩；
+ * - csv-table：表格行解析（数组 / CSV 文本）、按目的地/日期聚合、诱饵行定位、日期压缩、
+ *   条数排序（§17.1）、文件属性摘要、sys_events 最后写入行判定；
  * - audit-log：字节数解析、排序（时间 / 字节数升降序）、表头闪烁计时配置；
- * - pdf-scan：签名日期规范化、热点命中、放大镜缩放/偏移、hold 计时；
+ * - pdf-scan：签名日期规范化、热点命中、放大镜缩放/偏移、点击确认触发/高亮状态、hold 计时（兼容）；
  * - outlook / scanpst：修复 flag 门控、修复进度；
  * - 各应用 flag 与缺省文案解析。
  * 所有数据（目的地、日期、字节数、热点、答案输入）均来自内容配置，不在此硬编码。
@@ -310,6 +313,88 @@ export function shouldShowForgeryPrompt(config: CsvTableConfig | null | undefine
   return isFlagSolved(flags, resolveCsvPivotFlag(config));
 }
 
+// ---------- csv-table §17.1：条数排序 / 文件属性摘要 / sys_events 最后写入行 ----------
+
+export type CsvCountSortDirection = "asc" | "desc";
+
+export interface CsvRowEntry {
+  row: string[];
+  /** 原始行下标（排序后用于稳定标记诱饵行）。 */
+  index: number;
+}
+
+/**
+ * 点击“条数”表头切换排序：未排序 → 降序（最大条数置顶）；降序 ↔ 升序。
+ */
+export function nextCsvCountSort(current: CsvCountSortDirection | null): CsvCountSortDirection {
+  return current === "desc" ? "asc" : "desc";
+}
+
+/** 按“条数”列数值排序导出记录行（纯函数，不修改入参；相同值按原始行号稳定排序）。 */
+export function sortCsvRowsByCount(
+  rows: string[][],
+  columns: string[] | undefined,
+  direction: CsvCountSortDirection,
+): CsvRowEntry[] {
+  const roles = resolveCsvColumnRoles(columns);
+  const sign = direction === "desc" ? -1 : 1;
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const diff = parseCountValue(a.row[roles.count]) - parseCountValue(b.row[roles.count]);
+      if (diff !== 0) return diff < 0 ? -sign : sign;
+      return a.index - b.index;
+    });
+}
+
+export interface CsvFilePropertySummary {
+  name: string;
+  createdAt: string;
+  modifiedAt: string;
+  sizeLabel: string;
+}
+
+/** 导出记录.csv 窗口头部信息栏摘要（仅客观展示 file.meta，缺失字段为空串表示省略）。 */
+export function resolveCsvFilePropertySummary(file: GameFile | null | undefined): CsvFilePropertySummary {
+  if (!file) return { name: "", createdAt: "", modifiedAt: "", sizeLabel: "" };
+  const sizeLabel =
+    trimmed(file.meta?.sizeLabel) ||
+    (typeof file.meta?.size === "number" && Number.isFinite(file.meta.size) ? fileSizeLabel(file) : "");
+  return {
+    name: trimmed(file.name),
+    createdAt: trimmed(file.meta?.createdAt),
+    modifiedAt: trimmed(file.meta?.modifiedAt),
+    sizeLabel,
+  };
+}
+
+export const DEFAULT_SYS_EVENTS_FILE_ID = "sys_events.log";
+
+/** sys_events 日志文件名：内容配置 sysEventsFileId 优先，缺省 "sys_events.log"。 */
+export function resolveSysEventsFileId(config: CsvTableConfig | null | undefined): string {
+  return trimmed(config?.sysEventsFileId) || DEFAULT_SYS_EVENTS_FILE_ID;
+}
+
+/** 当前打开的文件是否为 sys_events 日志（按文件 id 或 name 精确匹配配置，去除首尾空白）。 */
+export function isSysEventsFile(
+  config: CsvTableConfig | null | undefined,
+  file: Pick<GameFile, "id" | "name"> | null | undefined,
+): boolean {
+  if (!config || !file) return false;
+  const target = resolveSysEventsFileId(config);
+  return trimmed(file.id) === target || trimmed(file.name) === target;
+}
+
+/** sys_events.log 顶部固定显示的最后写入信息（仅在打开匹配文件且配置了文案时返回，否则 null）。 */
+export function getSysEventsLastWriteLabel(
+  config: CsvTableConfig | null | undefined,
+  file: Pick<GameFile, "id" | "name"> | null | undefined,
+): string | null {
+  const label = trimmed(config?.sysEventsLastWriteLabel);
+  if (!label) return null;
+  return isSysEventsFile(config, file) ? label : null;
+}
+
 // ---------- audit-log（audit_2003.log） ----------
 
 export type AuditSortDirection = "asc" | "desc";
@@ -477,6 +562,111 @@ export function isSignatureHotspotHit(
   // 浮点误差容差（如 0.3 + 0.1 = 0.4000000000000001 仍按圆边界命中）。
   const epsilon = 1e-9;
   return dx * dx + dy * dy <= hotspot.radius * hotspot.radius + epsilon;
+}
+
+export type SignatureTrigger = "click" | "hold";
+export const DEFAULT_SIGNATURE_TRIGGER: SignatureTrigger = "click";
+export const DEFAULT_SIGNATURE_CONFIRM_HINT = "点击确认";
+
+/** §17.2：判定触发方式；缺省/未知值一律按 click（hold 保留旧逻辑兼容）。 */
+export function resolveSignatureTrigger(config: SignatureConfig | null | undefined): SignatureTrigger {
+  return trimmed(config?.trigger).toLowerCase() === "hold" ? "hold" : "click";
+}
+
+/** 热点高亮时显示的确认小提示（来自内容 confirmHint，缺省 "点击确认"）。 */
+export function resolveSignatureConfirmHint(config: SignatureConfig | null | undefined): string {
+  return trimmed(config?.confirmHint) || DEFAULT_SIGNATURE_CONFIRM_HINT;
+}
+
+export interface NormalizedPoint {
+  x: number;
+  y: number;
+}
+
+export interface PageRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** 视口坐标 → 页面归一化坐标（0–1）；尺寸非法时返回 null。 */
+export function toNormalizedPagePoint(clientX: number, clientY: number, rect: PageRect | null | undefined): NormalizedPoint | null {
+  if (!rect) return null;
+  if (![rect.left, rect.top, rect.width, rect.height, clientX, clientY].every((v) => typeof v === "number" && Number.isFinite(v))) {
+    return null;
+  }
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  return { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
+}
+
+/** 归一化坐标点是否落在签名热点内（与放大镜命中同一圆形判定）。 */
+export function isPointInSignatureHotspot(
+  point: NormalizedPoint | null | undefined,
+  hotspot: SignatureHotspot | null | undefined,
+): boolean {
+  if (!point) return false;
+  return isSignatureHotspotHit(point.x, point.y, hotspot);
+}
+
+export interface SignatureHoverInput {
+  trigger: SignatureTrigger;
+  pageIndex: number;
+  hotspotPage: number;
+  solved: boolean;
+  lensX: number;
+  lensY: number;
+  hotspot: SignatureHotspot | null | undefined;
+  confirmHint?: string | null;
+}
+
+export interface SignatureHoverState {
+  /** 放大镜中心位于热点内（热点页且未解出）。 */
+  inHotspot: boolean;
+  /** click 模式下的高亮环/十字准星显示状态。 */
+  highlighted: boolean;
+  /** click 模式下显示的小提示文案（不显示为 null）。 */
+  confirmHint: string | null;
+}
+
+/** 放大镜悬停/移动时的热点高亮状态（纯函数；移出热点、换页、解出后自动清除）。 */
+export function resolveSignatureHoverState(input: SignatureHoverInput): SignatureHoverState {
+  const inHotspot =
+    !input.solved &&
+    input.hotspotPage >= 0 &&
+    input.pageIndex === input.hotspotPage &&
+    isSignatureHotspotHit(input.lensX, input.lensY, input.hotspot);
+  const highlighted = inHotspot && input.trigger === "click";
+  return {
+    inHotspot,
+    highlighted,
+    confirmHint: highlighted ? trimmed(input.confirmHint) || DEFAULT_SIGNATURE_CONFIRM_HINT : null,
+  };
+}
+
+export interface SignatureClickInput {
+  trigger: SignatureTrigger;
+  pageIndex: number;
+  hotspotPage: number;
+  solved: boolean;
+  lensPosition: NormalizedPoint;
+  clickPoint?: NormalizedPoint | null;
+  hotspot: SignatureHotspot | null | undefined;
+}
+
+/**
+ * 点击确认判定：仅 click 模式、未解出、位于热点页，且点击点落在热点内或放大镜位于热点内。
+ */
+export function shouldConfirmSignatureClick(input: SignatureClickInput): boolean {
+  if (input.trigger !== "click" || input.solved) return false;
+  if (input.hotspotPage < 0 || input.pageIndex !== input.hotspotPage) return false;
+  if (isSignatureHotspotHit(input.lensPosition.x, input.lensPosition.y, input.hotspot)) return true;
+  return isPointInSignatureHotspot(input.clickPoint, input.hotspot);
+}
+
+/** 签名谜题提交输入：规范化手写日期（YYYYMMDD）。 */
+export function signatureSubmitInput(config: SignatureConfig | null | undefined): string {
+  return normalizeSignatureDate(config?.handwritingDate, config?.printedDate);
 }
 
 export function resolveSignatureHoldMs(config: SignatureConfig | null | undefined): number {

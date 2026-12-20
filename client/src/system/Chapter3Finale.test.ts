@@ -88,9 +88,9 @@ vi.mock("../state/uiStore", () => ({
 import { ArchiveScreen } from "./Chapter3Archive";
 import { BridgeFlow } from "./Chapter3Bridge";
 import { CatCrossOverlay } from "./Chapter3CatCross";
-import { EndingFlow } from "./Chapter3EndingFlow";
+import { EndingFlow, RepoView } from "./Chapter3EndingFlow";
 import { Chapter3Finale } from "./Chapter3Finale";
-import { resolveNewsItemDisplay } from "../lib/chapter3Ending";
+import { buildCommitEntries, resolveEndingPageDisplay, searchEndingPages } from "../lib/endingSearch";
 import { getAccountFiles } from "../lib/files";
 
 // 全部测试数据为伪造（不对应真实章节内容/答案）。
@@ -143,25 +143,36 @@ const ending: EndingConfig = {
   search: {
     placeholder: "搜…",
     noResultText: "没有结果",
-    mainKeywords: [
-      { id: "k-main-a", keyword: "主线甲" },
-      { id: "k-main-b", keyword: "Main B" },
-      { id: "k-main-zero", keyword: "空主线" },
-      { id: "k-main-c", keyword: "主线丙" },
-    ],
-    bonusKeywords: [{ id: "k-bonus-1", keyword: "Still Here" }],
-    results: [
+    resultCountTemplate: "找到 {n} 条相关结果",
+    hotKeywords: ["主线甲", "Main B"],
+    pages: [
       {
-        id: "k-main-a",
-        keyword: "主线甲",
-        main: true,
-        items: [{ id: "dyn", kind: "main", title: "占位标题", snippet: "摘要", body: "", dynamic: true }],
+        id: "dyn",
+        kind: "main",
+        dynamic: true,
+        title: "占位标题",
+        source: "来源甲",
+        date: "2004-03-16",
+        url: "http://news.test/dyn",
+        tags: ["主线甲"],
+        snippet: "摘要",
+        body: ["占位正文"],
       },
-      { id: "k-main-b", keyword: "Main B", main: true, items: [{ id: "b1", kind: "page", title: "B页", body: "B正文" }] },
-      { id: "k-main-zero", keyword: "空主线", main: true, items: [] },
-      { id: "k-main-c", keyword: "主线丙", main: true, items: [] },
-      { id: "k-bonus-1", keyword: "Still Here", main: false, items: [{ id: "c1", kind: "page", title: "彩蛋", body: "彩蛋正文" }] },
+      {
+        id: "b1",
+        kind: "page",
+        title: "B页",
+        source: "来源乙",
+        date: "2019-06-11",
+        url: "http://news.test/b1",
+        tags: ["主线乙"],
+        snippet: "B摘要",
+        body: ["B正文"],
+      },
+      { id: "wk01-x", kind: "notice", title: "通报页", source: "内部", date: "2004", url: "http://news.test/wk", tags: ["WK-01"], snippet: "通报摘要", body: ["通报正文"] },
+      { id: "chenhao-x", kind: "forum", title: "旧帖", source: "论坛", date: "2019", url: "http://news.test/post", tags: ["陈浩"], snippet: "旧帖摘要", body: ["旧帖正文"] },
     ],
+    milestones: { hongyuan: "dyn", wk01: "wk01-x", chenhao: "chenhao-x", zhougong: "ZERO_RESULT" },
     news: {
       titles: { AB: "标题AB", AC: "标题AC", AD: "标题AD", default: "标题D" },
       bodies: {
@@ -175,13 +186,26 @@ const ending: EndingConfig = {
   },
   commits: {
     repoId: "repo-test",
-    startYear: 2010,
-    endYear: 2012,
     date: "03-01",
     time: "04:05",
-    message: "tick",
-    author: "alice",
-    currentAuthor: "（自动）",
+    entries: [
+      { year: 2010, message: "tick", author: "alice" },
+      { year: 2011, message: "chore: tune", author: "alice", detail: "tools/a.sh" },
+      { year: 2012, message: "still here", author: "（自动）", detail: "auto" },
+    ],
+  },
+  desktop: { wallpaper: "modern-2026", taskbarLabel: "2026", icons: ["此电脑", "浏览器", "我的文档", "回收站", "猫.exe"] },
+  seasonTwoHook: {
+    triggerFlag: "closingSeen",
+    flag: "seasonTwoHookSeen",
+    windowTitle: "未知来源的邮件附件",
+    documentTitle: "入职确认书",
+    company: "测试公司",
+    documentLines: ["新员工：____", "备注行"],
+    documentFooter: "没有发件人。",
+    stampText: "已阅",
+    catLines: ["猫句甲", "猫句乙"],
+    replayHint: "点击黑猫再听一次",
   },
   closingLines: ["收一", "收二", "收三"],
   emptyChairLines: ["椅子一", "椅子二"],
@@ -313,30 +337,42 @@ describe("T-414 档案屏渲染", () => {
   });
 });
 
-describe("T-414 回到 2026 结局层渲染", () => {
-  it("Claude 三句未看完：显示 Claude 小窗第一句，搜索框禁用，不显示额外补句", () => {
-    const html = render(
-      createElement(EndingFlow, {
-        content,
-        ending,
-        bridge,
-        flags: { testArchiveFlag: "named" },
-      }),
-    );
+describe("T-438 §19 回到 2026 结局层：现代桌面 / 搜索 / 仓库 / 邮件 / 黑猫引子 / 结局末屏", () => {
+  it("Claude 三句未看完：现代桌面（壁纸/图标/任务栏）+ Claude 小窗第一句，不显示第二句与额外补句", () => {
+    const html = render(createElement(EndingFlow, { content, ending, bridge, flags: { testArchiveFlag: "named" } }));
+    expect(html).toContain("xp-desktop-2026");
+    expect(html).toContain("data-wallpaper=\"modern-2026\"");
+    expect(html).toContain("xp-wallpaper-modern-2026");
+    // 桌面图标（现代桌面内置图标集合）
+    expect(html).toContain("此电脑");
+    expect(html).toContain("浏览器");
+    expect(html).toContain("我的文档");
+    expect(html).toContain("回收站");
+    expect(html).toContain("猫.exe");
+    expect(html).toContain("双击打开");
+    // 任务栏
+    expect(html).toContain("开始");
+    expect(html).toContain("xp-2026-taskbar");
+    expect(html).toMatch(/\d{2}:\d{2}/);
+    // Claude 小窗：只显示第一句
     expect(html).toContain("Claude");
+    expect(html).toContain("xp-2026-claude-window");
     expect(html).toContain("第一句");
     expect(html).not.toContain("第二句");
-    expect(html).toContain("disabled");
-    expect(html).toContain("搜…");
     expect(html).not.toContain("第四句");
     expect(html).not.toContain("还有一处。");
+    expect(html).not.toContain("xp-2026-claude-collapsed");
+    // 未收束：不自动弹出邮件/引子窗口，不显示邮件/引子图标
+    expect(html).not.toContain("xp-modern-win--mail");
+    expect(html).not.toContain("xp-modern-win--hook");
+    expect(html).not.toContain("xp-modern-win--browser");
   });
 
-  it("搜齐四主线词后：Claude 缩成光标并补第四句与“还有一处。”，出现仓库入口", () => {
+  it("四类发现齐：Claude 缩成光标并补第四句与“还有一处。”，桌面出现仓库图标", () => {
     const flags: Flags = {
       testArchiveFlag: "named",
       claudeSeen: true,
-      newsSearched: ["k-main-a", "k-main-b", "k-main-zero", "k-main-c"],
+      newsSearched: ["hongyuan", "wk01", "zhougong", "chenhao"],
     };
     const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
     expect(html).toContain("第四句");
@@ -345,13 +381,77 @@ describe("T-414 回到 2026 结局层渲染", () => {
     expect(html).not.toContain("xp-2026-claude-window");
     expect(html).toContain("repo-test");
     expect(html).toContain("仓库");
-    expect(html).toContain("文件夹");
+    expect(html).toContain("猫.exe");
     expect(html).toContain("xp-ch3-catart");
-    expect(html).not.toContain("猫.exe");
     expect(html).not.toContain("没有结果");
   });
 
-  it("结局末屏（洞察档）：空椅子两行 + 档位标签与台词 + 成就（含 own-walk/two-sentences）+ 猫.exe；不含红线词", () => {
+  it("仅发现部分里程碑：不补“还有一处。”、不出现仓库图标", () => {
+    const flags: Flags = {
+      testArchiveFlag: "named",
+      claudeSeen: true,
+      newsSearched: ["hongyuan", "zhougong"],
+    };
+    const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
+    expect(html).toContain("第四句");
+    expect(html).not.toContain("还有一处。");
+    expect(html).not.toContain("repo-test");
+  });
+
+  it("真搜索逻辑与阅读页（纯函数）：计数 / 排序 / 动态主报道 / 静态段落 / 零结果", () => {
+    const ctx = { choice: "A+B", tier: "insight", endingChosen: "laok" as never, archiveNamed: "zhougong" };
+    const hits = searchEndingPages(ending.search, "主线甲", ctx);
+    expect(hits.hits.map((h) => h.id)).toEqual(["dyn"]);
+    expect(hits.hits[0]!.title).toBe("标题AB");
+    const dyn = ending.search!.pages!.find((p) => p.id === "dyn")!;
+    const reading = resolveEndingPageDisplay(ending.search, dyn, ctx);
+    expect(reading.title).toBe("标题AB");
+    expect(reading.paragraphs).toEqual(["洞察-源甲-署甲"]);
+    const b1 = ending.search!.pages!.find((p) => p.id === "b1")!;
+    expect(resolveEndingPageDisplay(ending.search, b1, ctx).paragraphs).toEqual(["B正文"]);
+
+    const zero = searchEndingPages(ending.search, "周工", ctx);
+    expect(zero.hits).toEqual([]);
+    expect(zero.zeroForced).toBe(true);
+    const combo = searchEndingPages(ending.search, "周工 主线", ctx);
+    expect(combo.hits).toEqual([]);
+  });
+
+  it("仓库年度提交：RepoView 渲染 entries（各年不同 / detail / 当前年 / 到底了 / 继续）", () => {
+    const commits = buildCommitEntries(ending.commits);
+    const html = render(
+      createElement(RepoView, {
+        repoId: "repo-test",
+        commits,
+        seen: false,
+        onSeen: () => undefined,
+        onContinue: () => undefined,
+      }),
+    );
+    expect(html).toContain("repo-test");
+    expect(html).toContain("2010-03-01 04:05");
+    expect(html).toContain("tick");
+    expect(html).toContain("chore: tune");
+    expect(html).toContain("tools/a.sh");
+    expect(html).toContain("still here");
+    expect(html).toContain("（自动）");
+    expect(html).toContain("is-current");
+    expect(html).toContain("到底了");
+    expect(html).not.toContain(">继续<");
+
+    const seenHtml = render(
+      createElement(RepoView, {
+        repoId: "repo-test",
+        commits,
+        seen: true,
+        onSeen: () => undefined,
+        onContinue: () => undefined,
+      }),
+    );
+    expect(seenHtml).toContain("继续");
+  });
+
+  it("结局末屏（洞察档）：空椅子两行 + 档位标签与台词 + 成就 + 猫.exe；不含红线词", () => {
     const flags: Flags = {
       testArchiveFlag: "named",
       claudeSeen: true,
@@ -382,25 +482,13 @@ describe("T-414 回到 2026 结局层渲染", () => {
 
   it("结局末屏（还原档）：跨章 stats 累计 80 → 档乙 / 乙句", () => {
     const flags: Flags = { testArchiveFlag: "named", claudeSeen: true, commitSeen: true };
-    const html = render(
-      createElement(EndingFlow, {
-        content,
-        ending,
-        bridge,
-        flags,
-        // 通过 store 提供跨章统计
-      }),
-    );
-    // 默认 stats 0 → 洞察；改用带错误的统计重新渲染
+    const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
     expect(html).toContain("档甲");
     setGame(flags, { wrongAttempts: 0, hintsUsed: 0 }, {
       "chapter-01": chapterState({}, { wrongAttempts: 5, hintsUsed: 0 }),
       "chapter-02": chapterState({}, { wrongAttempts: 5, hintsUsed: 0 }),
     });
-    const restoreHtml = render(
-      createElement(EndingFlow, { content, ending, bridge, flags }),
-    );
-    // 跨章合计：wrong 10 → score 80 → 还原档
+    const restoreHtml = render(createElement(EndingFlow, { content, ending, bridge, flags }));
     expect(restoreHtml).toContain("xp-ending-final is-restore");
     expect(restoreHtml).toContain("档乙");
     expect(restoreHtml).toContain("乙句");
@@ -422,14 +510,17 @@ describe("T-414 回到 2026 结局层渲染", () => {
     expect(html).not.toMatch(RED_LINE_RE);
   });
 
-  it("现实邮箱页：顶部系统说明 + 主题 + 三行信 + 表单（无署名日期）", () => {
+  it("收束完成回到桌面（刷新恢复）：自动打开邮件窗口（顶部系统说明 + 主题 + 三行信 + 表单）", () => {
     const flags: Flags = {
       testArchiveFlag: "named",
       claudeSeen: true,
       commitSeen: true,
       closingSeen: true,
+      seasonTwoHookSeen: true,
     };
     const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
+    expect(html).toContain("xp-desktop-2026");
+    expect(html).toContain("xp-modern-win--mail");
     expect(html).toContain("系统说明：写于过去，投递到现在。");
     expect(html).toContain("主题句");
     expect(html).toContain("信第一行");
@@ -437,10 +528,11 @@ describe("T-414 回到 2026 结局层渲染", () => {
     expect(html).toContain("你的真实邮箱地址");
     expect(html).toContain("确认发送");
     expect(html).toContain("xp-clueemail-header");
+    expect(html).not.toContain("xp-modern-win--hook");
     expect(html).not.toContain("档甲");
   });
 
-  it("已寄出后：2026 桌面显示寄出标记、可重看信件、可双击的 猫.exe", () => {
+  it("黑猫引子：closingSeen 且未看过 → 自动弹出未知来源附件窗口（文件 + 印章 + 猫台词逐句/重听提示）", () => {
     const flags: Flags = {
       testArchiveFlag: "named",
       claudeSeen: true,
@@ -449,12 +541,58 @@ describe("T-414 回到 2026 结局层渲染", () => {
       clueEmailSent: true,
     };
     const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
+    expect(html).toContain("xp-modern-win--hook");
+    expect(html).toContain("未知来源的邮件附件");
+    expect(html).toContain("入职确认书");
+    expect(html).toContain("测试公司");
+    expect(html).toContain("新员工：____");
+    expect(html).toContain("备注行");
+    expect(html).toContain("已阅");
+    expect(html).toContain("没有发件人。");
+    expect(html).toContain("猫句甲");
+    // 逐句显示：初始只出第一句
+    expect(html).not.toContain("猫句乙");
+    expect(html).toContain("点击黑猫再听一次");
+    expect(html).toContain("继续");
+    // 已寄出 → 不自动打开邮件窗口
+    expect(html).not.toContain("xp-modern-win--mail");
+    expect(html).not.toMatch(RED_LINE_RE);
+  });
+
+  it("黑猫引子已看过：不自动重复弹出，但桌面保留未知来源文件图标", () => {
+    const flags: Flags = {
+      testArchiveFlag: "named",
+      claudeSeen: true,
+      commitSeen: true,
+      closingSeen: true,
+      clueEmailSent: true,
+      seasonTwoHookSeen: true,
+    };
+    const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
+    expect(html).toContain("xp-desktop-2026");
+    expect(html).not.toContain("xp-modern-win--hook");
+    expect(html).not.toContain("入职确认书");
+    expect(html).toContain("未知来源的邮件附件（双击打开）");
+  });
+
+  it("已寄出后：桌面显示寄出标记、邮件图标、回到 2003 桌面、可双击的 猫.exe；不自动弹窗", () => {
+    const flags: Flags = {
+      testArchiveFlag: "named",
+      claudeSeen: true,
+      commitSeen: true,
+      closingSeen: true,
+      clueEmailSent: true,
+      seasonTwoHookSeen: true,
+    };
+    const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
     expect(html).toContain("信已寄出");
-    expect(html).toContain("查看那封信");
+    expect(html).toContain("邮件（双击打开）");
     expect(html).toContain("回到 2003 桌面");
     expect(html).toContain("猫.exe");
     expect(html).toContain("双击打开");
     expect(html).toContain("xp-2026-cat-exe");
+    expect(html).not.toContain("确认发送");
+    expect(html).not.toContain("xp-modern-win--mail");
   });
 });
 
@@ -485,7 +623,8 @@ describe("T-414 猫.exe 跨屏动画与收尾调度", () => {
     setGame({ testArchiveFlag: "named", claudeSeen: true });
     const endingHtml = render(createElement(Chapter3Finale));
     expect(endingHtml).toContain("xp-desktop-2026");
-    expect(endingHtml).toContain("搜…");
+    expect(endingHtml).toContain("浏览器");
+    expect(endingHtml).toContain("xp-wallpaper-modern-2026");
 
     setUi({ endingHidden: true });
     expect(render(createElement(Chapter3Finale))).toBe("");
@@ -553,23 +692,23 @@ describe("T-417 BUG-416-03 大结局【再看一次通道】改选入口与模�
     expect(normalHtml).not.toContain("要送哪两句？");
   });
 
-  it("改选后按新的 bridgeChoice 渲染新闻（resolveNewsItemDisplay 实时读取 flags 值）", () => {
-    const dynamic = content.ending!.search!.results![0]!.items![0]!;
-    const before = resolveNewsItemDisplay(content.ending!.search, dynamic, {
+  it("改选后按新的 bridgeChoice 渲染新闻（resolveEndingPageDisplay 实时读取 flags 值）", () => {
+    const dynamicPage = content.ending!.search!.pages!.find((page) => page.dynamic === true)!;
+    const before = resolveEndingPageDisplay(content.ending!.search, dynamicPage, {
       choice: "A+B",
-      tier: "smoke" as never,
+      tier: "restore",
       endingChosen: "c1",
       archiveNamed: "named",
     });
-    const after = resolveNewsItemDisplay(content.ending!.search, dynamic, {
+    const after = resolveEndingPageDisplay(content.ending!.search, dynamicPage, {
       choice: "B+C",
-      tier: "smoke" as never,
+      tier: "restore",
       endingChosen: "c1",
       archiveNamed: "named",
     });
     expect(before.title).toBe("标题AB");
     expect(after.title).toBe("标题D");
-    expect(after.body).not.toBe(before.body);
+    expect(after.paragraphs).not.toEqual(before.paragraphs);
   });
 });
 

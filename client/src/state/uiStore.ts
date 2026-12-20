@@ -10,6 +10,7 @@ import {
 import { UNREADABLE_FILENAME_MESSAGE, isFileRestored } from "../lib/restore";
 import { WORK_LOGS_READ_FLAG, getOpenedWorkLogDate, withWorkLogRead } from "../lib/ghostEntry";
 import { canRunReturnProgram, isReturnProgramFile } from "../lib/returnFlow";
+import { resolveHackConsoleConfig } from "../lib/hackIntrusion";
 import { resolveWhiteCatOpenMode } from "../lib/whiteCat";
 import { currentFlags, useGameStore } from "./gameStore";
 
@@ -103,6 +104,11 @@ interface UiStore {
   settlementBoardOpen: boolean;
   /** 第二章 → 第三章（§13.1）：chen_ws.img 挂载进度覆盖层配置（null 表示未播放）。 */
   mountImage: NormalizedMountImageConfig | null;
+  /**
+   * T-434：第二章 → 第三章「入侵程序」小游戏覆盖层（null 表示未打开）；
+   * 值为全部通过后要衔接的原有挂载进度配置（不持久化）。
+   */
+  hackIntrusion: NormalizedMountImageConfig | null;
   /** T-414：第三章外发通道（pz3-bridge）全屏流程是否打开（不持久化；按 flags 可刷新恢复）。 */
   bridgeOpen: boolean;
   /** BUG-416-03：外发通道是否处于“改选模式”（大结局【再看一次通道】；不持久化）。 */
@@ -115,6 +121,8 @@ interface UiStore {
   openAppWindow: (options: OpenWindowOptions) => void;
   openMountImage: (config: NormalizedMountImageConfig) => void;
   closeMountImage: () => void;
+  openHackIntrusion: (mount: NormalizedMountImageConfig) => void;
+  closeHackIntrusion: () => void;
   openBridge: () => void;
   /** BUG-416-03：以改选模式打开外发通道（仅选择→终端手抄，不重复回执/渠道/注销/档案）。 */
   openBridgeRevise: () => void;
@@ -235,6 +243,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   reenterTransition: null,
   settlementBoardOpen: false,
   mountImage: null,
+  hackIntrusion: null,
   bridgeOpen: false,
   bridgeRevise: false,
   endingHidden: false,
@@ -247,6 +256,10 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   openMountImage: (config) => set({ mountImage: config }),
 
   closeMountImage: () => set({ mountImage: null }),
+
+  openHackIntrusion: (mount) => set({ hackIntrusion: mount }),
+
+  closeHackIntrusion: () => set({ hackIntrusion: null }),
 
   openBridge: () => set({ bridgeOpen: true, bridgeRevise: false }),
 
@@ -372,6 +385,16 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       if (programId === "mount-image" || file.mountImage) {
         const mount = normalizeMountImageConfig(file.mountImage);
         if (mount) {
+          // T-434（§16.2）：本章配置了 hackConsole 且启用、文件匹配（fileId 或 programId）、尚未完成时，
+          // 先打开「入侵程序」小游戏覆盖层；enabled 非 true / 缺少或无效 stages / 已写 flag 时直接走原挂载进度。
+          const hack = resolveHackConsoleConfig(content?.hackConsole);
+          const hackMatches =
+            hack.enabled &&
+            (file.id === hack.fileId || file.name === hack.fileId || programId === "mount-image");
+          if (hackMatches && flags[hack.flag] !== true) {
+            set({ hackIntrusion: mount });
+            return;
+          }
           set({ mountImage: mount });
           return;
         }
@@ -623,6 +646,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       reenterTransition: null,
       settlementBoardOpen: false,
       mountImage: null,
+      hackIntrusion: null,
       bridgeOpen: false,
       bridgeRevise: false,
       endingHidden: false,

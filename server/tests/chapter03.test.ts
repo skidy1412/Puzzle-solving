@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,19 +31,26 @@ interface Ch3Card {
   checkLine: string;
   forgedFlag?: string;
 }
-interface Ch3SearchItem {
+interface Ch3SearchPage {
   id: string;
-  kind?: string;
   title: string;
+  source: string;
+  date: string;
+  url: string;
+  tags: string[];
   snippet: string;
-  body: string;
+  body: string[];
+  kind?: string;
   dynamic?: boolean;
+  dynamicTitleBody?: boolean;
 }
-interface Ch3SearchResult {
-  id: string;
-  keyword: string;
-  main: boolean;
-  items: Ch3SearchItem[];
+interface Ch3CommitEntry {
+  year: number;
+  date?: string;
+  time?: string;
+  author: string;
+  message: string;
+  detail?: string;
 }
 interface Ch3Config {
   login?: Record<string, unknown>;
@@ -51,6 +59,8 @@ interface Ch3Config {
   diff?: Record<string, unknown>;
   csvTable?: {
     fileId: string;
+    sysEventsFileId?: string;
+    sysEventsLastWriteLabel?: string;
     columns: string[];
     rows: Array<[string, string, string, number]>;
     whitelist?: string[];
@@ -117,17 +127,42 @@ interface Ch3Config {
     search: {
       placeholder: string;
       noResultText: string;
-      mainKeywords: Array<{ id: string; keyword: string }>;
-      bonusKeywords: Array<{ id: string; keyword: string }>;
-      results: Ch3SearchResult[];
+      resultCountTemplate: string;
+      hotKeywords: string[];
+      pages: Ch3SearchPage[];
       news: {
         titles: Record<string, string>;
         bodies: Record<string, Record<string, string>>;
         sourcePrefix: Record<string, string>;
         nameText: Record<string, string>;
       };
+      milestones: Record<string, string>;
     };
-    commits: Record<string, unknown>;
+    commits: {
+      repoId: string;
+      startYear?: number;
+      endYear?: number;
+      date: string;
+      time: string;
+      entries: Ch3CommitEntry[];
+    };
+    desktop: {
+      wallpaper: string;
+      taskbarLabel: string;
+      icons: string[];
+    };
+    seasonTwoHook: {
+      triggerFlag: string;
+      flag: string;
+      windowTitle: string;
+      documentTitle: string;
+      company: string;
+      documentLines: string[];
+      documentFooter: string;
+      stampText: string;
+      catLines: string[];
+      replayHint: string;
+    };
     closingLines: string[];
     emptyChairLines: string[];
     endings: Record<string, { label?: string; catLine: string; catSilent?: boolean }>;
@@ -410,6 +445,153 @@ describe("第三章真实内容加载与结构", () => {
     expect(calendar).toContain("2002-09-02 第一天");
     expect(calendar).not.toContain("入职");
   });
+
+  it("T-433 生活痕迹：私人生活文件夹（桌面入口 + 13 个生活文件）", () => {
+    const scene = chapter03.scenes![0];
+    expect(scene.icons).toContain("life-folder");
+    const folder = fileById(chapter03, "life-folder");
+    expect(folder).toMatchObject({
+      accountId: "chenhao",
+      parentId: null,
+      scene: "chen",
+      type: "folder",
+      name: "私人生活",
+    });
+    const children = chapter03.files.filter((file) => file.parentId === "life-folder");
+    expect(children.map((file) => file.name).sort()).toEqual(
+      [
+        "记账本.txt",
+        "汇款单存根.txt",
+        "给薇薇的生日礼物清单.txt",
+        "家人来信.txt",
+        "电话卡充值记录.txt",
+        "学习计划与VB笔记.txt",
+        "今日无异常.txt",
+        "浏览器历史.txt",
+        "收藏夹.txt",
+        "下载记录.txt",
+        "聊天记录_同事.txt",
+        "购物清单.txt",
+        "待办便签.txt",
+      ].sort(),
+    );
+    for (const child of children) {
+      expect(child.type, child.id).toBe("text");
+      expect(child.accountId).toBe("chenhao");
+      expect(child.scene).toBe("chen");
+      expect(typeof child.content).toBe("string");
+      expect((child.content ?? "").length).toBeGreaterThan(30);
+      expect(child.content, child.id).not.toContain("1998");
+      expect(child.content, child.id).not.toMatch(/https?:\/\//);
+      expect(child.content, child.id).not.toContain(".com");
+    }
+
+    const ledger = fileById(chapter03, "life-ledger").content ?? "";
+    for (const kw of ["工资", "1,286.50", "寄回家", "300.00", "房租", "水电", "薇薇学费", "存起来"]) {
+      expect(ledger, `记账本缺 ${kw}`).toContain(kw);
+    }
+    const stubs = fileById(chapter03, "life-remit-stubs").content ?? "";
+    for (const kw of ["2003-06-05", "2003-11-05", "陈玉兰", "薇薇学费"]) {
+      expect(stubs, `汇款单存根缺 ${kw}`).toContain(kw);
+    }
+    expect(stubs.split("陈玉兰    300.00").length - 1).toBeGreaterThanOrEqual(6);
+    expect(stubs).not.toContain("出生");
+    const gift = fileById(chapter03, "life-gift-list").content ?? "";
+    for (const kw of ["粉色发卡", "蜡笔", "还没寄"]) expect(gift, `礼物清单缺 ${kw}`).toContain(kw);
+    const letters = fileById(chapter03, "life-family-letters").content ?? "";
+    for (const kw of ["妈", "姐", "薇薇", "广东"]) expect(letters, `家人来信缺 ${kw}`).toContain(kw);
+    const phone = fileById(chapter03, "life-phone-card").content ?? "";
+    expect(phone).toContain("201 电话卡");
+    expect(phone).toContain("八点半");
+    expect(phone).toContain("薇薇");
+    const vb = fileById(chapter03, "life-vb-notes").content ?? "";
+    for (const kw of ["做开发不用天天签字", "VB 程序设计入门", "Dim i As Integer", "抽屉"]) {
+      expect(vb, `VB 笔记缺 ${kw}`).toContain(kw);
+    }
+    const duty = fileById(chapter03, "life-duty-log").content ?? "";
+    expect(duty.split("今日无异常").length - 1).toBe(27);
+    expect(duty).toContain("第 1 天   10-18   今日无异常");
+    expect(duty).toContain("第 27 天   11-13   今日无异常");
+    expect(duty).not.toContain("第 28 天");
+    expect(duty).toContain("11-14 那页是空的");
+    for (const id of ["life-browser-history", "life-favorites"]) {
+      expect(fileById(chapter03, id).content ?? "", id).toContain("codehub.internal/sys-audit");
+    }
+    expect(fileById(chapter03, "life-downloads").content ?? "").toContain("CodeHub");
+    const chat = fileById(chapter03, "life-chat-log").content ?? "";
+    for (const kw of ["赵组长又让你签字", "流程而已吧", "拼单", "团建", "filter 那个签出先别撤销"]) {
+      expect(chat, `聊天记录缺 ${kw}`).toContain(kw);
+    }
+    const shopping = fileById(chapter03, "life-shopping-list").content ?? "";
+    expect(shopping).toContain("粉色发卡");
+    expect(shopping).toContain("蜡笔");
+    const todo = fileById(chapter03, "life-todo").content ?? "";
+    for (const kw of ["周一早上别忘带保温杯", "给薇薇打电话", "把导出权限移交单交了"]) {
+      expect(todo, `待办便签缺 ${kw}`).toContain(kw);
+    }
+  });
+
+  it("T-433 公司资料文件夹（制度/行政通知/周报摘录）+ E 盘与私人文件润色保留关键事实", () => {
+    const scene = chapter03.scenes![0];
+    expect(scene.icons).toContain("company-folder");
+    const folder = fileById(chapter03, "company-folder");
+    expect(folder).toMatchObject({
+      accountId: "chenhao",
+      parentId: null,
+      scene: "chen",
+      type: "folder",
+      name: "公司资料",
+    });
+    const children = chapter03.files.filter((file) => file.parentId === "company-folder");
+    expect(children.map((file) => file.name).sort()).toEqual(["公司公告_制度汇编.txt", "行政通知.txt", "部门周报摘录.txt"].sort());
+    const rules = fileById(chapter03, "company-rules").content ?? "";
+    for (const kw of ["宏远科技", "保密", "导出记录", "一人一账号", "权限变更单"]) {
+      expect(rules, `制度汇编缺 ${kw}`).toContain(kw);
+    }
+    const notices = fileById(chapter03, "company-notices").content ?? "";
+    for (const kw of ["月饼券", "团建", "资产", "考勤", "体检", "加班餐券"]) {
+      expect(notices, `行政通知缺 ${kw}`).toContain(kw);
+    }
+    const weekly = fileById(chapter03, "company-weekly").content ?? "";
+    for (const kw of ["陈浩", "赵组长", "林工工位机已封存", "移交单签字后"]) {
+      expect(weekly, `周报摘录缺 ${kw}`).toContain(kw);
+    }
+    for (const file of children) {
+      expect(file.content, file.id).not.toContain("1998");
+      expect(file.content, file.id).not.toContain("伪造");
+    }
+
+    // E 盘正文润色：关键事实不变
+    const readme = fileById(chapter03, "zip-readme").content ?? "";
+    for (const kw of ["11-13 晚上刻的", "写入清单.txt", "filter_v09.cpp", "进程占着", "剩下的没写完"]) {
+      expect(readme, `README 缺 ${kw}`).toContain(kw);
+    }
+    const exportDoc = fileById(chapter03, "zip-export-doc").content ?? "";
+    for (const name of ["HY-OA", "HY-ERP", "HY-DWH", "HY-MAIL", "HY-FIN", "HY-HR"]) expect(exportDoc).toContain(name);
+    expect(exportDoc).not.toContain("NORTHBRIDGE");
+    const seed = fileById(chapter03, "zip-seed").content ?? "";
+    expect(seed).toContain("seed=0x7A3F19");
+    expect(seed).toContain("batch=20030901");
+    expect(seed).toContain("别删");
+    expect(JSON.parse(fileById(chapter03, "zip-paths").content ?? "{}")).toMatchObject({
+      archiveDir: "/vault/2003q4",
+      exportLog: "D:\\exports\\export.csv",
+      keepDays: 7,
+      auditLogDir: "audit$",
+    });
+
+    // 请假单 / 寄钱单润色后关键线索仍在
+    const leave = fileById(chapter03, "leave-note").content ?? "";
+    for (const kw of ["姓名：陈浩", "事由：家里有事", "日期：6 月 4 日", "审批：赵明（同意）"]) {
+      expect(leave, `请假单缺 ${kw}`).toContain(kw);
+    }
+    const remit = fileById(chapter03, "remit-slip").content ?? "";
+    expect(remit).toContain("2003-09-05   陈玉兰    300.00    薇薇学费");
+    expect(remit).toContain("2003-10-08   陈玉兰    300.00    薇薇学费");
+    expect(remit).toContain("2003-11-05   陈玉兰    300.00    薇薇学费");
+    expect(remit).not.toContain("出生");
+    expect(remit).not.toContain("1998");
+  });
 });
 
 describe("第三章 10 个谜题与容错校验", () => {
@@ -609,8 +791,36 @@ describe("第三章顶层配置：iomega / vss / diff", () => {
       failCountFlag: "vssFailCount",
     });
     expect(String(ch3.vss!.statusText)).toBe("已签出（chenhao，2003-10-15），未签入");
-    const commits = ch3.vss!.commits as Array<{ author: string; time: string }>;
-    expect(commits[0]).toMatchObject({ author: "chenhao (0203)", time: "2002-09-02 09:40" });
+    // 原有 4 个工作副本文件保留；T-433 可增补无害项目文件
+    const vssFiles = ch3.vss!.files as Array<{ name: string; status: string }>;
+    expect(vssFiles).toEqual(
+      expect.arrayContaining([
+        { name: "filter.cpp", status: "已签出（chenhao，2003-10-15），未签入" },
+        { name: "filter.js", status: "已签入" },
+        { name: "routes/export.js", status: "已签入" },
+        { name: "README.md", status: "已签入" },
+      ]),
+    );
+    // 提交记录：最早一条仍是 2002-09-02 chenhao (0203)；10-17 chenhao 与 10-20 02:11 zhaoming v1.4 关键行保留
+    const commits = ch3.vss!.commits as Array<{ hash: string; author: string; message: string; time: string }>;
+    expect(commits[0]).toMatchObject({
+      hash: "c1a0f01",
+      author: "chenhao (0203)",
+      message: "init: import sys-audit",
+      time: "2002-09-02 09:40",
+    });
+    expect(commits).toEqual(
+      expect.arrayContaining([
+        { hash: "f5c2e18", author: "chenhao (0203)", message: "fix: export permission check", time: "2003-10-17 15:40" },
+        { hash: "b8e2c07", author: "zhaoming", message: "update filter.cpp (v1.4)", time: "2003-10-20 02:11" },
+      ]),
+    );
+    expect(commits.at(-1)!.hash).toBe("b8e2c07");
+    // 提交记录按时间升序，且最早一条 date 唯一（pz3-vss 答案线索不被稀释）
+    for (let i = 1; i < commits.length; i += 1) {
+      expect(commits[i - 1].time <= commits[i].time).toBe(true);
+    }
+    expect(commits.filter((commit) => commit.time.startsWith("2002-09-02"))).toHaveLength(1);
   });
 
   it("diff：左右文本；v0.9 活的转发目标 NORTHBRIDGE，v1.4 三行过滤逻辑被注释且块尾含 NORTHBRIDGE；不含“赵明/上面的要求”", () => {
@@ -730,6 +940,19 @@ describe("导出记录.csv（csvTable）：代表性数据与伪证线索", () =
     }
     expect(doc).not.toContain("NORTHBRIDGE");
   });
+
+  it("sys_events 最后写入提示字段（T-435：窗口顶部固定显示，不改 rows/关键数据）", () => {
+    const table = ch3.csvTable!;
+    expect(table.sysEventsFileId).toBe("sys_events.log");
+    expect(table.sysEventsLastWriteLabel).toBe("最后写入：2003-10-17 18:03");
+    // 对应的系统事件日志存在，且确实含 10-17 18:03 那条写入记录
+    const logFile = fileById(chapter03, "sys_events.log");
+    expect(logFile).toBeTruthy();
+    expect(logFile.content ?? "").toContain("2003-10-17 18:03");
+    // 字段只做展示提示，不改变关键数据
+    expect(table.rows.length).toBe(426);
+    expect(table.stats).toMatchObject({ totalRows: 30000, displayRows: 426, dateRange: ["2003-10-01", "2003-10-17"] });
+  });
 });
 
 describe("审计日志（auditLog）：代表性数据与真导出", () => {
@@ -785,7 +1008,7 @@ describe("审计日志（auditLog）：代表性数据与真导出", () => {
 });
 
 describe("审批单 / Outlook / 抽屉 / 合影对照", () => {
-  it("signature：三处日期、热点、hold 与页面图片", () => {
+  it("signature：三处日期、热点、click 确认与页面图片", () => {
     const sig = ch3.signature!;
     expect(sig).toMatchObject({
       fileId: "审批单_扫描.pdf",
@@ -794,11 +1017,16 @@ describe("审批单 / Outlook / 抽屉 / 合影对照", () => {
       pencilDate: "10.20",
       handwritingDate: "10-18",
       hotspot: { x: 0.74, y: 0.8, radius: 0.09 },
+      trigger: "click",
+      confirmHint: "点击确认",
       holdMs: 1500,
       puzzleId: "pz3-signature",
       flag: "signatureFound",
       noteLine: "他们连签字都是打印的。",
     });
+    // 热点范围合理：能点中手写/印章区域，但不会大到整页都能点
+    expect(sig.hotspot.radius).toBeGreaterThanOrEqual(0.07);
+    expect(sig.hotspot.radius).toBeLessThanOrEqual(0.1);
     expect(sig.pages).toEqual([
       { page: 1, src: "/content-assets/chapter-03/approval_scan_p1.png", label: "第 1 页" },
       { page: 2, src: "/content-assets/chapter-03/approval_scan_p2.png", label: "第 2 页" },
@@ -811,10 +1039,11 @@ describe("审批单 / Outlook / 抽屉 / 合影对照", () => {
     expect(ch3.signature!.pencilDate).not.toBe(ch3.signature!.handwritingDate);
   });
 
-  it("outlook：3 封未读 + 被删邮件 + scanpst 修复 + 通话记录", () => {
+  it("outlook：3 封未读关键邮件 + 日常邮件 + 被删邮件 + scanpst 修复 + 通话记录", () => {
     const outlook = ch3.outlook!;
     expect(outlook.fileId).toBe("outlook");
-    expect(outlook.inbox).toEqual([
+    // 原 3 封关键/氛围邮件逐字保留
+    const keyMails = [
       {
         from: "IT 服务台",
         to: "chenhao@hy-local.internal",
@@ -839,7 +1068,54 @@ describe("审批单 / Outlook / 抽屉 / 合影对照", () => {
         body: "舅舅你看我的画！",
         unread: true,
       },
-    ]);
+    ];
+    expect(outlook.inbox).toEqual(expect.arrayContaining(keyMails));
+    // T-433：收件箱扩充为生活/行政/同事日常邮件（保留 3 封未读关键邮件）
+    expect(outlook.inbox).toHaveLength(16);
+    const unreadMails = outlook.inbox.filter((mail) => mail.unread === true);
+    expect(unreadMails).toHaveLength(3);
+    expect(unreadMails).toEqual(expect.arrayContaining(keyMails));
+    // 收件箱按时间倒序（最新在上）
+    for (let i = 1; i < outlook.inbox.length; i += 1) {
+      expect(outlook.inbox[i - 1].time >= outlook.inbox[i].time).toBe(true);
+    }
+    for (const mail of outlook.inbox) {
+      expect(mail.from.length).toBeGreaterThan(0);
+      expect(mail.subject.length).toBeGreaterThan(0);
+      expect(mail.body.length).toBeGreaterThan(0);
+      expect(mail.to).toBe("chenhao@hy-local.internal");
+      expect(mail.time).toMatch(/^2003-\d{2}-\d{2} \d{2}:\d{2}$/);
+    }
+    const allMail = outlook.inbox.map((mail) => `${mail.from}\n${mail.subject}\n${mail.body}`).join("\n");
+    // 行政/IT
+    for (const kw of [
+      "月饼券",
+      "团建",
+      "考勤",
+      "电脑资产登记",
+      "加班餐券",
+      "体检",
+    ]) {
+      expect(allMail, `缺行政/IT 日常：${kw}`).toContain(kw);
+    }
+    // 同事
+    for (const kw of ["拼单", "导出记录怎么看", "第一个到", "周会材料"]) {
+      expect(allMail, `缺同事日常：${kw}`).toContain(kw);
+    }
+    // 生活
+    for (const kw of ["广东", "加班", "幼儿园", "粉色发卡", "工资", "房租", "水电", "云岭城市信用社"]) {
+      expect(allMail, `缺生活日常：${kw}`).toContain(kw);
+    }
+    // 工作（林工/周工）
+    for (const kw of ["导出权限那事你签了没", "过滤内部互传", "最近别用邮箱聊别的"]) {
+      expect(allMail, `缺工作日常：${kw}`).toContain(kw);
+    }
+    // 新增邮件不泄露答案/真实外链
+    for (const mail of outlook.inbox.filter((item) => item.unread === false)) {
+      expect(mail.body).not.toContain("1998");
+      expect(mail.body).not.toMatch(/https?:\/\//);
+      expect(mail.body).not.toContain(".com");
+    }
     expect(outlook.deletedMail).toMatchObject({
       from: "陈浩",
       to: "（未发送）",
@@ -1074,81 +1350,143 @@ describe("结局层（ending）与 clueEmail", () => {
     expect(ch3.ending!.claudeLines.some((line) => line.includes("不在名单上"))).toBe(false);
   });
 
-  it("搜索：12 个可搜词（4 主线 + 8 彩蛋）、周工 0 条、主线/彩蛋结果逐字", () => {
+  it("搜索配置（§18.1）：新结构、24–30 篇语料、热搜词与里程碑、旧结构已移除", () => {
     const search = ch3.ending!.search;
     expect(search.placeholder).toBe("搜索…");
     expect(search.noResultText).toBe("没有找到相关结果");
-    expect(search.mainKeywords).toEqual([
-      { id: "hongyuan", keyword: "宏远科技" },
-      { id: "wk01", keyword: "WK-01" },
-      { id: "zhougong", keyword: "周工" },
-      { id: "chenhao", keyword: "陈浩" },
-    ]);
-    expect(search.bonusKeywords).toHaveLength(8);
-    expect(search.bonusKeywords.map((item) => item.keyword)).toEqual([
-      "林向东",
-      "清道夫",
-      "贝克街",
-      "煤球",
-      "陈玉兰",
-      "老特拉福德",
-      "still here",
-      "周一是谁",
-    ]);
-    expect(search.mainKeywords.length + search.bonusKeywords.length).toBe(12);
-    expect(search.results).toHaveLength(12);
+    expect(search.resultCountTemplate).toBe("找到 {n} 条相关结果");
+    const rawSearch = search as unknown as Record<string, unknown>;
+    expect("mainKeywords" in rawSearch).toBe(false);
+    expect("bonusKeywords" in rawSearch).toBe(false);
+    expect("results" in rawSearch).toBe(false);
 
-    const allKeywords = [...search.mainKeywords, ...search.bonusKeywords].map((item) => item.keyword);
-    expect(search.results.map((result) => result.keyword).sort()).toEqual([...allKeywords].sort());
-    for (const result of search.results) {
-      const meta = [...search.mainKeywords, ...search.bonusKeywords].find((item) => item.keyword === result.keyword)!;
-      expect(result.id).toBe(meta.id);
-      expect(result.main).toBe(search.mainKeywords.some((item) => item.id === meta.id));
+    expect(search.hotKeywords.length).toBeGreaterThanOrEqual(6);
+    expect(search.hotKeywords.length).toBeLessThanOrEqual(10);
+    expect(search.milestones).toEqual({
+      hongyuan: "hongyuan-main",
+      wk01: "wk01-notice",
+      chenhao: "chenhao-post",
+      zhougong: "ZERO_RESULT",
+    });
+
+    expect(search.pages.length).toBeGreaterThanOrEqual(24);
+    expect(search.pages.length).toBeLessThanOrEqual(30);
+    const ids = search.pages.map((page) => page.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const page of search.pages) {
+      for (const key of ["id", "title", "source", "date", "url", "snippet"] as const) {
+        expect(typeof page[key], `${page.id}.${key}`).toBe("string");
+        expect((page[key] as string).trim().length, `${page.id}.${key}`).toBeGreaterThan(0);
+      }
+      expect(Array.isArray(page.tags), `${page.id}.tags`).toBe(true);
+      expect(page.tags.length, `${page.id}.tags`).toBeGreaterThan(0);
+      expect(page.tags.every((tag) => typeof tag === "string" && tag.trim().length > 0), `${page.id}.tags`).toBe(true);
+      expect(Array.isArray(page.body), `${page.id}.body`).toBe(true);
+      expect(page.body.length, `${page.id}.body 段数`).toBeGreaterThanOrEqual(2);
+      expect(page.body.length, `${page.id}.body 段数`).toBeLessThanOrEqual(6);
+      expect(page.body.every((p) => typeof p === "string" && p.trim().length > 0), `${page.id}.body`).toBe(true);
+      expect(page.url, `${page.id}.url`).toMatch(/^http:\/\/[a-z0-9.-]+\.example\/\S*$/);
+      expect(typeof page.kind, `${page.id}.kind`).toBe("string");
     }
+  });
 
-    const byId = (id: string): Ch3SearchResult => {
-      const result = search.results.find((item) => item.id === id);
-      if (!result) throw new Error(`missing search result ${id}`);
-      return result;
+  it("搜索语料：关键三页（主报道 / WK-01 通报 / 陈浩帖）与主题覆盖", () => {
+    const search = ch3.ending!.search;
+    const pageText = (page: Ch3SearchPage): string =>
+      [page.title, page.tags.join(" "), page.snippet, page.body.join(" "), page.source].join(" ").toLowerCase();
+    const searchable = (query: string): Ch3SearchPage[] => {
+      const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+      return search.pages.filter((page) => tokens.some((token) => pageText(page).includes(token)));
+    };
+    const pageById = (id: string): Ch3SearchPage => {
+      const page = search.pages.find((item) => item.id === id);
+      if (!page) throw new Error(`missing search page ${id}`);
+      return page;
     };
 
-    // 周工：真的 0 条（不得给联想/提示）
-    expect(byId("zhougong").items).toEqual([]);
-    expect(byId("linxiangdong").items).toEqual([]);
-    expect(byId("stillhere").items).toEqual([]);
-    expect(byId("zhouyishi").items).toEqual([]);
+    // 主报道：dynamic + kind main；静态内容包含足够可检索词，不锁结局定论
+    const main = pageById("hongyuan-main");
+    expect(main.dynamic).toBe(true);
+    expect(main.kind).toBe("main");
+    expect(main.dynamicTitleBody).toBe(true);
+    expect(search.milestones.hongyuan).toBe(main.id);
+    const mainText = JSON.stringify(main);
+    for (const kw of ["宏远科技", "宏远", "日志系统", "数据外送", "一审", "开庭", "到庭", "未到庭", "审计", "赵明", "2004", "证据", "材料"]) {
+      expect(mainText, `主报道静态索引缺少 ${kw}`).toContain(kw);
+    }
+    expect(mainText).not.toContain("三名责任人到庭");
 
-    // 宏远科技：4 条列表（主报道 + 简讯 + 简讯 + 评论）
-    const hongyuan = byId("hongyuan").items;
-    expect(hongyuan).toHaveLength(4);
-    expect(hongyuan[0].dynamic).toBe(true);
-    expect(hongyuan[1].title).toBe("宏远科技前员工林向东失联案至今未有公开进展。");
-    expect(hongyuan[2].title).toBe("宏远科技回应：相关情况以有关部门通报为准。");
-    expect(hongyuan[3].title).toBe("一份签字，一条通道，一家在 2005 年注销的公司。");
-
-    // WK-01 内部通报全文（经办人：（空））
-    const wk01 = byId("wk01").items;
-    expect(wk01).toHaveLength(1);
-    expect(wk01[0].body).toBe(
+    // WK-01 内部通报（逐字沿用）
+    const wk01 = pageById("wk01-notice");
+    expect(wk01.kind).toBe("notice");
+    expect(search.milestones.wk01).toBe(wk01.id);
+    expect(wk01.body.join("\n")).toBe(
       "内部通报\n编号：WK-01-C\n经查，2003 年 10 月至 11 月，宏远科技存在日志系统违规外送数据问题。\n相关材料由一名工作人员（编号 WK-01）协助提供。\n该人员已按要求注销身份。\n经办人：（空）",
     );
-    expect(wk01[0].body.endsWith("经办人：（空）")).toBe(true);
+    expect(wk01.body.at(-1)).toBe("经办人：（空）");
+    for (const tag of ["WK-01", "WK01", "内部通报", "协助调查", "编号"]) {
+      expect(wk01.tags).toContain(tag);
+    }
 
-    // 陈浩：2019 旧论坛帖（彩蛋）
-    const chenhao = byId("chenhao").items;
-    expect(chenhao).toHaveLength(1);
-    expect(chenhao[0].body).toBe(
+    // 陈浩 2019 旧论坛帖（逐字沿用）
+    const chenhao = pageById("chenhao-post");
+    expect(chenhao.kind).toBe("forum");
+    expect(search.milestones.chenhao).toBe(chenhao.id);
+    expect(chenhao.body.join("\n")).toBe(
       "主题：有没有在宏远科技待过的？\n楼主：老陈\n时间：2019-06-11\n那家公司啊，我待过。",
     );
+    for (const tag of ["陈浩", "旧论坛", "老陈", "2019", "宏远科技"]) {
+      expect(chenhao.tags).toContain(tag);
+    }
 
-    // 彩蛋结果
-    expect(byId("qingdaofu").items.map((item) => item.snippet)).toEqual(["宏远科技已于 2005 年注销，清算完毕。"]);
-    expect(byId("bakerstreet").items.map((item) => item.snippet)).toEqual(["周末去贝克街转了转，人真多。"]);
-    expect(byId("meiqiu").items.map((item) => item.snippet)).toEqual(["我家煤球只吃这一款。"]);
-    expect(byId("chenyulan").items.map((item) => item.snippet)).toEqual(["陈玉兰 300 元"]);
-    expect(byId("oldtrafford").items.map((item) => item.snippet)).toEqual([
-      "2003 年 2 月 15 日，老特拉福德，足总杯第五轮。",
-    ]);
+    // 既有彩蛋落点保留（不同主题的静态页）
+    expect(pageById("deregister-notice-2005").snippet).toBe("宏远科技已于 2005 年注销，清算完毕。");
+    expect(pageById("baker-street-trip-2013").snippet).toBe("周末去贝克街转了转，人真多。");
+    expect(pageById("catfood-ad-2011").snippet).toBe("我家煤球只吃这一款。");
+    expect(pageById("donation-list-2016").snippet).toBe("陈玉兰 300 元");
+    expect(pageById("cup-oldtrafford-2003").snippet).toBe("2003 年 2 月 15 日，老特拉福德，足总杯第五轮。");
+
+    // 任意查询（按 §18.1 的任一 token 命中即入结果）都能搜到相关页面
+    for (const query of [
+      "宏远", "审计 宏远", "外送 数据", "WK01", "陈浩", "猫粮", "足总杯", "贝克街", "煤球",
+      "陈玉兰", "老特拉福德", "清道夫", "咨询费", "机房", "注销", "经营异常", "招聘",
+      "匿名材料", "番茄炒蛋", "MP3", "网吧", "林工", "周某",
+    ]) {
+      expect(searchable(query).length, `“${query}”应有结果`).toBeGreaterThan(0);
+    }
+    for (const hot of search.hotKeywords) {
+      expect(searchable(hot).length, `热搜词“${hot}”应有结果`).toBeGreaterThan(0);
+    }
+
+    // “周工 / 周一” 在语料中 0 命中；still here / 林向东 保持 0 条；不得有任何联想词
+    expect(searchable("周工")).toEqual([]);
+    expect(searchable("周一")).toEqual([]);
+    expect(searchable("still here")).toEqual([]);
+    expect(searchable("林向东")).toEqual([]);
+  });
+
+  it("搜索语料硬性约束：pages/hotKeywords 不含周工/周一/still here/林向东/红线/答案串/真实域名", () => {
+    const search = ch3.ending!.search;
+    const corpus = JSON.stringify(search.pages) + JSON.stringify(search.hotKeywords);
+    for (const word of ["周工", "周一", "still here", "林向东", "宏业科技"]) {
+      expect(corpus.split(word).length - 1, `搜索语料不应出现 ${word}`).toBe(0);
+    }
+    expect(corpus.toLowerCase()).not.toContain("northbridge consulting ltd.");
+    const forbidden = [
+      "致敬", "英雄", "奉献", "不会被忘记", "国家不会忘记", "旗帜", "宣誓", "敬礼", "蜡烛",
+      "纪念碑", "抓了", "判了", "牺牲", "篡改", "伪造证据", "栽赃", "记住她", "不要忘记", "胜利",
+      "你是不是想搜", "相关搜索", "第二季", ".com",
+    ];
+    for (const word of forbidden) {
+      expect(corpus.split(word).length - 1, `搜索语料不应出现 ${word}`).toBe(0);
+    }
+    for (const needle of [
+      "980604", "20020902", "20031017", "20031114", "20031022", "20031018",
+      "1017", "1114", "1022", "1018", "1998",
+    ]) {
+      expect(corpus.split(needle).length - 1, `搜索语料不应出现答案串 ${needle}`).toBe(0);
+    }
   });
 
   it("新闻标题矩阵（4 条）、正文三档 × 4 组合（占位符 {来源}/{署名}，≤120 字）、来源/化名措辞", () => {
@@ -1207,20 +1545,93 @@ describe("结局层（ending）与 clueEmail", () => {
     }
     // 洞察/还原档正文均不出现“胜利”
     expect(JSON.stringify(news)).not.toContain("胜利");
+
+    // 动态矩阵全量替换：12 种通道组合 × 3 档 × 3 渠道 × 2 署名
+    const comboToKey = (combo: string): string => {
+      const pair = combo.split("+").sort().join("+");
+      if (pair === "A+B") return "AB";
+      if (pair === "A+C") return "AC";
+      if (pair === "A+D" || pair === "B+D") return "AD";
+      return "default";
+    };
+    const allCombos = [
+      "A+B", "B+A", "A+C", "C+A", "A+D", "D+A",
+      "B+C", "C+B", "B+D", "D+B", "C+D", "D+C",
+    ];
+    let renderedCount = 0;
+    for (const combo of allCombos) {
+      const key = comboToKey(combo);
+      for (const tier of ["insight", "restore", "price"]) {
+        const template = news.bodies[tier][key];
+        for (const sourceKey of ["laok", "public", "keep"]) {
+          for (const nameKey of ["zhougong", "anonymous"]) {
+            const rendered = template
+              .replaceAll("{来源}", news.sourcePrefix[sourceKey])
+              .replaceAll("{署名}", news.nameText[nameKey]);
+            const label = `${combo}/${tier}/${sourceKey}/${nameKey}`;
+            expect(rendered, label).not.toContain("{");
+            expect(rendered, label).not.toContain("}");
+            expect(rendered, label).not.toContain("据据");
+            expect(rendered.startsWith("据"), label).toBe(true);
+            expect([...rendered].length, `${label} 字数 ≤120`).toBeLessThanOrEqual(120);
+            renderedCount += 1;
+          }
+        }
+      }
+    }
+    expect(renderedCount).toBe(12 * 3 * 3 * 2);
   });
 
-  it("每年一条 commit、收束三行、三档末屏与阈值", () => {
+  it("年度 commits 改版（§19.1）：2004–2026 共 23 条连续、每年内容不同、still here 仅 3 条、2026 自动化任务", () => {
     const ending = ch3.ending!;
-    expect(ending.commits).toEqual({
-      repoId: "wk-01",
-      startYear: 2004,
-      endYear: 2026,
-      date: "02-15",
-      time: "03:12",
-      message: "still here",
-      author: "zhouyi",
-      currentAuthor: "（自动化任务）",
-    });
+    const commits = ending.commits;
+    expect(commits.repoId).toBe("wk-01");
+    expect(commits.date).toBe("02-15");
+    expect(commits.time).toBe("03:12");
+    expect(commits.entries).toHaveLength(23);
+    expect(commits.entries.map((entry) => entry.year)).toEqual(
+      Array.from({ length: 23 }, (_, index) => 2004 + index),
+    );
+    for (const entry of commits.entries) {
+      expect(typeof entry.author, `${entry.year}.author`).toBe("string");
+      expect(entry.author.trim().length, `${entry.year}.author`).toBeGreaterThan(0);
+      expect(typeof entry.message, `${entry.year}.message`).toBe("string");
+      expect(entry.message.trim().length, `${entry.year}.message`).toBeGreaterThan(0);
+      expect(entry.date ?? commits.date, `${entry.year}.date`).toBe("02-15");
+      expect(entry.time ?? commits.time, `${entry.year}.time`).toBe("03:12");
+      if (entry.detail !== undefined) {
+        expect(typeof entry.detail, `${entry.year}.detail`).toBe("string");
+        expect(entry.detail.trim().length, `${entry.year}.detail`).toBeGreaterThan(0);
+      }
+    }
+
+    const still = commits.entries.filter((entry) => entry.message === "still here");
+    expect(still).toHaveLength(3);
+    expect(still.map((entry) => entry.year)).toEqual([2004, 2013, 2026]);
+    expect(still[0].author).toBe("zhouyi");
+    expect(still[1].author).toBe("zhouyi");
+    expect(still[2].author).toBe("（自动化任务）");
+
+    const others = commits.entries.filter((entry) => entry.message !== "still here");
+    expect(others).toHaveLength(20);
+    expect(new Set(others.map((entry) => entry.message)).size).toBe(20);
+    expect(others.every((entry) => entry.author === "zhouyi")).toBe(true);
+    expect(commits.entries.at(-1)).toMatchObject({ year: 2026, author: "（自动化任务）", message: "still here" });
+
+    // 其余年份与 wk-01 仓库文件呼应（detail 可选但存在时像真实维护提交）
+    expect(others.filter((entry) => typeof entry.detail === "string").length).toBeGreaterThan(0);
+
+    const commitText = JSON.stringify(commits);
+    for (const word of ["周工", "周一", "林向东", "宏业科技", "致敬", "英雄", "奉献", "不会被忘记", "国家不会忘记", "旗帜", "宣誓", "敬礼", "蜡烛", "纪念碑", "抓了", "判了", "牺牲", "篡改", "伪造证据", "栽赃", "记住她", "不要忘记", "胜利", ".com", "http://", "https://"]) {
+      expect(commitText.split(word).length - 1, `commits 不应出现 ${word}`).toBe(0);
+    }
+    for (const needle of ["980604", "20020902", "20031017", "20031114", "20031022", "20031018", "1017", "1114", "1022", "1018", "1998"]) {
+      expect(commitText.split(needle).length - 1, `commits 不应出现答案串 ${needle}`).toBe(0);
+    }
+  });
+
+  it("收束三行、三档末屏与阈值", () => {
+    const ending = ch3.ending!;
     expect(ending.closingLines).toEqual(["资料里没有她的名字。", "她没想让谁记住。", "事做完了。"]);
     expect(ending.emptyChairLines).toEqual([
       "2003 年 11 月 14 日 16:41，有人在这张椅子上坐下，然后再没回来。",
@@ -1234,6 +1645,48 @@ describe("结局层（ending）与 clueEmail", () => {
     expect(JSON.stringify(ending.endings)).not.toContain("胜利");
   });
 
+  it("2026 桌面配置（desktop）与黑猫第二季引子（seasonTwoHook）完整、合规", () => {
+    const ending = ch3.ending!;
+    expect(ending.desktop).toEqual({
+      wallpaper: "modern-2026",
+      taskbarLabel: "2026",
+      icons: ["此电脑", "浏览器", "我的文档", "回收站", "猫.exe"],
+    });
+    expect(ending.desktop.icons).toContain("浏览器");
+    expect(ending.desktop.icons).toContain("猫.exe");
+    expect(ending.desktop.wallpaper).not.toBe("desk-frozen");
+    expect(ending.desktop.taskbarLabel).toBe("2026");
+
+    const hook = ending.seasonTwoHook;
+    expect(hook).toEqual({
+      triggerFlag: "closingSeen",
+      flag: "seasonTwoHookSeen",
+      windowTitle: "未知来源的邮件附件",
+      documentTitle: "入职确认书",
+      company: "启明信息科技有限公司",
+      documentLines: [
+        "新员工：________",
+        "岗位：系统运维（试用期三个月）",
+        "备注：",
+        "“你我都清楚，按流程来就好。”",
+        "“顺便说一句，你查到的，是我们愿意让你查到的。”",
+      ],
+      documentFooter: "（这封邮件没有发件人地址。）",
+      stampText: "已阅",
+      catLines: ["她把这双眼睛留给你了。", "下一个，换我陪你走。"],
+      replayHint: "点击黑猫再听一次",
+    });
+    expect(hook.documentLines.join("")).toContain("按流程");
+    expect(hook.documentLines.join("")).toContain("你我都清楚");
+    expect(hook.catLines).toHaveLength(2);
+    expect(ch3.flags).toContain(hook.flag);
+
+    const hookText = JSON.stringify(hook);
+    for (const word of ["第二季", "付费", "周工", "周一", "致敬", "英雄", "奉献", "不会被忘记", "国家不会忘记", "旗帜", "宣誓", "敬礼", "蜡烛", "纪念碑", "抓了", "判了", "牺牲", "篡改", "伪造证据", "栽赃", "记住她", "不要忘记", "胜利", ".com", "http://"]) {
+      expect(hookText.split(word).length - 1, `seasonTwoHook 不应出现 ${word}`).toBe(0);
+    }
+  });
+
   it("clueEmail：主题“这台电脑我留着”、三行信（无署名）、headerText、requiredFlag=submitted", () => {
     expect(ch3.clueEmail).toEqual({
       subject: "这台电脑我留着",
@@ -1245,18 +1698,19 @@ describe("结局层（ending）与 clueEmail", () => {
     expect(ch3.clueEmail!.text).not.toContain("——");
   });
 
-  it("flags 清单包含 §13.2 全部 flag（30 项，含 bridgeRevised / auditRedundantCount）", () => {
+  it("flags 清单包含 §13.2 全部 flag + seasonTwoHookSeen（31 项）", () => {
     const expected = [
       "chenLoggedIn", "loginFailCount", "bootFirstTry", "sessionOpened", "vssRestored", "vssFailCount",
       "filterDiffed", "pivotFound", "forgeryFound", "realExportFound", "signatureFound", "outlookRepaired",
       "drawerOpened", "linNoteFound", "photoCompared", "chainBuilt", "bridgeChoice", "submitted",
       "endingChosen", "archiveNamed", "claudeSeen", "newsSearched", "commitSeen", "debugSeen", "catCarried",
-      "endingSeen", "closingSeen", "clueEmailSent", "bridgeRevised", "auditRedundantCount",
+      "endingSeen", "closingSeen", "clueEmailSent", "bridgeRevised", "auditRedundantCount", "seasonTwoHookSeen",
     ];
-    expect(expected).toHaveLength(30);
+    expect(expected).toHaveLength(31);
     expect(ch3.flags).toEqual(expected);
     expect(ch3.flags).toContain("bridgeRevised");
     expect(ch3.flags).toContain("auditRedundantCount");
+    expect(ch3.flags).toContain("seasonTwoHookSeen");
   });
 });
 
@@ -1286,8 +1740,13 @@ describe("第三章红线与答案安全扫描", () => {
     for (const word of forbidden) {
       expect(rawChapter03Text.split(word).length - 1, `chapter-03 不应出现 ${word}`).toBe(0);
     }
-    // 真实机构/真实域名不得出现
-    expect(rawChapter03Text).not.toMatch(/https?:\/\//);
+    // 真实机构/真实域名不得出现：若出现链接，只能是虚构 .example 域名（§18.1 搜索语料）
+    const urls = Array.from(rawChapter03Text.matchAll(/https?:\/\/[^\s"'<>\\]+/g)).map((match) => match[0]);
+    expect(urls.length).toBeGreaterThanOrEqual(24);
+    for (const url of urls) {
+      const host = new URL(url).hostname;
+      expect(host.endsWith(".example"), `非虚构域名：${url}`).toBe(true);
+    }
     expect(rawChapter03Text).not.toContain(".com");
   });
 
@@ -1380,7 +1839,17 @@ describe("第二章 → 第三章入口增量（chapter-02）", () => {
     const wk01 = site.projects.find((project) => project.id === "wk-01")!;
     expect(wk01.visibility).toBe("private");
     expect(wk01.owner).toBe("wk01");
-    expect(wk01.commits!.map((commit) => commit.author)).toEqual(["wk01", "wk01"]);
+    // T-432/§15.1：wk-01 master 扩充实化（zhouyi 日常提交 + wk01 两条归档提交），核心交接提交保留
+    const masterCommits = wk01.commits!;
+    expect(masterCommits.length).toBeGreaterThanOrEqual(8);
+    expect(masterCommits.filter((commit) => commit.author === "zhouyi").length).toBeGreaterThanOrEqual(6);
+    expect(masterCommits.filter((commit) => commit.author === "wk01")).toHaveLength(2);
+    expect(masterCommits.map((commit) => commit.message)).toEqual(
+      expect.arrayContaining(["init: 私人归档", "add: handover.part1"]),
+    );
+    for (let i = 1; i < masterCommits.length; i += 1) {
+      expect(masterCommits[i - 1].time <= masterCommits[i].time).toBe(true);
+    }
 
     const branches = wk01.branches as unknown as Array<{
       name: string;
@@ -1489,6 +1958,10 @@ describe("第三章占位图片资产", () => {
       width: 800,
       height: 1100,
     });
+    // T-435 重画后的第 2 页（手写日期缩小、模糊并被公章覆盖）：只需确认已替换为新图，不绑定具体字节。
+    const scanP2 = fs.readFileSync(path.join(CHAPTER_03_ASSETS, "approval_scan_p2.png"));
+    const scanP2Hash = crypto.createHash("sha256").update(scanP2).digest("hex");
+    expect(scanP2Hash).not.toBe("dc77feb52c48fa429c79845e42a46e29ed06e9060046eafba4172e3248fd5074");
     expect(pngSize(fs.readFileSync(path.join(CHAPTER_03_ASSETS, "team_photo.png")))).toEqual({
       width: 640,
       height: 360,

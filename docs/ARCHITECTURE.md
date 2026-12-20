@@ -1122,7 +1122,7 @@ CREATE TABLE IF NOT EXISTS leaderboard (
   - `auditExe`: `{ fileId, title:"audit.exe"（文件 showIf forgeryFound；check/commit 仅允许证据文件夹中当前可见的卡）, prompt:"audit>", cards:[{ id:1..7, title, content, checkLine, forgedFlag?:"forgeryFound" }], required:[2,3,5], forbidden:[4], redundant:[1,6,7], rejections:{ missing2:"…", missing3:"…", missing5:"…", has4:"…" }, successText:"证据链成立。", redundantText:"冗余项 {n} 个", puzzleId:"pz3-audit", flag:"chainBuilt", debug:{ trigger:"debug", lines:[…], flag:"debugSeen" } }`；命令：help / load evidence / check <n> / commit / debug / exit；commit 时把当前载入卡号排序 join(",") 作为 input 调 validate（服务端按 cardSet 判定；但需前端本地先判断驳回理由优先顺序：含4→缺2→缺3→缺5，命中则显示对应 rejection 不调用/或调用；建议：先走本地驳回理由展示，只有当集合满足 required 且不含 forbidden 时调 validate 确认成功后写 flag；冗余卡允许并显示 redundantText）。注意 pz3-audit 的 answer 仍只在服务端。
   - `bridge`: `{ title:"外发通道", headerLines:[…], question:"通道只够送两句话。你想让他们先看见什么？", options:[{id:"A",text},…D], maxSelect:2, terminal:{ title:"2026 · 远程终端", notice:"此处不支持粘贴", prompt:"输入：", formatErrorText:"格式：A+B" }, puzzleId:"pz3-bridge", flag:"submitted", choiceFlag:"bridgeChoice", receiptLines:[…], zhaomingMail:{ from,to,cc,subject,body }, channels:[{ id:"laok", label:"交给老K", text/receiptLines[] },{ id:"public", label:"公开", … },{ id:"keep", label:"留着", … }], choiceFlagName:"endingChosen", logout:{ line:"她说她该走了。" } }`；提交：选择 2 项 → 终端手抄输入规范化（如 `A+B` 或 `B+A`）→ validate(pz3-bridge, "A+B"/所选规范串) → 成功写 `submitted=true`、`bridgeChoice` 规范化（字母升序如 "A+B"）→ 显示回执、赵明邮件、渠道三选（写 endingChosen = laok|public|keep）。
   - `ending`: `{ archive:{ caseNo:"WK-01-C", lines:[…], nameHover:"不用记我。交给下一个。", remarkHover:"本人要求不记名。", placeholder:"（空）", options:[{ id:"zhougong", label:"周工" },{ id:"anonymous", label:"" }], invalidText:"这一栏只写一个称呼。", flag:"archiveNamed" }, claudeLines:[4 句], search:{ placeholder:"搜索…", noResultText:"没有找到相关结果", mainKeywords:[4 个], bonusKeywords:[8 个], results:[{ keyword, items:[{ id,title,snippet,body }] }…], news:{ titles:{ AB, AC, AD, default }, bodies:{ insight:{ AB, AC, AD, default }, restore:{…}, price:{…} }, sourcePrefix:{ laok:"一份匿名材料", public:"网络帖所述", keep:"未见来源的材料" }  // 正文模板为“据{来源}”，来源措辞不带“据”, nameText:{ zhougong:"一名化名周工的工作人员", anonymous:"一名不愿具名的工作人员" } } }, commits:{ repoId:"wk-01", startYear:2004, endYear:2026, date:"02-15", time:"03:12", message:"still here", author:"zhouyi", currentAuthor:"（自动化任务）" }, closingLines:[3], endings:{ insight:{ catLine:"她让我告诉你，别找她。" }, restore:{ catLine:"她说猫认人。" }, price:{ catLine:"" } }, scoreThresholds:{ insight:96, restore:75 } }`；章节 `clueEmail`: `{ subject, text(三行信), requiredFlag:"submitted", headerText:"这封信写于 2003 年。投递到 2026 年。收件人是此刻在看的你。" }`（`clueEmail.headerText` 为可选新字段，前端邮件页顶部显示）。
-- `flags`：`chenLoggedIn`、`loginFailCount`（第三章登录失败累计次数，供黑猫第 5 次失败提示；登录成功后不要清零）、`sessionOpened`、`vssRestored`、`vssFailCount`、`filterDiffed`、`pivotFound`、`forgeryFound`、`realExportFound`、`signatureFound`、`outlookRepaired`、`drawerOpened`、`linNoteFound`、`photoCompared`、`chainBuilt`、`bridgeChoice`、`submitted`、`endingChosen`、`archiveNamed`、`claudeSeen`、`newsSearched`（数组：`hongyuan`,`wk01`,`zhougong`,`chenhao`）、`commitSeen`、`debugSeen`、`catCarried`、`endingSeen`（本地存储跨周目三档记录亦可）、`bridgeRevised`（改选一次后为 true）、`auditRedundantCount`（ audits 通过时冗余卡数量）、`bootFirstTry`（首次登录一次答对快照，成就“不是意外”用）、`closingSeen`（收束黑屏播完）。跨章只读 `chapter-01.flags.commitForgedFound`、`chapter-02.flags.ghostEntryFound`（不写回）。
+- `flags`：`chenLoggedIn`、`loginFailCount`（第三章登录失败累计次数，供黑猫第 5 次失败提示；登录成功后不要清零）、`sessionOpened`、`vssRestored`、`vssFailCount`、`filterDiffed`、`pivotFound`、`forgeryFound`、`realExportFound`、`signatureFound`、`outlookRepaired`、`drawerOpened`、`linNoteFound`、`photoCompared`、`chainBuilt`、`bridgeChoice`、`submitted`、`endingChosen`、`archiveNamed`、`claudeSeen`、`newsSearched`（数组：`hongyuan`,`wk01`,`zhougong`,`chenhao`）、`commitSeen`、`debugSeen`、`catCarried`、`endingSeen`（本地存储跨周目三档记录亦可）、`bridgeRevised`（改选一次后为 true）、`auditRedundantCount`（ audits 通过时冗余卡数量）、`bootFirstTry`（首次登录一次答对快照，成就“不是意外”用）、`closingSeen`（收束黑屏播完）、`seasonTwoHookSeen`（§19 黑猫第二季引子已播放/已关闭）。跨章只读 `chapter-01.flags.commitForgedFound`、`chapter-02.flags.ghostEntryFound`（不写回）。
 - `hints`：第三章不配黑猫提示（可空）；黑猫台词由 agent 按 flags 触发（7 句 + 附加 2 句 + 跨章 1 句）。
 
 ### 13.3 服务端（后端）
@@ -1139,3 +1139,250 @@ CREATE TABLE IF NOT EXISTS leaderboard (
 - 第三章桌面：新增内置壁纸 `desk-frozen`；任务栏标签/时钟固定 16:40；程序图标按 programId 打开对应内置窗口/应用（`Iomega`、`VSS`、`diff-view`、`csv-table`、`audit-log`、`pdf-scan`、`outlook`、`scanpst`、`image-compare`、`audit-exe`、`drawer`、`cat-exe`）；文件属性支持 `createdAt`/`modifiedAt`/`sizeLabel`；私人物件/图片按内容显示（图片占位素材由内容提供）。
 - 各谜题交互与 flag 写入严格按 §13.2 配置与文案草案；`pz3-pivot` 答对只回“已标记”不得提示矛盾；`pz3-forgery` 只能由玩家主动打开属性/表格输入发现；`pz3-audit` CRT 绿字命令行；`debug` 隐藏房间；`pz3-bridge` 通道屏 32 字节 + 2026 只读终端手抄 + 回执 + 赵明邮件 + 渠道三选 + 注销序列；档案屏（周工/留空）→ 断电转场 → 2026 现代桌面（Claude 窗口三句 → 搜索 12 词/4 主词 → 0 条“周工”后第四句 → “还有一处。” → wk-01 每年 commit → 收束黑屏三行 → 结局三档末屏（黑猫台词/空椅子底稿）→ 猫.exe 跨屏 → 现实邮箱 clueEmail（顶部时间说明 + 三行信，每章一次））；结局三档按全章累计 stats 计算 score（insight>=96 / restore>=75 / price）；第三章成就（not-accident/not-fooled/own-walk/two-sentences/empty-chair）在结局/结算展示，不发“记住她”类成就；空椅子跨周目记录可用 localStorage 独立 key（重置进度不清）。
 - 反说教红线（对话框/文案扫描）：不得出现“致敬/英雄/奉献/不会被忘记/国家不会忘记/旗帜/宣誓/敬礼/蜡烛/纪念碑/抓了/判了/牺牲了/记住她/不要忘记”等词。
+
+---
+
+## 14. 第一章黑客控制台“密钥破解”数学阶段（2026-12-20 用户追加）
+
+- `chapter-01.hackerConsole.math`：`{ enabled: true, questionCount: 2, timeLimitSec: 45, wrongPenaltySec: 5, types: ["rsa","xor","congruence","checksum","radix"], title: "密钥破解", guideText, wrongText, timeoutText, skipLabel }`；`enabled:false` 时退回原三阶段。
+- 纯前端算法生成题（答案运行时计算，内容不含答案）：RSA（p,q∈11..31 素数、φ 120~300、e∈{3,5,7,11,13,17} 互素且 d≤100，求 d）、两位数十六进制异或、一次同余方程（m∈{17,19,23,26,29}）、4 字节异或校验和、进制转换。
+- 流程：注入短码正确后进入第 4 阶段；每题独立倒计时 45s；答错/换一题各扣 5s；答对进入下一题；超时或扣到 0 → 阶段失败可重试（新题/满时间，不写 flag、不计 wrongAttempts）；全部通过才写 `hackCompleted/imageMounted` 并进入第二章。
+
+---
+
+## 15. 内容丰富化（生活痕迹 + 剧情伏笔 + 名单碎片化，2026-12-20 用户确认）
+
+> 用户反馈：名单与 CodeHub 内容重复、线索文字偏少/背景单薄、不像正常使用者的记录。已确认：① wk-01 仓库扩充实化 + 名单改为真正互补的两半（合并才成完整名单）；② 三章 + 跨章通用生活化内容全部加厚；③ 生活痕迹 + 剧情伏笔结合；④ 背景与线索呈现优化，**不改任何谜题答案、谜题 id、通关流程**。
+
+### 15.1 名单碎片化（chapter-02）
+
+- `handover.part1`（wk-01 仓库文件 + 下载到桌面的同一内容）：**“名字”半张**——
+  ```
+  如果我出了事，请从这几个人查起。
+  —— 前半张：名字
+
+  1. 赵明
+  2. 小陈
+  3. 林工
+  4. 老K
+
+  （后半张我写在别处。）
+  ```
+- `handover.part2`（A: 软盘 `~$temp` 取消删除后）：**“他们各自负责什么”半张**——
+  ```
+  —— 后半张：他们各自负责什么
+
+  1. 清道夫项目负责人，负责“收尾”。
+  2. 导出权限的经手人。他电脑里有一份原始版本。
+  3. 他已经知道了，但他什么都没说。别让他卷进来。
+  4. 如果以上都不在了，找他。
+
+  密码我已经交给煤球了。它知道该带谁去。
+  他的卡在我这儿。我用不上，你拿去。
+  ```
+- `roster.md`（合并后 `名单.md`，`showIf handoverMerged`）仍为完整名单（与旧版一致，编号+姓名+描述成行，末行“另：他的卡在我这儿。我用不上，你拿去。”可选保留原样）；合并动画/逻辑不变（前端仍展示 roster.md 静态内容）。测试不再断言 `roster === part1+"\n"+part2`，改为断言“part1 仅名字半张、part2 仅描述半张、roster 为二者合并后的完整名单（含四个姓名与四段描述及末段）”。
+- `wk-01` 仓库扩充实化（仅 wk01 私有可见）：README（例如“周一自己的小工具与笔记”）、`notes/`（看球笔记、摘录、生活备忘等）、`tools/` 或 `scripts/`（无害的备份/整理小脚本）、`handover.part1`、其他历史文件；`commits` 增加若干条 2002–2003 的日常提交（保留原 1 条或调整；chapterEnd 仍动态追加 `still here`）；`issues` 1–3 条日常/交接说明；不写具体情报工作方法，不出现答案；下载文件仍为 `handover.part1`（`fileId:"handover.part1"`, `downloadable:true`）。
+
+### 15.2 丰富化原则
+
+- **只增不减**：不得修改/删除既有谜题答案、谜题 id、关键线索文件与关键线索文字（可润色使之更自然，但线索事实与答案不变）；不得改变 `work/` 24 份日志（数量/名称/内容体例）、第一章 `sys-audit` 恰好 3 条 commits、第三章 `evidence-1..7`/`audit_2003.log`/`导出记录.csv` 关键行/`vss.commits` 关键行/`写入清单.txt` 关键项等被测试与谜题依赖的内容（可在不破坏这些的前提下增补）。
+- **不提前剧透**：新增文件/内容不得让隐藏线索提前可见（沿用/匹配现有 showIf/阶段；`cat.exe`、`audit.exe`、`handover.part2`、`evidence` 等门控不变）。
+- **生活痕迹**：补充“正常人使用电脑”的记录——邮件往来（同事/行政/IT/家人/球友）、便签与待办、浏览器历史/收藏、下载记录、聊天记录（即时通讯）、购物/记账、读书笔记、看球笔记、加班/餐补、会议纪要、程序里的临时文件、回收站旧文件、CodeHub 仓库的日常 commits/issues/文档等；语言自然、有具体日期与细节，避免模板化。
+- **剧情伏笔**：新增内容可呼应前两章与第三章（如 0215 看球、1902/老特拉福德、小陈的签字与薇薇、周工“规矩/上面”、赵明的“按流程”、老K 草稿、煤球），但不得新增真实机构/真实案件/真实品牌/真实链接，不写周工的具体情报工作方法，不直白描写犯罪过程。
+- **红线**：第三章仍遵守反说教红线词；所有新内容不得包含任何谜题答案明文（含数字答案/口令/人名归案的“答案式”直接泄露，除既有故事文本）；脱敏与答案安全测试仍须通过。
+- **测试**：各章内容任务只更新对应章节的 server 测试断言（`chapterContent.test.ts` 第一章、`chapter02V03.test.ts`/`chapter02...` 第二章、`chapter03.test.ts` 第三章）；运行 `npm run typecheck && npm test`（至少 server + 相关 client）并报告任何失败，不修改 client 源码/测试（如 client 测试因内容计数变化失败，由总工另行派前端修复）。
+
+---
+
+## 16. 第二章 → 第三章 黑客程序小游戏（2026-12-20 用户确认）
+
+> 已确认：双击 `chen_ws.img` 不再直接挂载，而是打开「入侵程序」小游戏（3 关：进程点击 + 序列记忆 + 数学题）；中等难度 3 关可重试（总计约 1.5–2.5 分钟，失败/超时可无限重试，不写 flag、不计 `wrongAttempts`）；内容可配 + 算法生成（`enabled:false` 时退回原挂载进度条）。
+
+### 16.1 内容配置（chapter-02 顶层 `hackConsole`）
+
+```jsonc
+"hackConsole": {
+  "enabled": true,
+  "fileId": "chen_ws.img",
+  "title": "入侵程序 · CHEN-WS",
+  "targetLabel": "陈浩的工位机（2003-11-14 16:40 冻结）",
+  "successText": "会话已建立。正在挂载 chen_ws.img …",
+  "flag": "hackCompleted",
+  "stages": [
+    { "id": "process", "title": "[1/3] 进程清理", "guideText": "目标机被冻结保护占用。在倒计时内点掉所有闪烁的异常进程，避开正常进程（误点扣 3 秒）。",
+      "timeLimitSec": 20, "failText": "清理超时。重新试一次？", "retryLabel": "重试",
+      "processCount": 9, "anomalyCount": 3, "wrongPenaltySec": 3,
+      "processNames": ["kernel_tick", "iomega_svc", "outlook_agent", "audit_guard", "frozen_guard", "win_logon", "print_spooler", "disk_index", "clock_daemon", "vss_helper", "net_mount", "shell_ui"] },
+    { "id": "sequence", "title": "[2/3] 恢复会话", "guideText": "按闪烁顺序依次点出十六进制信号，重建会话序列。",
+      "timeLimitSec": 30, "failText": "会话序列错乱。重新来一次？", "retryLabel": "重试",
+      "rounds": 3, "startLength": 4, "lengthIncrement": 1, "flashMs": 550, "gapMs": 180, "wrongPenaltySec": 3, "alphabet": "0123456789ABCDEF" },
+    { "id": "math", "title": "[3/3] 密钥破解", "guideText": "通道还差最后一步：算出下面的密钥。",
+      "timeLimitSec": 45, "failText": "密钥破解超时。重新来一次？", "retryLabel": "重试",
+      "questionCount": 2, "wrongPenaltySec": 5, "wrongText": "密钥不对，再算一次。", "skipLabel": "换一题（-5 秒）",
+      "types": ["xor", "congruence", "checksum", "radix", "modinv"] }
+  ]
+}
+```
+
+### 16.2 前端行为
+
+- 入口：`chen_ws.img`（programId `mount-image`）双击时，若当前章节 `hackConsole.enabled === true` 且文件匹配 `fileId`（或 programId 匹配）且 `flags[hackConsole.flag] !== true` → 打开全屏/模态「入侵程序」覆盖层（复古黑客风，z-index 与第一章黑客控制台同层 1100，低于 DDoS；不调用 requestFullscreen、无真实网络/命令）；若 `enabled:false` 或缺少配置或已 `hackCompleted` → 直接走原 `mountImage` 挂载进度 → 进入 chapter-03。
+- 三关顺序执行（标题/引导/失败/重试文案取配置）：
+  1. **进程清理**：从 `processNames` 随机选 `processCount` 个进程显示为列表/网格（进程名、假 PID、状态）；其中随机 `anomalyCount` 个为“异常”（视觉闪烁/标红，需清晰可辨但无文字答案），倒计时 `timeLimitSec`；点击异常进程 → 标记已终止；点击正常进程 → 扣 `wrongPenaltySec`（不低于 0，扣到 0 即失败）；全部异常点完 → 通过；超时 → 失败界面（`failText` + `retryLabel` 重试：重新随机进程/异常、重置计时；不写 flag、不计 `wrongAttempts`）。
+  2. **恢复会话**：共 `rounds` 轮，第 r 轮序列长度 `startLength + r * lengthIncrement`，字符从 `alphabet` 随机；按 `flashMs` 逐个高亮显示（间隔 `gapMs`），全部显示后玩家通过键盘输入或屏幕十六进制键盘按钮按顺序录入（显示已输入进度）；输错 → 扣 `wrongPenaltySec`（扣到 0 失败）、清空当前输入并重播本轮序列（不换题）；输对 → 进入下一轮（轮间短暂提示）；全部轮完成 → 通过；总倒计时 `timeLimitSec`；超时 → 失败界面可重试（重开第 2 关：新序列、满时间能重置）。
+  3. **密钥破解**：复用第一章 `hackerMath` 生成/判定（新增题型 `modinv`：求 a 在模 m 下的乘法逆元，0<x<m；m 为小素数/26 等，a 与 m 互素），从 `types` 抽 `questionCount` 题；每题独立 `timeLimitSec`；答错/换一题扣 `wrongPenaltySec`；超时/扣到 0 失败可重试（新题、满时间）。交互/文案字段同第一章（wrongText/skipLabel）。
+- 三关全部通过：显示 `successText` → 写 `flags[hackConsole.flag]`（默认 hackCompleted）immediate → 关闭覆盖层并继续原有 `mountImage` 挂载进度（写 imageMounted、切换 chapter-03）。重试不限次数，全程不写任何 flag、不计 `wrongAttempts`、不影响活跃计时以外的统计。
+- 纯逻辑抽 lib（进程选择/点击判定、序列生成/回忆状态机、复用 hackerMath 含 modinv）便于测试；现有测试全部通过；不硬编码答案。
+
+### 16.3 服务端/内容
+
+- chapter-02 内容新增顶层 `hackConsole`（§16.1）；contentService 宽容接受未知顶层字段（如需最小校验可选）；无接口变更；`mountImage` 配置保留。
+
+---
+
+## 17. 第三章谜题 UX 改版（2026-12-20 用户反馈确认）
+
+> 用户反馈：导出记录（四十倍/伪证）不知道怎么找线索；签字单放大镜字太大、停留 1.5 秒不合理。已确认：不改答案、不加第三章提示；只改界面可发现性。
+
+### 17.1 导出记录.csv（`csvTable`）
+
+- 窗口顶部三个明显页签：【原始数据】【按目的地汇总】【按日期汇总】；原始数据页表头“条数”可点击排序（升/降序切换，指示箭头）；汇总页显示每个目的地的总条数/记录数、每个日期的总条数/操作人（由 rows 现算，无异常高亮、无“40 倍”提示）。
+- 【异常的那一天】输入框（`pivot.prompt`）固定显示在页签下方醒目位置（不再只在底部小字区）；`pz3-pivot` 成功仍只回 `pivot.successText`（“已标记”，不得提示矛盾）。
+- 伪证输入（`forgery.prompt`）在 pivot 成功后显示于同区域；`pz3-forgery` 成功后 40 倍行标 `forgedRowMarker`。
+- 窗口头部信息栏显示 `导出记录.csv` 的文件属性摘要（创建时间 / 修改时间 / 大小，来自文件 `meta.createdAt`/`meta.modifiedAt`/`meta.sizeLabel`）并提供【属性】按钮（复用 FilePropertiesDialog）；不做“矛盾”提示/高亮。
+- 打开 `sys_events.log`（内容文件 `sys_events.log`）时，窗口顶部固定显示内容配置 `csvTable.sysEventsLastWriteLabel`（如 `最后写入：2003-10-17 18:03`），其余日志行不高亮。内容 `csvTable` 新增可选字段：`sysEventsFileId`（默认 `"sys_events.log"`）、`sysEventsLastWriteLabel`。
+
+### 17.2 审批单_扫描.pdf（`signature`）
+
+- 重画 `chapter-03/assets/approval_scan_p2.png`：右下角手写 `10-18` 做小、做糊、被红色公章覆盖大半（不放大/不移动放大镜看不清；放大 2x+ 可辨）；页眉打印体 `2003-10-18` 与页边铅笔 `10.20` 保持为干扰项（正常大小、较清楚）。
+- 判定改为**点击确认**：`signature` 配置新增 `trigger: "click"`（默认/缺省 click）与 `confirmHint: "点击确认"`；调整 `hotspot` 使其对准新绘制的印章/手写日期位置；`holdMs` 保留字段但 click 模式下不再使用。
+- 前端：放大镜/准星移入 hotspot 时显示高亮环/十字准星与 `confirmHint` 小提示；在 hotspot 内点击 → 立即以规范化手写日期（YYYYMMDD）调用 `validate(puzzleId, input)` → 成功写 `signatureFound`（immediate）并显示已确认状态；移出/换页取消高亮；刷新保持；失败静默可再点。
+- 第三章继续不加提示（黑猫仍不提示）；攻略同步更新。
+
+---
+
+## 18. 第三章结局层 2026 搜索改版（2026-12-20 用户反馈确认）
+
+> 用户反馈：结局层不完善、新闻少、搜索不该要求正好输入那几个词，应像浏览器搜索。已确认：真搜索（任意词按相关度检索）；新闻/网页扩到 **24–30 篇**；主线改为“发现四类内容”推进；界面加结果计数 + 关键词高亮、更像真新闻的阅读页、热搜/推荐词（不做分页）。
+
+### 18.1 内容 schema（`chapter-03.ending.search` 重构）
+
+```jsonc
+"search": {
+  "placeholder": "搜索…",
+  "noResultText": "没有找到相关结果",
+  "resultCountTemplate": "找到 {n} 条相关结果",
+  "hotKeywords": ["宏远科技", "宏远科技 案", "WK-01", "陈浩", "清道夫", "林向东", "老特拉福德", "宏远科技 2004"],  // 热搜/推荐词（不得含“周工/周一/周某”等剧透词；可配置 6–10 个真实热词）
+  "pages": [
+    { "id": "hongyuan-main", "dynamic": true, "kind": "main",
+      "title": "…（动态条目：展示标题/正文由 §18.2 生成，此字段可放模板标题如“宏远科技案一审开庭”）",
+      "source": "滨海晚报", "date": "2004-03-16", "url": "http://newsarchive.example/2004/03/16/hongyuan-case",
+      "tags": ["宏远科技", "宏远", "日志系统", "数据外送", "起诉", "一审", "开庭", "审计", "赵明", "2004"],
+      "snippet": "…", "body": ["段落1", "段落2", "…"], "dynamicTitleBody": true },
+    { "id": "wk01-notice", "kind": "notice", "title": "内部通报（编号 WK-01-C）", "source": "内部通报", "date": "2004", "url": "http://archive.example/notice/WK-01-C",
+      "tags": ["WK-01", "WK01", "内部通报", "通报", "编号", "协助调查"],
+      "snippet": "…", "body": ["内部通报", "编号：WK-01-C", "…", "经办人：（空）"] },
+    { "id": "chenhao-post", "kind": "forum", "title": "有没有在宏远科技待过的？", "source": "旧论坛存档", "date": "2019-06-11", "url": "http://bbs.archive.example/thread/…", "tags": ["陈浩", "旧论坛", "宏远科技", "2019", "老陈"], "snippet": "那家公司啊，我待过。", "body": ["主题：有没有在宏远科技待过的？", "楼主：老陈", "时间：2019-06-11", "那家公司啊，我待过。"] },
+    … 共 24–30 篇（含以上 3 篇 + 其余静态新闻/评论/公告/论坛帖/广告/无关噪声）…
+  ],
+  "news": { /* 保留：titles{AB,AC,AD,default}、bodies{insight|restore|price}、sourcePrefix、nameText（主报道动态生成用） */ },
+  "milestones": { "hongyuan": "hongyuan-main", "wk01": "wk01-notice", "chenhao": "chenhao-post", "zhougong": "ZERO_RESULT" }
+}
+```
+
+- 语料要求：24–30 篇，覆盖主线（主报道、WK-01 通报、陈浩旧帖、林工失联/女员工/咨询费/机房刷卡等旧闻、公司注销、后续报道、评论、行业背景）与无关噪声（球赛/旅游/猫粮/招聘/天气/二手/广告/校园等，同样可被搜到）；每篇有来源/日期/URL（虚构域名）/标签/摘要/正文（正文应有 2–6 段，可读到“为什么搜到它”）；不含真实机构/品牌/外链；红线词仍禁止。
+- **“周工 / 周一” 必须 0 条**：所有页面 title/snippet/body/tags/source 不得出现子串 `周工`、`周一`（注意普通行文用“星期一/礼拜一”替代）；`still here`、`林向东` 建议也保持 0 条（可用“林某/林工/前员工”指代）；不得出现联想词/“你是不是想搜：周工”。
+- 搜索匹配算法（前端纯函数）：
+  - 归一化查询：trim、NFKC、转小写；按空白拆 token（中文也可直接作为子串）；空查询不搜索。
+  - 匹配：对每篇 page 在 title / tags / snippet / body 拼接文本 / source 中做子串匹配；**任一 token 命中即进入结果**（多 token 时按命中权重求和排序）：权重 title+tags 3、snippet 2、body 1、source 1（同 token 多次出现按出现次数小权重累计或封顶，实现自定）；全 token 命中的排在只命中部分的前面；同分按 date 降序、再按 id。
+  - 返回列表包含：title、source、date、url、snippet（把命中的 query token 用 `<mark>`/高亮片段包装，大小写不敏感；纯前端安全渲染，不 dangerouslySetInnerHTML）、score。
+  - 无任何命中 → `noResultText`。
+- 主线推进（“发现四类内容”）：`flags.newsSearched` 仍为数组，元素 id 为 `hongyuan`、`wk01`、`chenhao`、`zhougong`（保持与既有结算/agent/测试口径一致）：
+  - `hongyuan`：玩家打开/阅读主报道（`dynamic:true` 的 page，无论通过什么查询命中）；
+  - `wk01`：打开 `wk01-notice`；
+  - `chenhao`：打开 `chenhao-post`；
+  - `zhougong`：输入包含 `周工` 或 `周一` 的查询且结果为空（0 条）时立即记入，并触发 Claude 第四句 `她把自己删掉了。`（一次）；
+  - 四个 id 齐全后 Claude 说 `还有一处。` 并出现 `wk-01` 仓库入口（既有逻辑）；不再要求输入固定四个关键词。
+- 界面（`Chapter3EndingFlow`）：搜索首页显示搜索框 + 热搜/推荐词（hotKeywords 可点击直接搜）；结果页显示 `resultCountTemplate`（{n} 替换）与结果列表（关键词高亮、来源/日期/URL）；点击结果进入**新闻阅读页**（报头/来源/日期/标题/正文分段/返回结果列表/返回搜索）；主报道仍按 `bridgeChoice × tier × endingChosen × archiveNamed` 动态生成标题与正文（静态标题/正文仅作索引与回退）；`周工/周一` 查询只显示 `noResultText` 且无任何联想；Claude 小窗/“还有一处”/仓库/结局流程不变。
+
+### 18.2 验收增量
+
+1. 任意查询（如“宏远”“审计 宏远”“外送 数据”“WK01”“陈浩”“猫粮”“足总杯”）都能返回相关排序结果；结果数/高亮正确；无结果文案正确；不再依赖精确关键词。
+2. 搜“周工”“周一”（含组合查询）恒 0 条，无联想；触发 `zhougong` 里程碑与 Claude 第四句一次；语料全文 0 次“周工/周一”。
+3. 打开主报道/WK-01 通报/陈浩帖/零结果查询四种行为累计 `newsSearched` 四 id；齐全后“还有一处。”+ 每年 commit 解锁流程不变；刷新/重开持久化。
+4. 24–30 篇 page 均可在搜索命中；每篇阅读页展示正常；主报道动态矩阵（12 组合×3 档×3 渠道×2 署名）仍正确、无“据据”、无未替换占位符。
+5. 旧测试/前端测试同步更新并全通过；无答案/红线泄露；无真实外链请求。
+
+---
+
+## 19. 结局层完善：正常 2026 桌面 + 真搜索 + 年度提交改版 + 黑猫第二季引子（2026-12-20 用户反馈确认）
+
+> 用户反馈：仓库每年提交全是 `still here`；结局的 2026 桌面不像正常桌面；黑猫最后没有实际作用，应是第二季引子。已确认：① 年度提交内容各异、仅少数年份出现 `still here`；② 2026 结局层做成正常现代电脑桌面（壁纸+图标+任务栏+窗口）；③ 黑猫作为第二季引子——收束后回到 2026 桌面，自动出现一份来自另一家虚构公司的录用/签字文件（措辞与赵明如出一辙），黑猫给出温度/传承感台词；④ 搜索按 §18 改版一并实现。
+
+### 19.1 内容 schema（`chapter-03.ending` 增量）
+
+- `ending.search`：按 §18.1 重构（`pages` 24–30 篇、`hotKeywords`、`resultCountTemplate`、`milestones`；不再使用 mainKeywords/bonusKeywords/results 旧结构；主报道 `dynamic:true` 仍用 `ending.search.news` 模板）。
+- `ending.commits` 改版：
+  ```jsonc
+  "commits": {
+    "repoId": "wk-01", "date": "02-15", "time": "03:12",
+    "entries": [   // 2004..2026 每年一条，共 23 条，时间升序或降序由内容顺序为准（前端按 year 渲染）
+      { "year": 2004, "message": "still here", "author": "zhouyi", "detail": "（可选：提交说明/改动文件）" },
+      { "year": 2005, "message": "chore: rotate backup volume", "author": "zhouyi", "detail": "tools/backup_notes.sh" },
+      … 中间年份各自不同（如 docs/清空剪报、script 更新、notes 维护、fix path、log check 等，真实自动化维护口吻，中文/英文混合自然），仅再出现 1–2 次 "still here"（如 2013 年），
+      { "year": 2026, "message": "still here", "author": "（自动化任务）", "detail": "…" }
+    ]
+  }
+  ```
+  要求：不再每年都是 `still here`（总计出现 `still here` 3 次左右：2004 首条、中间 1 条、2026 末条，作者“（自动化任务）”）；其余年份 message 各异、像真实个人自动化维护仓库的提交；不得出现 real 品牌/外链/红线词/答案串；不出现 `周工/周一`。
+- `ending.desktop`（2026 正常桌面配置，可选，缺省前端内置）：
+  ```jsonc
+  "desktop": { "wallpaper": "modern-2026", "taskbarLabel": "2026", "icons": ["此电脑", "浏览器", "我的文档", "回收站", "猫.exe"] }
+  ```
+  （前端内置现代壁纸 key `modern-2026`；图标可简化为内置现代图标集合；`猫.exe` 图标即黑猫/跨屏后的猫。）
+- `ending.seasonTwoHook`（黑猫第二季引子）：
+  ```jsonc
+  "seasonTwoHook": {
+    "triggerFlag": "closingSeen", "flag": "seasonTwoHookSeen",
+    "windowTitle": "未知来源的邮件附件",
+    "documentTitle": "入职确认书",
+    "company": "启明信息科技有限公司",     // 虚构，非真实公司
+    "documentLines": [
+      "新员工：________",
+      "岗位：系统运维（试用期三个月）",
+      "备注：",
+      "“你我都清楚，按流程来就好。”",
+      "“顺便说一句，你查到的，是我们愿意让你查到的。”"
+    ],
+    "documentFooter": "（这封邮件没有发件人地址。）",
+    "stampText": "已阅",
+    "catLines": ["她把这双眼睛留给你了。", "下一个，换我陪你走。"],
+    "replayHint": "点击黑猫再听一次"
+  }
+  ```
+  - 内容文案语义：另一家虚构公司的录用/签字文件，措辞与赵明邮件如出一辙（“按流程”“你我都清楚”）；无发件人；黑猫两句台词（温度/传承感，不点破第二季具体内容，不出现“记住她”等红线词）。可微调文案，但保持克制、不出现真实机构/品牌。
+
+### 19.2 前端（`Chapter3EndingFlow` 等改版）
+
+1. **正常现代桌面**：2026 场景改为现代电脑桌面外观——内置新壁纸 `modern-2026`（CSS/SVG 绘制干净壁纸）、桌面图标（此电脑/浏览器/我的文档/回收站/猫.exe；图标能用内置现代像素/形状图标，风格区别于 2003 复古）、底部任务栏（开始按钮、任务栏项、时钟显示现实时间/2026）、可双击打开窗口（窗口风格现代：圆角/浅色/阴影，与 2003 复古窗口区分）。
+   - **浏览器窗口**：搜索首页→结果→文章阅读页（§18），像普通浏览器（地址栏显示 `search://…` 或虚构网址、前进/返回/刷新可简化）；主报道仍动态矩阵；搜“周工/周一”0 条无联想。
+   - **Claude 小窗**：右下角现代助手窗口（白底，标题 Claude），逐句显示 claudeLines 前 3 句，第四句在零结果后补；三句后缩成小光标/悬浮按钮，可重新点开对话（保留已说过内容）；不解释自身身份。
+   - **邮件/现实邮箱**：收束黑屏三行后回到桌面，邮件窗口自动弹出（顶部 clueEmail.headerText、主题、三行信、留邮箱表单与既有 chapterId "chapter-03" 流程）；发送成功后回桌面；提醒已寄出。
+   - 桌面“我的文档/回收站/此电脑”可打开简单占位窗口（展示少量氛围内容或“此电脑”信息）或提示，不报错；不干扰主线。
+   - 保留“回到 2003 桌面”（临时隐藏结局层，桌面右下“回到 2026”重开）与【再看一次通道】改选（改选后刷新新闻按新选择）能力，入口放到现代桌面/顶栏合适位置。
+2. **搜索**（按 §18）：结果页“找到 N 条相关结果”+命中高亮（<mark> 安全渲染）+来源/日期/URL；阅读页报头/来源/日期/标题/正文段落/返回结果/返回搜索；热搜词可点击；`newsSearched` 按发现四类内容累计（hongyuan=打开主报道；wk01=打开通报；chenhao=打开陈浩帖；zhougong=查询含“周工/周一”且 0 条）→ 四类齐 Claude“还有一处。”+ 仓库入口。
+3. **年度提交列表**：从 `ending.commits.entries` 渲染（各年不同 message/author/detail；仅少数 still here；2026 作者“（自动化任务）”）；滚到底/点击“到底了”写 commitSeen；不再前端自行用固定 message 生成 23 条。
+4. **黑猫第二季引子**：
+   - 结局流程完成（`closingSeen` 写入并回到 2026 桌面）后，桌面右下/任务栏有黑猫（猫.exe 图标已是黑猫）；首次回到桌面时自动弹出 `seasonTwoHook.windowTitle` 窗口/通知（或桌面出现一个新文件图标并可双击；优先自动弹出一次 + 之后可从桌面的“未知邮件”/猫.exe 重看）：
+     * 窗口展示 `documentTitle`、`company`、`documentLines`（像一份入职/确认文件，可带 `stampText` 印章）、`documentFooter`；
+     * 同时黑猫出现（复用 SVG 猫或现代小猫图形）并逐句/逐条显示 `catLines`（两句：温度/传承感）；点击可继续/关闭；关闭写 `flags[seasonTwoHook.flag]=true`（immediate）；之后点击桌面猫.exe（或重看入口）可再次看到猫的两句台词（`replayHint` 提示），窗口内容可再次查看；
+     * 不改变结局三档判定/新闻/邮件/结算；不新增成就、不影响排行榜；可在重置当前章后随 flags 清空重来（localStorage endings 保留）。
+   - 黑猫引子气氛克制：不出现“第二季”字样/付费提示；不回退、不破坏“资料里没有她的名字”收束与三行结尾顺序（收束黑屏在前，引子在其后回到桌面时出现）。
+5. 测试更新：更新/新增 chapter3Ending/Chapter3EndingFlow/Chapter3Finale SSR 与纯逻辑测试（搜索排序/高亮/零结果/四类里程碑、年度列表、黑猫引子 flag/自动弹出一次/重放、现代桌面渲染等）；现有测试同步调整；不硬编码答案/文案。
+
+### 19.3 验收增量
+
+1. 结局 2026 层呈现为正常现代桌面（壁纸/图标/任务栏/窗口）；浏览器搜索与 Claude 小窗、邮件窗口正常工作；不再像“极简搜索页”。
+2. 任意搜索词有合理结果/排序/计数/高亮；阅读页正常；搜“周工/周一”0 条且触发第四句。
+3. 仓库提交 2004–2026 每年内容不同，`still here` 仅约 3 条（2004/中间某年/2026 自动化），不再满屏重复。
+4. 收束三行之后回桌面出现黑猫引子：未知来源文件（虚构公司、措辞呼应赵明）+ 黑猫两句台词（温度/传承）；`seasonTwoHookSeen` 落库、可重看；三档结局与线索邮件流程不变。

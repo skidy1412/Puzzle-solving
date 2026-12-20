@@ -504,6 +504,23 @@ export interface SceneConfig {
 }
 
 /** M2（8.2）：第一章黑客控制台小游戏配置。 */
+/** T-423：黑客控制台第 4 阶段“密钥破解”的题型（T-434 增加 modinv：模逆）。 */
+export type HackerConsoleMathType = "rsa" | "xor" | "congruence" | "checksum" | "radix" | "modinv";
+
+/** T-423：黑客控制台第 4 阶段“密钥破解”配置（全部字段可缺省，缺省使用内置默认值）。 */
+export interface HackerConsoleMathConfig {
+  enabled?: boolean;
+  questionCount?: number;
+  timeLimitSec?: number;
+  wrongPenaltySec?: number;
+  types?: HackerConsoleMathType[];
+  title?: string;
+  guideText?: string;
+  wrongText?: string;
+  timeoutText?: string;
+  skipLabel?: string;
+}
+
 export interface HackerConsoleConfig {
   fileId: string;
   title?: string;
@@ -513,6 +530,66 @@ export interface HackerConsoleConfig {
   mountText?: string;
   enterChapterId?: string;
   flag?: string;
+  math?: HackerConsoleMathConfig;
+}
+
+/** T-434：第二章 → 第三章「入侵程序」小游戏配置（§16.1，全部字段可缺省，内建默认值容错）。 */
+export interface HackConsoleProcessStageConfig {
+  id: "process";
+  title?: string;
+  guideText?: string;
+  timeLimitSec?: number;
+  failText?: string;
+  retryLabel?: string;
+  processCount?: number;
+  anomalyCount?: number;
+  wrongPenaltySec?: number;
+  processNames?: string[];
+}
+
+export interface HackConsoleSequenceStageConfig {
+  id: "sequence";
+  title?: string;
+  guideText?: string;
+  timeLimitSec?: number;
+  failText?: string;
+  retryLabel?: string;
+  rounds?: number;
+  startLength?: number;
+  lengthIncrement?: number;
+  flashMs?: number;
+  gapMs?: number;
+  wrongPenaltySec?: number;
+  alphabet?: string;
+}
+
+export interface HackConsoleMathStageConfig {
+  id: "math";
+  title?: string;
+  guideText?: string;
+  timeLimitSec?: number;
+  failText?: string;
+  retryLabel?: string;
+  questionCount?: number;
+  wrongPenaltySec?: number;
+  wrongText?: string;
+  skipLabel?: string;
+  types?: HackerConsoleMathType[];
+}
+
+export type HackConsoleStageConfig =
+  | HackConsoleProcessStageConfig
+  | HackConsoleSequenceStageConfig
+  | HackConsoleMathStageConfig;
+
+export interface HackConsoleConfig {
+  enabled?: boolean;
+  fileId?: string;
+  title?: string;
+  targetLabel?: string;
+  successText?: string;
+  flag?: string;
+  stages?: HackConsoleStageConfig[];
 }
 
 /** M2（8.3.4）：第二章免登录内网邮箱配置。 */
@@ -817,6 +894,10 @@ export interface CsvTableConfig {
   };
   pivot?: CsvTablePivotConfig;
   forgery?: CsvTableForgeryConfig;
+  /** §17.1：系统事件日志文件名（默认 "sys_events.log"）；打开该文件时顶部固定显示最后写入行。 */
+  sysEventsFileId?: string;
+  /** §17.1：sys_events.log 顶部固定显示的最后写入信息（如 "最后写入：2003-10-17 18:03"）。 */
+  sysEventsLastWriteLabel?: string;
 }
 
 /** 第三章（§13.2）：audit_2003.log（pz3-receipt）排序点选配置。 */
@@ -858,6 +939,10 @@ export interface SignatureConfig {
   handwritingDate?: string;
   hotspot?: SignatureHotspot;
   holdMs?: number;
+  /** §17.2：判定触发方式，缺省 "click"；"hold" 保留旧逻辑兼容。 */
+  trigger?: string;
+  /** §17.2：click 模式热点高亮时显示的小提示（缺省 "点击确认"）。 */
+  confirmHint?: string;
   puzzleId?: string;
   flag?: string;
   noteLine?: string;
@@ -1045,27 +1130,6 @@ export interface EndingArchiveConfig {
   flag?: string;
 }
 
-export interface EndingSearchKeyword {
-  id: string;
-  keyword: string;
-}
-
-export interface EndingSearchItem {
-  id: string;
-  kind?: string;
-  title: string;
-  snippet?: string;
-  body?: string;
-  dynamic?: boolean;
-}
-
-export interface EndingSearchResult {
-  id: string;
-  keyword: string;
-  main?: boolean;
-  items?: EndingSearchItem[];
-}
-
 export interface EndingNewsConfig {
   titles?: Record<string, string>;
   bodies?: Record<string, Record<string, string>>;
@@ -1073,24 +1137,77 @@ export interface EndingNewsConfig {
   nameText?: Record<string, string>;
 }
 
+/** 第三章 §18.1：2026 真搜索语料页面（新闻/公告/论坛帖/噪声等）。 */
+export interface EndingSearchPage {
+  id: string;
+  kind?: string;
+  title?: string;
+  source?: string;
+  date?: string;
+  url?: string;
+  tags?: string[];
+  snippet?: string;
+  /** 正文段落数组（静态页面）；dynamic 页面仍可作索引与回退。 */
+  body?: string[] | string;
+  /** 主报道：标题与正文由 ending.search.news 按 bridgeChoice / tier / endingChosen / archiveNamed 动态生成。 */
+  dynamic?: boolean;
+  dynamicTitleBody?: boolean;
+}
+
+/** 主线“发现四类内容”里程碑配置（§18.1）。 */
+export interface EndingSearchMilestones {
+  hongyuan?: string;
+  wk01?: string;
+  chenhao?: string;
+  zhougong?: string;
+}
+
 export interface EndingSearchConfig {
   placeholder?: string;
   noResultText?: string;
-  mainKeywords?: EndingSearchKeyword[];
-  bonusKeywords?: EndingSearchKeyword[];
-  results?: EndingSearchResult[];
+  resultCountTemplate?: string;
+  hotKeywords?: string[];
+  pages?: EndingSearchPage[];
   news?: EndingNewsConfig;
+  milestones?: EndingSearchMilestones;
+}
+
+/** §19.1：年度提交条目（2004..2026 每年一条，各年内容不同）。 */
+export interface EndingCommitEntry {
+  year: number;
+  message?: string;
+  author?: string;
+  detail?: string;
+  date?: string;
+  time?: string;
 }
 
 export interface EndingCommitsConfig {
   repoId?: string;
-  startYear?: number;
-  endYear?: number;
   date?: string;
   time?: string;
-  message?: string;
-  author?: string;
-  currentAuthor?: string;
+  entries?: EndingCommitEntry[];
+}
+
+/** §19.1：2026 现代桌面配置（可选，缺省前端内置）。 */
+export interface EndingDesktopConfig {
+  wallpaper?: string;
+  taskbarLabel?: string;
+  icons?: string[];
+}
+
+/** §19.1：黑猫第二季引子配置。 */
+export interface EndingSeasonTwoHookConfig {
+  triggerFlag?: string;
+  flag?: string;
+  windowTitle?: string;
+  documentTitle?: string;
+  company?: string;
+  documentLines?: string[];
+  documentFooter?: string;
+  stampText?: string;
+  catLines?: string[];
+  replayHint?: string;
 }
 
 export interface EndingTierConfig {
@@ -1115,6 +1232,8 @@ export interface EndingConfig {
   emptyChairLines?: string[];
   endings?: Record<string, EndingTierConfig>;
   scoreThresholds?: EndingScoreThresholds;
+  desktop?: EndingDesktopConfig;
+  seasonTwoHook?: EndingSeasonTwoHookConfig;
 }
 
 export interface ChapterContent {
@@ -1136,6 +1255,8 @@ export interface ChapterContent {
   // ---- M2 可选扩展（契约 8.3） ----
   scenes?: SceneConfig[];
   hackerConsole?: HackerConsoleConfig;
+  /** T-434：第二章 → 第三章「入侵程序」小游戏配置（§16.1，仅第二章）。 */
+  hackConsole?: HackConsoleConfig;
   mail?: MailConfig;
   whiteCat?: WhiteCatConfig;
   glitch?: GlitchConfig;

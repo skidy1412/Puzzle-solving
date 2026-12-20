@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "chapter-02",
   "title": "第二章：我在楼下",
-  "description": "周工的旧笔记本镜像。24 份工作日志、四份公司资料、一个被删掉的文件名、一张值班表，以及她留给下一个人的两半名单。",
+  "description": "周工的旧笔记本镜像。24 份工作日志、公司资料与生活记录、一个被删掉的文件名、一张值班表，以及她留给下一个人的两半名单。",
   "order": 2,
   "boot": {
     "lines": [
@@ -420,6 +420,113 @@
       }
     },
     {
+      "id": "life-doc",
+      "accountId": "zhouyi",
+      "parentId": "work-doc",
+      "scene": "zhou",
+      "type": "folder",
+      "name": "生活",
+      "meta": {
+        "modifiedAt": "2003-10-23 23:40"
+      }
+    },
+    {
+      "id": "life-football-notes",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "看球笔记.txt",
+      "content": "看球笔记（2002-2003 赛季）\n\n2002-09-14  第一场\n老特拉福德，北看台。票是托人买的，位置一般，能看见角旗。\n回去的路上记了一句：以后每场都记下来，免得记混。\n\n2003-02-15  足总杯，老特拉福德，东看台\n2 月 15 日那场。两个座位，有一个到散场也没撕。\n球看得憋屈，散场的时候谁都没说话。\n那天晚上林工发邮件问“今晚还一起看球吗”，我回他：老地方见。\n\n2003-03-01  雨\n没去现场，在宿舍听的广播。信号断断续续。\n（这件事别写进站里。）\n\n2003-10-18  第 28 轮\n北岸联 2:1 河畔城。数据记在小站里了，周日晚上更新。\n林工押反了比分，说再也不押了。上周他也是这么说的。\n\n——\n备注：小站的比分每周日晚上更新，表格是我一格一格敲的。\n别在页面上写什么奇怪的话，来看球的人只是来看球的。",
+      "meta": {
+        "modifiedAt": "2003-10-20 23:20"
+      }
+    },
+    {
+      "id": "life-reading-notes",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "读书摘录.txt",
+      "content": "读书摘录\n\n《软件工程导论》（翻了一半，书签夹在第 4 章）\n- “需求变更是常态，不要把变更当成失败。”\n  这句话我抄在工位便签上了。赵组长看见了，问我是不是对他有意见。\n- “可维护的系统，是别人愿意读下去的系统。”\n  同意。日志也是。\n\n旧书摊淘的随笔集（扉页有人写过名字，又划掉了）\n- “我们每个人都是别人生命里的过客，区别只在于停留多久。”\n- “人到了陌生的地方，第一件事总是先记住回去的路。”\n\n《计算机网络》（同事的书，借来翻了翻）\n- 第 6 章讲路由。看完只记住一句：如果所有路都堵了，就回到最近的那个路口等。\n- 书上原有别人的铅笔批注：“别只信一条路。” 字挺好看。\n\n重读的旧小说\n- 里面有一段写一个年轻人买了假文凭。大学的时候当笑话看。\n  现在觉得，最可怕的不是假东西，是大家都假装看不出来。\n\n——\n书单还差两本没买：一本密码学入门的，一本网球杂志合订本。",
+      "meta": {
+        "modifiedAt": "2003-10-18 22:50"
+      }
+    },
+    {
+      "id": "life-todo",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "购物与待办.txt",
+      "content": "购物与待办\n\n【要买的】\n- 速溶咖啡（两盒，要最苦的那种）   ✓ 10-14 已买\n- 台灯灯泡（40W，螺口）            ✓ 10-16 已买\n- 电池（7 号，给收音机）           还没买\n- 透明胶带、牛皮纸信封（寄东西用）  ✓ 10-21 已买\n- 洗发水（小瓶的）\n\n【要办的】\n- 10-25 交房租（信封上写门牌号）    [ ] 现金已取\n- 给家里寄东西：护膝、茶叶、上次那张合影   [ ] 10-26 前寄\n- 还林工 20 块（上周他垫的咖啡钱）    [ ]\n- 周日晚上更新小站比分                [ ]\n- 把书架第二层清出来                  [ ]\n\n【提醒】\n- 寄东西别用公司的快递单。\n- 冰箱里的酸奶快过期了。\n- 手机夜里关掉，反正也没人找。",
+      "meta": {
+        "modifiedAt": "2003-10-23 22:10"
+      }
+    },
+    {
+      "id": "life-overtime",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "加班与餐补记录.txt",
+      "content": "加班与餐补记录（2003 年 9-10 月）\n\n日期     下班时间   事由                     餐补   备注\n09-16    22:40      归档脚本联调             15.00  楼下盒饭\n09-23    23:10      导出日志核对             15.00\n09-27    01:30      值班表重排               15.00  周六，记调休半天\n10-06    23:50      陪林工查导出权限的漏洞   20.00  他午饭又没吃\n10-08    22:20      审计前材料整理           15.00\n10-14    23:30      “外部服务”合同整理       15.00  赵组长说不用报加班\n10-16    21:40      全员会 + 保密协议        0.00   会开得太久，食堂关了\n10-20    23:20      陪林工加班               20.00  他说请我喝咖啡，先记账\n10-22    22:50      谈话                     0.00   没吃下\n10-23    03:10      账号异常，改口令         0.00   便利店买了面包\n\n合计：餐补 115.00 元\n备注：行政说 10 月的餐补要等下个月 10 号一起发。\n     10-14 之后就别报了，财务最近看得紧。",
+      "meta": {
+        "modifiedAt": "2003-10-23 23:15"
+      }
+    },
+    {
+      "id": "life-browser-history",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "浏览器历史.txt",
+      "content": "浏览器历史记录（2003-10-20 至 2003-10-23）\n（最近清理过一次，只剩这几天的）\n\n10-20  22:15  http://intranet.hongyuan.internal/oa/login     内网 OA 登录\n10-20  22:16  http://intranet.hongyuan.internal/oa/notice    行政通知：保密协议签署名单\n10-20  22:31  http://intranet.hongyuan.internal/audit/todo   审计整改事项（需登录）\n10-20  23:05  http://bbs.footballfans.local/thread/2841      球迷论坛：第 28 轮赛后讨论\n10-20  23:22  http://bbs.footballfans.local/thread/2856      球迷论坛：老特拉福德东看台视角\n10-21  00:10  http://weather.local/forecast?city=binhai     天气：明天小雨\n10-21  00:18  http://bbs.citylife.local/thread/2190         本地论坛：城东夜市还开不开\n10-21  00:40  http://archive.oldweb.example/search?q=hongyuan  旧网页存档：搜“宏远”\n10-21  01:02  http://archive.oldweb.example/page/cache-7731   旧网页存档：2003-09 快照\n10-22  22:03  http://intranet.hongyuan.internal/oa/login     内网 OA 登录\n10-22  22:04  http://intranet.hongyuan.internal/oa/mail      内网邮箱\n10-22  22:40  http://bbs.footballfans.local/thread/2841      球迷论坛（刷新）\n10-23  02:55  http://intranet.hongyuan.internal/oa/login     内网 OA 登录\n10-23  03:02  http://weather.local/forecast?city=binhai     天气：小雨转阴",
+      "meta": {
+        "modifiedAt": "2003-10-23 03:05"
+      }
+    },
+    {
+      "id": "life-downloads",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "下载记录.txt",
+      "content": "下载记录\n\n10-16  看球小工具_比分提醒_v1.2.zip      球迷论坛附件（没装，怕带毒）\n10-16  simsun_patch.zip                  字体补丁（公司电脑还是宋体好看）\n10-17  vb_beginner_notes.pdf             《VB 程序设计入门》课后习题（帮小陈找的）\n10-18  老特拉福德_东看台_座位图.gif        球迷论坛\n10-20  2003赛程表.xls                    小站备份用\n10-21  电子书_旧书摊随笔.txt               旧书摊老板发来的扫描版\n10-21  老歌合集_90s.mp3                  论坛置顶帖（3 个分卷，还没下完）\n10-22  adobe_reader_5.1.zip              看 PDF 用\n10-23  路由器配置示例.txt                  论坛里的，随便看看",
+      "meta": {
+        "modifiedAt": "2003-10-23 22:30"
+      }
+    },
+    {
+      "id": "life-chat-log",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "聊天记录_同事.txt",
+      "content": "聊天记录导出（内网即时通讯 · 10-14 至 10-20）\n——按时间顺序，未删改——\n\n[10-14 11:32] 小陈：周工，导出模块能不能加时间戳啊？我怕以后说不清楚。\n[10-14 11:35] 周工：我问问林工。\n[10-14 11:36] 小陈：别！别特地问，就说顺嘴一提。\n[10-14 11:38] 周工：行。\n[10-14 11:52] 林工：又让我加东西？导出那块别乱动，动了审计那边又要问。\n[10-14 11:55] 周工：嗯，我没接。\n\n[10-15 17:20] 行政-王丽：各位，明天上午 10 点全员会，三号会议室，请准时到。\n[10-15 17:21] 行政-王丽：会后签新的保密协议，本人签字，不可代签。\n[10-15 17:22] 林工：又开会。\n[10-15 17:24] 周工：收到。\n\n[10-16 12:40] 林工：小陈最近不太对劲，中午叫他吃饭也不去，问他什么都说没事。\n[10-16 12:42] 周工：他可能怕出错吧。\n[10-16 12:43] 林工：谁不怕。反正你多看着他点，你说话他听。\n[10-16 12:45] 周工：好。\n\n[10-17 14:03] 林工：过滤规则又报错，日志一多就卡死，我快把键盘抠烂了。\n[10-17 14:05] 周工：慢慢查，别急。\n[10-17 14:06] 林工：你倒是稳，天塌了也是“别急”。\n[10-17 14:08] 周工：天塌了也得先吃饭。\n\n[10-17 18:22] 赵组长：周报今天能发吗？上面等着看。\n[10-17 18:25] 周工：在写，六点前发您。\n[10-17 18:26] 赵组长：辛苦了。写清楚一点，别留歧义。\n\n[10-17 23:40] 行政-王丽：最后提醒：加班太晚记得关灯关空调，机房别留人。\n[10-17 23:43] 周工：林工又熬夜了，盒饭还在桌上没动。\n[10-17 23:45] 林工：我听见了。\n\n[10-20 12:30] 林工：周六那两场你看了吗？北岸联那场我押反了。\n[10-20 12:31] 周工：看了。我说了南港那场是平局。\n[10-20 12:32] 林工：嘴硬。等这阵子过去，买东看台的票，一起。\n[10-20 12:33] 周工：好。\n[10-20 12:35] 林工：你这个人吧，平时话最少，可好像什么都记得。\n[10-20 12:36] 周工：……少来。\n\n[10-20 22:10] 林工：我先回了。明天的事……交完就轻松了。\n[10-20 22:12] 周工：路上小心。\n[10-20 22:13] 林工：周六看球，别忘了。",
+      "meta": {
+        "modifiedAt": "2003-10-20 22:20"
+      }
+    },
+    {
+      "id": "life-media-list",
+      "accountId": "zhouyi",
+      "parentId": "life-doc",
+      "scene": "zhou",
+      "type": "text",
+      "name": "歌单与电影清单.txt",
+      "content": "歌单与电影清单\n\n【最近在听的】\n- 楼下小卖部天天放的那首歌——听多了居然会跟着哼，问老板，老板也说不清名字。\n- 一张老爵士合集（旧书摊淘的磁带，B 面有点绞带）\n- 电台晚班节目（FM 103.7，每周三 22:00 之后）——修 bug 的时候当背景音\n- 林工拷来的校园民谣合辑，第三首最好听，名字忘了\n\n【想看的电影】\n- 《雨天的钢琴》——图书馆的录像带目录里有\n- 一部讲火车司机的黑白片——小林说看完会哭，不太信\n- 《屋顶上的合唱团》——名字记不清了，好像叫这个\n\n【不喜欢】\n- 任何需要在散场后签字的东西。",
+      "meta": {
+        "modifiedAt": "2003-10-18 23:05"
+      }
+    },
+    {
       "id": "company-docs",
       "accountId": "zhouyi",
       "parentId": null,
@@ -437,7 +544,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "10月报销汇总.txt",
-      "content": "宏远科技 · 行政部 2003 年 10 月报销汇总（内部）\n────────────────────────────────────────────\n部门/姓名        事由                      金额(元)   审批\n研发部 小陈      加班打车（10-07）           38.00    周工\n研发部 林向东    技术书籍《算法导论》        96.00    周工\n研发部 周工      速溶咖啡（两盒）            42.00    周工\n研发部 小陈      加班打车（10-16）           41.00    周工\n运维部 赵明      外部咨询费（10-02）     85,000.00    赵明\n运维部 赵明      信息服务费（10-09）    120,000.00    赵明\n运维部 赵明      设备维护费（10-14）     46,000.00    赵明\n行政部 王丽      办公用品                   312.50    赵明\n────────────────────────────────────────────\n备注：\n- 外部咨询费 / 信息服务费 / 设备维护费 三笔为“上面安排”，走运维专项，附件后补。\n- 以上三笔合计 251,000.00 元，由赵明统一签字。",
+      "content": "宏远科技 · 行政部\n2003 年 10 月报销汇总（内部，待归档）\n────────────────────────────────────────────\n序号  部门/姓名     事由                      金额(元)      审批\n1     研发部 小陈   加班打车（10-07）            38.00      周工\n2     研发部 林向东 技术书籍《算法导论》         96.00      周工\n3     研发部 周工   速溶咖啡（两盒）             42.00      周工\n4     研发部 小陈   加班打车（10-16）            41.00      周工\n5     运维部 赵明   外部咨询费（10-02）      85,000.00      赵明\n6     运维部 赵明   信息服务费（10-09）     120,000.00      赵明\n7     运维部 赵明   设备维护费（10-14）      46,000.00      赵明\n8     行政部 王丽   办公用品                    312.50      赵明\n────────────────────────────────────────────\n备注：\n- 第 5-7 项为“上面安排”，走运维专项，附件后补，不贴部门公示栏。\n- 第 5-7 项合计 251,000.00 元，由赵明统一签字。\n- 第 1-4 项为日常报销，正常发放；小陈 10-16 那张打车票日期有涂改，财务让他重填。",
       "meta": {
         "modifiedAt": "2003-10-24 03:10"
       }
@@ -479,6 +586,54 @@
       }
     },
     {
+      "id": "company-teambuilding",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "部门团建通知.txt",
+      "content": "宏远科技 · 研发部 / 运维部 团建通知\n\n各位同事：\n\n为增强团队凝聚力，公司定于 10 月 25 日（周六）组织部门团建，地点：城西青禾山庄。\n- 上午：拓展活动；中午：农家菜；下午：自由活动，17:00 统一乘车返回。\n- 原则上全员参加。确因故不能参加者，请提前向赵组长请假，并在行政部备案。\n- 费用由公司承担，个人消费自理。\n\n特别提醒：活动期间请勿携带存有公司资料的笔记本电脑、移动硬盘和软盘。\n         近期公司保密工作检查较多，请大家理解并配合。\n\n行政部\n2003-10-16",
+      "meta": {
+        "modifiedAt": "2003-10-16 11:30"
+      }
+    },
+    {
+      "id": "company-meal-allowance",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "加班餐补明细_10月.txt",
+      "content": "宏远科技 · 研发部 2003 年 10 月加班餐补明细（初稿）\n\n姓名     日期      加班事由                金额(元)   本人签字\n周工     10-06     导出权限排查            20.00      周\n周工     10-08     审计材料整理            15.00      周\n小陈     10-07     加班打车（另报）         —          小陈\n小陈     10-14     导出模块联调            15.00      小陈\n林工     10-17     过滤规则修复            15.00      林向东\n周工     10-20     加班                    20.00      周\n\n合计：85.00 元（不含打车费）\n审核：赵明\n\n备注：\n- 10-20 之后的餐补因财务封账，顺延至 11 月一起发。\n- 夜间加班须两人以上在场并登记，机房停留须值班人陪同。\n- 10-07 小陈的打车票还没交，催过一次。",
+      "meta": {
+        "modifiedAt": "2003-10-23 18:40"
+      }
+    },
+    {
+      "id": "company-equipment-log",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "设备领用表.txt",
+      "content": "宏远科技 · 三层机房设备及物品领用登记表（2003 年 10 月）\n\n领用人   日期     物品                  数量   归还日期   备注\n林工     10-08    备用硬盘（40G）       1      未还       导出日志归档用\n周工     10-09    移动硬盘（20G）       1      10-20 还   临时拷贝\n小陈     10-10    串口线、电源线        各 1   10-10 还    测试机用\n赵明     10-14    机箱钥匙（三号柜）    1      未还       设备维护\n林工     10-15    刻录光盘（空白）      5 张   无         备份用\n周工     10-21    刻录光盘（空白）      2 张   无         交接材料\n赵明     10-22    机房门禁测试卡        1      —          测试用，用完即还\n\n备注：\n- 领用须填写用途，并由部门负责人签字。\n- 门禁测试卡不外借，测试后当场归还前台。\n- 10-22 盘点，三号柜有一台机箱侧盖没锁，已提醒运维。",
+      "meta": {
+        "modifiedAt": "2003-10-22 17:20"
+      }
+    },
+    {
+      "id": "company-meeting-1015",
+      "accountId": "zhouyi",
+      "parentId": "company-docs",
+      "scene": "zhou",
+      "type": "text",
+      "name": "会议纪要_1015.txt",
+      "content": "宏远科技 · 运维部 10 月部门例会纪要\n\n日期：2003-10-15 15:00\n地点：三层三号会议室\n主持：赵明\n参会：赵明、周工、林工、小陈（研发部列席）\n记录：行政部 王丽\n\n一、夜间值班\n1. 10 月起执行新的夜间值班表，按名单顺序轮值，周末不排班。\n2. 夜间进入机房须值班人陪同并登记，门禁记录由行政部每周导出。\n3. 值班表格式如有调整，由行政部统一通知。\n\n二、审计配合\n1. 审计组下周起约谈相关人员，请按通知时间参加。\n2. 问什么答什么，不要主动提供范围之外的材料。\n3. 个人电脑及移动存储介质请于本周内自查，公司资料不要带回家。\n\n三、设备与盘点\n1. 10-22 对三层机房进行设备盘点，请提前整理各自领用的物品。\n2. 机房门禁读卡器 10-10 更换过一次，旧读卡器已停用。\n\n四、其他\n1. 10-16 上午全员会，会后签署新版保密协议，不得代签。\n2. 团建定于 10-25，详见行政通知。\n\n散会。",
+      "meta": {
+        "modifiedAt": "2003-10-15 16:30"
+      }
+    },
+    {
       "id": "backup",
       "accountId": "zhouyi",
       "parentId": null,
@@ -507,6 +662,30 @@
         "wrongText": "密码不正确。",
         "successText": "解压成功。",
         "flag": "zipOpened"
+      }
+    },
+    {
+      "id": "backup-list",
+      "accountId": "zhouyi",
+      "parentId": "backup",
+      "scene": "zhou",
+      "type": "text",
+      "name": "备份清单.txt",
+      "content": "本机备份清单（2003-10-24 03:00）\n\nD 盘 / 旧日志        已刻盘（2 张）\n文档 / 工作日志      已拷进移动硬盘，10-20 归还前删掉\n看球小站的数据        已另存一份在软盘\n软盘 A:              随身留着，别格式化\n压缩包                另存了一份，密码照旧\n\n备注：重要东西别只放一个地方。桌面上的整理干净，剩下的看缘分。",
+      "meta": {
+        "modifiedAt": "2003-10-24 03:00"
+      }
+    },
+    {
+      "id": "backup-reinstall-log",
+      "accountId": "zhouyi",
+      "parentId": "backup",
+      "scene": "zhou",
+      "type": "text",
+      "name": "装机记录.txt",
+      "content": "装机与重装系统记录\n\n2002-09  公司配发笔记本，重装系统，装好常用软件\n2003-03  硬盘有异响，换过一块 30G 的盘，旧盘数据已拷出\n2003-08  重装系统一次（中了浏览器弹窗插件，主页被改了）\n2003-10-24  整理桌面和文档，清掉没用的快捷方式\n\n备注：系统自带的备份工具不好用，重要东西还是手动多放一份。",
+      "meta": {
+        "modifiedAt": "2003-10-24 02:50"
       }
     },
     {
@@ -593,7 +772,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "交接清单.txt",
-      "content": "交接物品清单\n1. 台式机一台（含硬盘，未清空）\n   收件人：周   （地址照上次那张单子写）\n2. 备份光盘两张\n3. 门禁卡一张（不是我的，别问）\n\n备注：如果我没能寄出去，请转交给第 1 条上的人。",
+      "content": "交接物品清单（寄件用）\n\n收件人：周  （地址照上次那张单子写）\n\n1. 台式机一台（含硬盘，没清空，开机就能用）\n2. 备份光盘两张（装在牛皮纸袋里）\n3. 门禁卡一张（不是我的，别问）\n\n备注：包裹有点沉，走普通邮寄就行，不用保价。\n      如果我没能寄出去，请转交给第 1 条上的人。",
       "meta": {
         "modifiedAt": "2003-10-24 03:10"
       },
@@ -614,13 +793,49 @@
       }
     },
     {
+      "id": "floppy-match-tapes",
+      "accountId": "zhouyi",
+      "parentId": "floppy-a",
+      "scene": "zhou",
+      "type": "text",
+      "name": "看球录像清单.txt",
+      "content": "录像带清单（家里那箱）\n\n2002-11  老特拉福德 北看台        直播录的，画质一般，有横条\n2003-02-15  足总杯 东看台        只录了后半段，前半段被新闻占了\n2003-04  雨战                    还没看完，看到一半睡着了\n2003-09  联赛第 6 轮            录重了，两盘一模一样\n\n备注：录像机磁头该擦了，画面老是有雪花。",
+      "meta": {
+        "modifiedAt": "2003-10-23 23:30"
+      }
+    },
+    {
+      "id": "floppy-photo-notes",
+      "accountId": "zhouyi",
+      "parentId": "floppy-a",
+      "scene": "zhou",
+      "type": "text",
+      "name": "旧照片说明.txt",
+      "content": "旧照片说明（洗出来之后抄在背面的）\n\n1. 东看台，2003-02-15。两个座位，右边那个空着。\n2. 工位，2002 年冬天。显示器边那张黄色便利贴，上面写了一个“周”字。\n3. 楼下小卖部门口，和同事一人一杯速溶咖啡。\n4. 宿舍窗台，2003 年春天。下雨那天拍的，玻璃上全是水。\n\n（背面别写太多字，会透过去。）",
+      "meta": {
+        "modifiedAt": "2003-10-23 23:25"
+      }
+    },
+    {
+      "id": "floppy-backup-memo",
+      "accountId": "zhouyi",
+      "parentId": "floppy-a",
+      "scene": "zhou",
+      "type": "text",
+      "name": "备份_便签.txt",
+      "content": "备份便签（软盘标签背面那张纸，抄一份留底）\n\n- 上班时间别在电脑上看球。\n- 答应林工的事要办到。\n- 每周日晚上更新比分。\n- 如果哪天我没来，桌上的东西别乱动，软盘里的也别急着删。\n- 等忙完这阵，回家看看。",
+      "meta": {
+        "modifiedAt": "2003-10-23 23:20"
+      }
+    },
+    {
       "id": "handover.part2",
       "accountId": "zhouyi",
       "parentId": "floppy-a",
       "scene": "zhou",
       "type": "text",
       "name": "~$temp",
-      "content": "4. 老K       如果以上都不在了，找他。\n密码我已经交给煤球了。它知道该带谁去。\n\n另：他的卡在我这儿。我用不上，你拿去。",
+      "content": "—— 后半张：他们各自负责什么\n\n1. 清道夫项目负责人，负责“收尾”。\n2. 导出权限的经手人。他电脑里有一份原始版本。\n3. 他已经知道了，但他什么都没说。别让他卷进来。\n4. 如果以上都不在了，找他。\n\n密码我已经交给煤球了。它知道该带谁去。\n他的卡在我这儿。我用不上，你拿去。",
       "meta": {
         "modifiedAt": "2003-10-24 03:10"
       },
@@ -637,7 +852,7 @@
       "scene": "zhou",
       "type": "text",
       "name": "handover.part1",
-      "content": "如果我出了事，请从这几个人查起。\n1. 赵明      清道夫项目负责人，负责“收尾”。\n2. 小陈      导出权限的经手人。他电脑里有一份原始版本。\n3. 林工      他已经知道了，但他什么都没说。别让他卷进来。",
+      "content": "如果我出了事，请从这几个人查起。\n—— 前半张：名字\n\n1. 赵明\n2. 小陈\n3. 林工\n4. 老K\n\n（后半张我写在别处。）",
       "meta": {
         "modifiedAt": "2003-10-26 03:12"
       },
@@ -737,6 +952,42 @@
       "type": "text",
       "name": "新建文本文档.txt",
       "content": ""
+    },
+    {
+      "id": "recycle-old-note",
+      "accountId": "zhouyi",
+      "parentId": "recycle-bin",
+      "scene": "zhou",
+      "type": "text",
+      "name": "旧便签.txt",
+      "content": "（旧便签，已作废）\n- 周六去东看台取票\n- 给小站加一个“射手榜”页面（算了，太麻烦）\n- 咖啡喝完了，买两盒\n- 问林工那本书叫什么名字",
+      "meta": {
+        "modifiedAt": "2003-09-20 23:10"
+      }
+    },
+    {
+      "id": "recycle-post-draft",
+      "accountId": "zhouyi",
+      "parentId": "recycle-bin",
+      "scene": "zhou",
+      "type": "text",
+      "name": "草稿_发帖.txt",
+      "content": "（发在球迷论坛的草稿，没发出去）\n标题：第 27 轮那场平局到底算不算冷门？\n\n看完之后一直在想，最后十分钟两边都在等哨响。\n有人说这叫保守，我倒觉得是都不敢先犯错。\n\n楼下小卖部的电视老是雪花，有人知道城东哪家酒吧放球吗？\n（算了，不发。写得像小学生作文。）",
+      "meta": {
+        "modifiedAt": "2003-10-11 21:40"
+      }
+    },
+    {
+      "id": "recycle-expired-notice",
+      "accountId": "zhouyi",
+      "parentId": "recycle-bin",
+      "scene": "zhou",
+      "type": "text",
+      "name": "过期通知.txt",
+      "content": "（过期通知，已删除）\n关于 9 月消防演练的通知\n\n各部门：\n定于 9 月 26 日（周五）15:00 进行消防演练，请各楼层人员听到警报后沿安全通道撤离。\n三楼机房区域由运维部负责清点人数。\n\n行政部\n2003-09-23",
+      "meta": {
+        "modifiedAt": "2003-09-23 10:00"
+      }
     },
     {
       "id": "¼ÇÒä.txt",
@@ -908,6 +1159,84 @@
       "body": "林工：\n\n审计组下周会找每个人谈话。\n他们问什么，你就答什么。别多问，也别少答。\n\n还有，最近别用公司邮箱谈项目以外的事。\n\n周工",
       "time": "2003-10-16 09:05",
       "condition": null
+    },
+    {
+      "id": "mail2-it-maintenance",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "inbox",
+      "from": "IT 运维 <it@mail.hongyuan.internal>",
+      "to": "周工 <zhouyi@mail.hongyuan.internal>",
+      "fromLabel": "IT 运维",
+      "toLabel": "周工",
+      "subject": "【通知】本周末三层机房网络维护及存储介质自查",
+      "body": "各位同事：\n\n定于本周六 22:00 至次日 02:00 对三层机房核心交换机进行维护，期间内网邮件与 CodeHub 可能短时中断。\n\n另按公司审计安排，请大家本周内完成个人办公设备自查：\n1. 工作电脑及软盘、移动硬盘中不得存放与工作无关的文件；\n2. 含有项目资料的介质请贴好标签，统一登记；\n3. 公司资料不得带离办公区。\n\n如有疑问请回复本邮件，或到三楼运维间找值班同事。\n\nIT 运维\n2003-10-10",
+      "time": "2003-10-10 10:20",
+      "condition": null
+    },
+    {
+      "id": "mail2-hr-teambuilding",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "inbox",
+      "from": "行政部 王丽 <wangli@mail.hongyuan.internal>",
+      "to": "研发部、运维部全体 <rd-op@mail.hongyuan.internal>",
+      "fromLabel": "行政部 王丽",
+      "toLabel": "研发部、运维部全体",
+      "subject": "关于 10 月部门团建及新版保密协议签署的通知",
+      "body": "各位同事：\n\n1. 部门团建定于 10 月 25 日（周六），地点城西青禾山庄，上午 8:30 公司楼下集合。原则上全员参加，不能参加的请提前跟赵组长说一声。\n2. 新版保密协议还未签字的同事，请于本周五下班前到前台补签，必须本人签，不能代签。\n3. 团建当天请勿携带笔记本电脑、移动硬盘和软盘，轻装出行。\n\n行政部 王丽\n2003-10-16",
+      "time": "2003-10-16 11:30",
+      "condition": null
+    },
+    {
+      "id": "mail2-lin-football",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "inbox",
+      "from": "林工 <lin@mail.hongyuan.internal>",
+      "to": "周工 <zhouyi@mail.hongyuan.internal>",
+      "fromLabel": "林工",
+      "toLabel": "周工",
+      "subject": "周六的球，还有那个过滤脚本",
+      "body": "周工：\n\n过滤规则那个脚本又出毛病了，日志一多就卡死，今晚估计又要熬。\n你要是还没走，帮我看一眼？算了，你先回吧，我自己磨。\n\n说正事：周六第 28 轮，北岸联对河畔城，东看台的票我搞到两张，去不去？\n你上次说东看台视野好。这次别再说没空。\n\n对了，小陈这两天状态不太对，中午叫他吃饭也不去。你心细，帮我留意一下。\n\n——林工",
+      "time": "2003-10-17 20:12",
+      "condition": null
+    },
+    {
+      "id": "mail2-chen-export",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "inbox",
+      "from": "小陈 <chenhao@mail.hongyuan.internal>",
+      "to": "周工 <zhouyi@mail.hongyuan.internal>",
+      "fromLabel": "小陈",
+      "toLabel": "周工",
+      "subject": "想请周工帮个忙（导出模块的事）",
+      "body": "周工：\n\n打扰你了。有个事想私下问问你。\n\n导出模块的时间戳到底加不加？林工说别乱动，可我心里没底。\n还有，我这两天登录系统老是提示权限不足，昨天还能进的目录今天就进不去了。\n我去问行政，行政让我找赵组长，我不太敢问。\n\n你在组里待得久，能不能帮我看看是怎么回事？别跟林工说是我问的。\n\n小陈",
+      "time": "2003-10-14 16:40",
+      "condition": null
+    },
+    {
+      "id": "mail2-zhou-reply-hr",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "sent",
+      "from": "周工 <zhouyi@mail.hongyuan.internal>",
+      "to": "行政部 王丽 <wangli@mail.hongyuan.internal>",
+      "fromLabel": "周工",
+      "toLabel": "王丽",
+      "subject": "Re: 关于 10 月部门团建及新版保密协议签署的通知",
+      "body": "王丽：\n\n保密协议我签好了，今天下班前放前台。\n25 号的团建我不去了，我不会喝酒，去了也是坐着。麻烦帮我跟赵组长说一声。\n团建名单不用算我。\n\n周工",
+      "time": "2003-10-16 13:05",
+      "condition": null
+    },
+    {
+      "id": "mail2-zhou-reply-lin",
+      "mailbox": "zhouyi@mail.hongyuan.internal",
+      "folder": "sent",
+      "from": "周工 <zhouyi@mail.hongyuan.internal>",
+      "to": "林工 <lin@mail.hongyuan.internal>",
+      "fromLabel": "周工",
+      "toLabel": "林工",
+      "subject": "Re: 周六的球，还有那个过滤脚本",
+      "body": "林工：\n\n脚本的事周一再看，今天太晚了，你先回去睡。日志多的时候别整批跑，分几段。\n周日晚上我这边更新完比分，顺手帮你看看。\n\n周六去，东看台。票你收好，别又弄丢。\n咖啡你欠我的。\n\n还有，最近公司邮箱查得严，“上面”那两个字能少写就少写。\n\n周工",
+      "time": "2003-10-17 21:03",
+      "condition": null
     }
   ],
   "mail": {
@@ -990,7 +1319,7 @@
         {
           "id": "wk-01",
           "name": "wk-01",
-          "description": "周工的私人归档仓库",
+          "description": "周一的小工具和笔记（私人）",
           "visibility": "private",
           "owner": "wk01",
           "collaborators": [],
@@ -1002,15 +1331,86 @@
           "watchers": 0,
           "files": [
             {
+              "path": "README.md",
+              "language": "Markdown",
+              "content": "# 周一的小仓库\n\n一些自己用的小工具和笔记，别当正式项目看。\n\n## 里面有什么\n\n- `notes/`：看球笔记、摘抄、待办\n- `tools/`：几个自己写的小脚本（备份笔记、整理文件名）\n- `handover.part1`：留给后来的人看的（前半张）\n\n## 说明\n\n- 这里的东西和公司项目无关，别往公司邮箱里提。\n- 比分数据每周日晚上更新。"
+            },
+            {
+              "path": "notes/看球笔记.md",
+              "language": "Markdown",
+              "content": "# 看球笔记\n\n## 2002-2003 赛季\n\n- 2002-09-14 第一次去老特拉福德，北看台，票是托人买的。\n- 2003-02-15 足总杯，东看台。两个座位，旁边那个空着。\n- 2003-10-18 第 28 轮，北岸联 2:1 河畔城。\n- 比分数据每周日晚上更新，记在另一个站里。\n\n## 记性不好，所以写下来\n\n- 谁进的球、谁罚丢的点球，过两个月就记不清了。\n- 看球这件事，输赢都会过去，座位号倒是记得清楚。"
+            },
+            {
+              "path": "notes/摘抄.md",
+              "language": "Markdown",
+              "content": "# 摘抄\n\n- “可维护的系统，是别人愿意读下去的系统。”\n- “如果所有路都堵了，就回到最近的那个路口等。”\n- “人到了陌生的地方，第一件事总是先记住回去的路。”\n- “看球的人不记仇，只记比分。”——论坛上一个老哥说的\n\n（先抄这几条，别的在纸质本子上。）"
+            },
+            {
+              "path": "notes/待办.md",
+              "language": "Markdown",
+              "content": "# 待办\n\n## 生活\n- [x] 交房租（10-25）\n- [x] 灯泡\n- [x] 寄护膝和茶叶回家\n- [ ] 把书架第二层清出来\n\n## 这边的事\n- [x] 把交接名单写清楚（名字那半先放进仓库）\n- [x] 软盘里的东西别动，删掉的那个也别急着恢复\n- [ ] 桌面收一收\n- [ ] 周日更新比分数据\n\n## 提醒\n- 东西分开放：一半在明面上，一半在没人看的地方。\n- 别用公司的电脑写家里的事。"
+            },
+            {
+              "path": "tools/backup_notes.sh",
+              "language": "Shell",
+              "content": "#!/bin/sh\n# 把笔记目录复制一份到软盘，文件名带日期\n# 用法：sh tools/backup_notes.sh /mnt/notes  A:\n\nSRC=\"$1\"\nDST=\"${2:-A:}\"\nSTAMP=$(date +%Y%m%d)\n\nif [ -z \"$SRC\" ]; then\n  echo \"用法: sh tools/backup_notes.sh <笔记目录> [目标盘]\"\n  exit 1\nfi\n\nmkdir -p \"$DST/backup_$STAMP\"\ncp -r \"$SRC\"/notes \"$DST/backup_$STAMP\"/\ncp \"$SRC\"/README.md \"$DST/backup_$STAMP\"/\n\necho \"已备份到 $DST/backup_$STAMP\""
+            },
+            {
+              "path": "tools/rename_logs.py",
+              "language": "Python",
+              "content": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n# 整理下载目录里的文件名（小写 + 下划线），只处理 txt / md，不动子目录\n# 用法：python rename_logs.py [--dry-run]\n\nimport os\nimport re\nimport sys\n\nNAME_RE = re.compile(r'^[^/\\\\:*?\"<>|]+\\.(txt|md)$', re.I)\n\n\ndef new_name(name):\n    base, ext = os.path.splitext(name)\n    base = base.strip().replace(' ', '_')\n    return base.lower() + ext.lower()\n\n\ndef main():\n    dry = '--dry-run' in sys.argv\n    n = 0\n    for fn in sorted(os.listdir('.')):\n        if not os.path.isfile(fn):\n            continue\n        if not NAME_RE.match(fn):\n            continue\n        target = new_name(fn)\n        if target == fn:\n            continue\n        print '%s -> %s' % (fn, target)\n        if not dry:\n            os.rename(fn, target)\n        n = n + 1\n    print '共 %d 个文件' % n\n\n\nif __name__ == '__main__':\n    main()"
+            },
+            {
+              "path": "docs/交接说明.md",
+              "language": "Markdown",
+              "content": "# 交接说明\n\n如果我不在，按这里说的来。\n\n1. 有两份 `handover`，分开放在两个地方，内容不重复。前半张在明面上，后半张在软盘里。\n2. 前半张和后半张要放在一起看，才知道谁是谁、该找谁。\n3. 我留下的备份不止一份，别只信桌面上的东西。\n4. 桌上的软盘别格式化，看着空，不一定真的空。\n5. 要是看到猫，不用怕，它不咬人。\n\n（别的就不写了。写多了反而不好。）"
+            },
+            {
               "path": "handover.part1",
               "language": "Markdown",
-              "content": "如果我出了事，请从这几个人查起。\n1. 赵明      清道夫项目负责人，负责“收尾”。\n2. 小陈      导出权限的经手人。他电脑里有一份原始版本。\n3. 林工      他已经知道了，但他什么都没说。别让他卷进来。",
+              "content": "如果我出了事，请从这几个人查起。\n—— 前半张：名字\n\n1. 赵明\n2. 小陈\n3. 林工\n4. 老K\n\n（后半张我写在别处。）",
               "downloadable": true,
               "fileId": "handover.part1",
               "downloadLabel": "下载"
             }
           ],
           "commits": [
+            {
+              "hash": "2f6a1c9",
+              "author": "zhouyi",
+              "message": "init: personal notes",
+              "time": "2002-09-14 23:40"
+            },
+            {
+              "hash": "b3d7e04",
+              "author": "zhouyi",
+              "message": "add: 看球笔记",
+              "time": "2003-02-15 23:58"
+            },
+            {
+              "hash": "71c9a2e",
+              "author": "zhouyi",
+              "message": "add: 摘抄和待办",
+              "time": "2003-04-12 22:10"
+            },
+            {
+              "hash": "c85e3d6",
+              "author": "zhouyi",
+              "message": "add: 看球小工具（本地记比分用）",
+              "time": "2003-06-21 21:33"
+            },
+            {
+              "hash": "4e0b9f2",
+              "author": "zhouyi",
+              "message": "fix: 备份脚本路径",
+              "time": "2003-08-09 20:15"
+            },
+            {
+              "hash": "a17d5c8",
+              "author": "zhouyi",
+              "message": "docs: 交接说明",
+              "time": "2003-10-23 03:05"
+            },
             {
               "hash": "9c1e4b7",
               "author": "wk01",
@@ -1031,6 +1431,20 @@
               "author": "wk01",
               "status": "open",
               "body": "东西分成了两半。一半在这个仓库里，另一半在我留下的备份里。\n如果你读到了这个，把能看的东西交给该看的人。"
+            },
+            {
+              "id": 2,
+              "title": "备份脚本在 98 下跑不了",
+              "author": "wk01",
+              "status": "closed",
+              "body": "家里那台旧机器还是 98，sh 脚本一跑就报错，路径里的盘符也不认。\n先手动复制了一份笔记，脚本回头再改。\n（已改：路径都改成相对路径，盘符单独当参数传进去。）"
+            },
+            {
+              "id": 3,
+              "title": "看球数据更新时间",
+              "author": "wk01",
+              "status": "open",
+              "body": "每周日晚上更新一次，有时候拖到周一早上。\n有球友说周一上班想摸鱼看比分，问能不能改成周日中午。\n周日中午我一般还在补觉。先这样吧。"
             }
           ],
           "branches": [
@@ -1443,5 +1857,55 @@
     "subject": "名单上第二个人",
     "text": "名单上第二个人，他的机器还在。\n开机密码是他女儿的生日。他没有女儿。\n\n去这里看看：\nhttp://codehub.internal/for-chen",
     "requiredFlag": "filesRescued"
+  },
+  "hackConsole": {
+    "enabled": true,
+    "fileId": "chen_ws.img",
+    "title": "入侵程序 · CHEN-WS",
+    "targetLabel": "陈浩的工位机（2003-11-14 16:40 冻结）",
+    "successText": "会话已建立。正在挂载 chen_ws.img …",
+    "flag": "hackCompleted",
+    "stages": [
+      {
+        "id": "process",
+        "title": "[1/3] 进程清理",
+        "guideText": "目标机被冻结保护占用。在倒计时内点掉所有闪烁的异常进程，避开正常进程（误点扣 3 秒）。",
+        "timeLimitSec": 20,
+        "failText": "清理超时。重新试一次？",
+        "retryLabel": "重试",
+        "processCount": 9,
+        "anomalyCount": 3,
+        "wrongPenaltySec": 3,
+        "processNames": ["kernel_tick", "iomega_svc", "outlook_agent", "audit_guard", "frozen_guard", "win_logon", "print_spooler", "disk_index", "clock_daemon", "vss_helper", "net_mount", "shell_ui"]
+      },
+      {
+        "id": "sequence",
+        "title": "[2/3] 恢复会话",
+        "guideText": "按闪烁顺序依次点出十六进制信号，重建会话序列。",
+        "timeLimitSec": 30,
+        "failText": "会话序列错乱。重新来一次？",
+        "retryLabel": "重试",
+        "rounds": 3,
+        "startLength": 4,
+        "lengthIncrement": 1,
+        "flashMs": 550,
+        "gapMs": 180,
+        "wrongPenaltySec": 3,
+        "alphabet": "0123456789ABCDEF"
+      },
+      {
+        "id": "math",
+        "title": "[3/3] 密钥破解",
+        "guideText": "通道还差最后一步：算出下面的密钥。",
+        "timeLimitSec": 45,
+        "failText": "密钥破解超时。重新来一次？",
+        "retryLabel": "重试",
+        "questionCount": 2,
+        "wrongPenaltySec": 5,
+        "wrongText": "密钥不对，再算一次。",
+        "skipLabel": "换一题（-5 秒）",
+        "types": ["xor", "congruence", "checksum", "radix", "modinv"]
+      }
+    ]
   }
 }

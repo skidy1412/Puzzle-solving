@@ -13,7 +13,6 @@ import {
   BRIDGE_REVISED_NOTICE,
   CAT_CARRIED_FLAG,
   CHAPTER3_ACHIEVEMENTS,
-  CLAUDE_HALF_LINE,
   CLAUDE_SEEN_FLAG,
   CLOSING_SEEN_FLAG,
   COMMIT_SEEN_FLAG,
@@ -23,7 +22,6 @@ import {
   NEWS_SEARCHED_FLAG,
   bridgeRevisedFlags,
   bridgeSelectionCanonical,
-  buildYearlyCommits,
   canReviseBridge,
   classifyArchiveLine,
   classifyBridgeChannel,
@@ -31,13 +29,7 @@ import {
   computeChapter3Achievements,
   computeEndingScore,
   computeEndingTier,
-  deriveClaudeExtraLines,
   doesBridgeInputMatchSelection,
-  findSearchKeyword,
-  findSearchResult,
-  getSearchItems,
-  hasSearchedAllMain,
-  hasSearchedZeroMain,
   normalizeBridgeInput,
   readNewsSearched,
   readSeenEndings,
@@ -54,7 +46,6 @@ import {
   resolveEndingTier,
   resolveEndingTierIds,
   resolveNewsBody,
-  resolveNewsItemDisplay,
   resolveNewsTitle,
   resolveScoreThresholds,
   splitArchiveLineValue,
@@ -112,32 +103,13 @@ const fakeNews: EndingNewsConfig = {
 const fakeSearch: EndingSearchConfig = {
   placeholder: "搜…",
   noResultText: "没有",
-  mainKeywords: [
-    { id: "k-main-a", keyword: "主线甲" },
-    { id: "k-main-b", keyword: "Main B" },
-    { id: "k-main-zero", keyword: "空主线" },
-    { id: "k-main-c", keyword: "主线丙" },
+  resultCountTemplate: "找到 {n} 条相关结果",
+  hotKeywords: ["热词甲", "热词乙"],
+  pages: [
+    { id: "dyn", kind: "main", title: "占位标题", snippet: "摘要", body: ["占位正文"], dynamic: true, source: "来源甲", date: "2024-03-16", url: "http://news.example/a", tags: ["热词甲"] },
+    { id: "page-b", kind: "page", title: "B 页", snippet: "B 摘要", body: ["B 正文"], source: "来源乙", date: "2019-06-11", url: "http://bbs.example/b", tags: ["热词乙"] },
   ],
-  bonusKeywords: [
-    { id: "k-bonus-1", keyword: "Still Here" },
-    { id: "k-bonus-zero", keyword: "空彩蛋" },
-  ],
-  results: [
-    {
-      id: "k-main-a",
-      keyword: "主线甲",
-      main: true,
-      items: [
-        { id: "dyn", kind: "main", title: "占位标题", snippet: "摘要", body: "", dynamic: true },
-        { id: "brief", kind: "brief", title: "简讯标题", snippet: "简讯摘要", body: "简讯正文" },
-      ],
-    },
-    { id: "k-main-b", keyword: "Main B", main: true, items: [{ id: "b1", kind: "page", title: "B 页", body: "B 正文" }] },
-    { id: "k-main-zero", keyword: "空主线", main: true, items: [] },
-    { id: "k-main-c", keyword: "主线丙", main: true, items: [] },
-    { id: "k-bonus-1", keyword: "Still Here", main: false, items: [{ id: "c1", kind: "page", title: "彩蛋页", body: "彩蛋" }] },
-    { id: "k-bonus-zero", keyword: "空彩蛋", main: false, items: [] },
-  ],
+  milestones: { hongyuan: "dyn", wk01: "wk-01", chenhao: "page-b", zhougong: "ZERO_RESULT" },
   news: fakeNews,
 };
 
@@ -153,13 +125,13 @@ const fakeEnding: EndingConfig = {
   scoreThresholds: { insight: 88, restore: 60 },
   commits: {
     repoId: "repo-test",
-    startYear: 2010,
-    endYear: 2013,
     date: "03-01",
     time: "04:05",
-    message: "tick",
-    author: "alice",
-    currentAuthor: "（自动）",
+    entries: [
+      { year: 2010, message: "init", author: "alice" },
+      { year: 2011, message: "chore: tune", author: "alice", detail: "tools/a.sh" },
+      { year: 2013, message: "last", author: "（自动）" },
+    ],
   },
   search: fakeSearch,
   archive: {
@@ -379,78 +351,19 @@ describe("新闻标题 × 正文矩阵（bridgeChoice / tier / 渠道 / 档案�
     expect(resolveNewsBody(plain, { choice: "A+B", tier: "insight", endingChosen: "laok" })).toBe("据一份匿名材料。");
   });
 
-  it("搜索结果条目：dynamic 条目动态解析标题与正文；其余保持原文", () => {
-    const dynamicItem = getSearchItems(fakeSearch.results?.[0])[0]!;
-    const display = resolveNewsItemDisplay(fakeSearch, dynamicItem, {
-      choice: "A+C",
-      tier: "insight",
-      endingChosen: "laok",
-      archiveNamed: "zhougong",
-    });
-    expect(display).toEqual({ title: "标题AC", snippet: "摘要", body: "洞察-源甲-署甲-AC" });
-
-    const briefItem = getSearchItems(fakeSearch.results?.[0])[1]!;
-    expect(resolveNewsItemDisplay(fakeSearch, briefItem, {})).toEqual({
-      title: "简讯标题",
-      snippet: "简讯摘要",
-      body: "简讯正文",
-    });
-  });
 });
 
-describe("12 词搜索：匹配 / 四主线词进度 / 0 条与 Claude 补句", () => {
-  it("关键词匹配：trim + 折叠空白 + 大小写不敏感；未知/空返回 null", () => {
-    expect(findSearchKeyword("  主线甲  ", fakeSearch)).toEqual({ id: "k-main-a", keyword: "主线甲", main: true });
-    expect(findSearchKeyword("main    b", fakeSearch)).toEqual({ id: "k-main-b", keyword: "Main B", main: true });
-    expect(findSearchKeyword("STILL HERE", fakeSearch)).toEqual({ id: "k-bonus-1", keyword: "Still Here", main: false });
-    expect(findSearchKeyword("不存在", fakeSearch)).toBeNull();
-    expect(findSearchKeyword("   ", fakeSearch)).toBeNull();
-    expect(findSearchKeyword("主线", fakeSearch)).toBeNull();
-  });
-
-  it("查找结果与 items；结果按 id 或规范化关键词匹配", () => {
-    const kw = findSearchKeyword("空主线", fakeSearch)!;
-    const result = findSearchResult(fakeSearch, kw);
-    expect(result?.id).toBe("k-main-zero");
-    expect(getSearchItems(result)).toEqual([]);
-    expect(findSearchResult(fakeSearch, { id: "other", keyword: "main b" })?.id).toBe("k-main-b");
-    expect(getSearchItems(null)).toEqual([]);
-  });
-
-  it("newsSearched 读写去重（忽略非法值），仅主线词计入进度", () => {
-    const flags: Flags = { [NEWS_SEARCHED_FLAG]: ["k-main-a", "k-main-a", 123, ""] };
-    expect(readNewsSearched(flags)).toEqual(["k-main-a"]);
-    expect(readNewsSearched({ [NEWS_SEARCHED_FLAG]: "k-main-a" })).toEqual([]);
+describe("主线发现进度 newsSearched 读写与去重", () => {
+  it("newsSearched 读写去重（忽略非法值）", () => {
+    const flags: Flags = { [NEWS_SEARCHED_FLAG]: ["hongyuan", "hongyuan", 123, ""] };
+    expect(readNewsSearched(flags)).toEqual(["hongyuan"]);
+    expect(readNewsSearched({ [NEWS_SEARCHED_FLAG]: "hongyuan" })).toEqual([]);
     expect(readNewsSearched(null)).toEqual([]);
-    expect(withNewsSearched(flags, "k-main-a")).toEqual(["k-main-a"]);
-    const next = withNewsSearched(flags, "k-main-b");
-    expect(next).toEqual(["k-main-a", "k-main-b"]);
-    expect(withNewsSearched({ [NEWS_SEARCHED_FLAG]: next }, "k-main-b")).toEqual(["k-main-a", "k-main-b"]);
-    expect(withNewsSearched({ [NEWS_SEARCHED_FLAG]: next }, "k-main-c")).toEqual(["k-main-a", "k-main-b", "k-main-c"]);
-  });
-
-  it("四主线词齐才解锁；搜彩蛋 0 条不触发第四句；搜 0 条主线词后补第四句；四词齐补半句", () => {
-    expect(hasSearchedAllMain({}, fakeSearch)).toBe(false);
-
-    // 只搜了 0 条彩蛋词：不算 0 条主线词
-    const bonusZero: Flags = { [NEWS_SEARCHED_FLAG]: ["k-bonus-zero"] };
-    expect(hasSearchedZeroMain(bonusZero, fakeSearch)).toBe(false);
-    expect(deriveClaudeExtraLines(bonusZero, fakeSearch, fakeEnding.claudeLines)).toEqual([]);
-
-    // 搜了 0 条主线词：补第四句
-    const zeroMain: Flags = { [NEWS_SEARCHED_FLAG]: ["k-main-zero"] };
-    expect(hasSearchedZeroMain(zeroMain, fakeSearch)).toBe(true);
-    expect(deriveClaudeExtraLines(zeroMain, fakeSearch, fakeEnding.claudeLines)).toEqual(["第四句"]);
-
-    // 三主词（含 0 条词）未齐
-    const three: Flags = { [NEWS_SEARCHED_FLAG]: ["k-main-a", "k-main-b", "k-main-zero"] };
-    expect(hasSearchedAllMain(three, fakeSearch)).toBe(false);
-    expect(deriveClaudeExtraLines(three, fakeSearch, fakeEnding.claudeLines)).toEqual(["第四句"]);
-
-    // 四词齐：第四句 + 半句
-    const all: Flags = { [NEWS_SEARCHED_FLAG]: ["k-main-a", "k-main-b", "k-main-zero", "k-main-c"] };
-    expect(hasSearchedAllMain(all, fakeSearch)).toBe(true);
-    expect(deriveClaudeExtraLines(all, fakeSearch, fakeEnding.claudeLines)).toEqual(["第四句", CLAUDE_HALF_LINE]);
+    expect(withNewsSearched(flags, "hongyuan")).toEqual(["hongyuan"]);
+    const next = withNewsSearched(flags, "wk01");
+    expect(next).toEqual(["hongyuan", "wk01"]);
+    expect(withNewsSearched({ [NEWS_SEARCHED_FLAG]: next }, "wk01")).toEqual(["hongyuan", "wk01"]);
+    expect(withNewsSearched({ [NEWS_SEARCHED_FLAG]: next }, "chenhao")).toEqual(["hongyuan", "wk01", "chenhao"]);
   });
 });
 
@@ -517,23 +430,6 @@ describe("结局三档：跨章累计 stats 与阈值边界", () => {
     expect(resolveEndingTierIds(fakeEnding)).toEqual(["insight", "restore", "price"]);
     expect(resolveEndingTierIds({ endings: { x: {}, y: {} } })).toEqual(["x", "y"]);
     expect(resolveEndingTierIds({})).toEqual(["insight", "restore", "price"]);
-  });
-});
-
-describe("每年一条 commit", () => {
-  it("从 startYear 到 endYear 每年一条；最后一年作者为 currentAuthor；不硬编码年份", () => {
-    const entries = buildYearlyCommits(fakeEnding.commits);
-    expect(entries.map((e) => e.year)).toEqual([2010, 2011, 2012, 2013]);
-    expect(entries[0]).toEqual({ year: 2010, dateTime: "2010-03-01 04:05", author: "alice", message: "tick", current: false });
-    expect(entries[3]).toEqual({ year: 2013, dateTime: "2013-03-01 04:05", author: "（自动）", message: "tick", current: true });
-    expect(entries.filter((e) => e.current)).toHaveLength(1);
-  });
-
-  it("非法范围/异常跨度返回空", () => {
-    expect(buildYearlyCommits(undefined)).toEqual([]);
-    expect(buildYearlyCommits({ startYear: 2020, endYear: 2010 })).toEqual([]);
-    expect(buildYearlyCommits({ startYear: Number.NaN, endYear: 2010 })).toEqual([]);
-    expect(buildYearlyCommits({ startYear: 1900, endYear: 2600 })).toEqual([]);
   });
 });
 

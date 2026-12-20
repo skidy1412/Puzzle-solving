@@ -2407,3 +2407,16 @@
 .xp-props-mono {
   font-family: var(--xp-mono);
 }
+
+/* §17.1：sys_events.log 顶部固定显示的最后写入信息条 */
+.xp-textviewer-sys-events {
+  flex: 0 0 auto;
+  padding: 6px 16px;
+  background: #eef2f9;
+  border-bottom: 1px solid #9fb0cc;
+  color: #1c2540;
+  font-family: var(--xp-mono);
+  font-size: 12.5px;
+  font-weight: bold;
+  user-select: none;
+}

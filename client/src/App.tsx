@@ -15,6 +15,7 @@ import { Chapter3Finale } from "./system/Chapter3Finale";
 import { ChenLoginScreen } from "./system/ChenLoginScreen";
 import { DdosAttackOverlay } from "./system/DdosAttackOverlay";
 import { GlitchTransition } from "./system/GlitchTransition";
+import { HackIntrusionConsole } from "./system/HackIntrusionConsole";
 import { HackerConsole } from "./system/HackerConsole";
 import { LoginScreen } from "./system/LoginScreen";
 import { MountImageOverlay } from "./system/MountImageOverlay";
@@ -74,6 +75,7 @@ export function App(): ReactElement {
   const returnTransitionActive = useUiStore((s) => s.returnTransitionActive);
   const reenterTransition = useUiStore((s) => s.reenterTransition);
   const mountImage = useUiStore((s) => s.mountImage);
+  const hackIntrusion = useUiStore((s) => s.hackIntrusion);
   const catCrossActive = useUiStore((s) => s.catCrossActive);
 
   // M3（9.2）：活跃游戏计时（仅前台激活的 boot/login/desktop 阶段累计）
@@ -121,6 +123,8 @@ export function App(): ReactElement {
       {phase === "desktop" && hackerConsoleOpen && <HackerConsole />}
       {/* M2（8.3.3）：故障转场覆盖层（高于普通窗口/Modal/黑客控制台，低于 DDoS 覆盖层） */}
       {phase === "desktop" && glitchActive && <GlitchTransition />}
+      {/* T-434：第二章 → 第三章「入侵程序」小游戏覆盖层（z-index 1100，与第一章黑客控制台同层，低于 DDoS 覆盖层） */}
+      {phase === "desktop" && hackIntrusion && <HackIntrusionConsole />}
       {/* 第二章 → 第三章（§13.1）：chen_ws.img 挂载进度覆盖层（低于 DDoS 覆盖层） */}
       {phase === "desktop" && mountImage && <MountImageOverlay />}
       {/* M2（8.3.7）：回程程序连接进度覆盖层 / 再次前往 2026 的短过渡（低于 DDoS 覆盖层） */}

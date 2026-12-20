@@ -4,14 +4,9 @@ import type {
   ChapterState,
   EndingArchiveConfig,
   EndingArchiveOption,
-  EndingCommitsConfig,
   EndingConfig,
   EndingNewsConfig,
   EndingScoreThresholds,
-  EndingSearchConfig,
-  EndingSearchItem,
-  EndingSearchKeyword,
-  EndingSearchResult,
   EndingTierConfig,
   Flags,
   PlayerState,
@@ -278,74 +273,10 @@ export function resolveNewsBody(news: EndingNewsConfig | null | undefined, ctx: 
   return withSource.replace(/\{署名\}/g, name);
 }
 
-/** 搜索结果条目展示：dynamic 条目按 bridgeChoice / tier / 渠道 / 档案署名动态解析标题与正文。 */
-export function resolveNewsItemDisplay(
-  search: EndingSearchConfig | null | undefined,
-  item: EndingSearchItem,
-  ctx: NewsRenderContext,
-): { title: string; snippet: string; body: string } {
-  const snippet = typeof item.snippet === "string" ? item.snippet : "";
-  const body = typeof item.body === "string" ? item.body : "";
-  if (item.dynamic !== true) {
-    return { title: typeof item.title === "string" ? item.title : "", snippet, body: body || snippet };
-  }
-  const dynamicTitle = resolveNewsTitle(search?.news, ctx.choice);
-  return {
-    title: dynamicTitle || (typeof item.title === "string" ? item.title : ""),
-    snippet,
-    body: resolveNewsBody(search?.news, ctx),
-  };
-}
+// ---------- 主线“发现四类内容”进度（newsSearched） ----------
 
-// ---------- 12 词搜索与四主线词进度 ----------
-
-export function normalizeSearchQuery(raw: string): string {
-  if (typeof raw !== "string") return "";
-  return raw.trim().replace(/\s+/g, " ").toLowerCase();
-}
-
-export interface ResolvedSearchKeyword extends EndingSearchKeyword {
-  main: boolean;
-}
-
-/** 关键词匹配（trim + 折叠空白 + 大小写不敏感，精确命中 mainKeywords / bonusKeywords）。 */
-export function findSearchKeyword(
-  query: string,
-  search: EndingSearchConfig | null | undefined,
-): ResolvedSearchKeyword | null {
-  const q = normalizeSearchQuery(query);
-  if (!q) return null;
-  const main = Array.isArray(search?.mainKeywords) ? search!.mainKeywords! : [];
-  for (const entry of main) {
-    if (entry && typeof entry.keyword === "string" && normalizeSearchQuery(entry.keyword) === q) {
-      return { id: String(entry.id), keyword: entry.keyword, main: true };
-    }
-  }
-  const bonus = Array.isArray(search?.bonusKeywords) ? search!.bonusKeywords! : [];
-  for (const entry of bonus) {
-    if (entry && typeof entry.keyword === "string" && normalizeSearchQuery(entry.keyword) === q) {
-      return { id: String(entry.id), keyword: entry.keyword, main: false };
-    }
-  }
-  return null;
-}
-
-export function findSearchResult(
-  search: EndingSearchConfig | null | undefined,
-  keyword: EndingSearchKeyword | null | undefined,
-): EndingSearchResult | null {
-  if (!keyword) return null;
-  const results = Array.isArray(search?.results) ? search!.results! : [];
-  const byId = results.find((result) => result && typeof result.id === "string" && result.id === keyword.id);
-  if (byId) return byId;
-  const needle = normalizeSearchQuery(keyword.keyword);
-  return results.find((result) => result && normalizeSearchQuery(result.keyword) === needle) ?? null;
-}
-
-export function getSearchItems(result: EndingSearchResult | null | undefined): EndingSearchItem[] {
-  if (!result || !Array.isArray(result.items)) return [];
-  return result.items.filter((item): item is EndingSearchItem => Boolean(item && typeof item === "object"));
-}
+export const ENDING_DISCOVERY_IDS = ["hongyuan", "wk01", "chenhao", "zhougong"] as const;
+export type EndingDiscoveryId = (typeof ENDING_DISCOVERY_IDS)[number];
 
 export function readNewsSearched(flags: Flags | undefined | null): string[] {
   const raw = flags?.[NEWS_SEARCHED_FLAG];
@@ -357,57 +288,12 @@ export function readNewsSearched(flags: Flags | undefined | null): string[] {
   return out;
 }
 
-/** 生成加入某主线词 id 后的 newsSearched 数组（去重；不含 bonus 词）。 */
-export function withNewsSearched(flags: Flags | undefined | null, keywordId: string): string[] {
+/** 生成加入某主线 id 后的 newsSearched 数组（去重）。 */
+export function withNewsSearched(flags: Flags | undefined | null, id: string): string[] {
   const current = readNewsSearched(flags);
-  const id = typeof keywordId === "string" ? keywordId.trim() : "";
-  if (!id || current.includes(id)) return current;
-  return [...current, id];
-}
-
-export function getMainKeywordIds(search: EndingSearchConfig | null | undefined): string[] {
-  const main = Array.isArray(search?.mainKeywords) ? search!.mainKeywords! : [];
-  return main
-    .map((entry) => (entry && typeof entry.id === "string" ? entry.id : ""))
-    .filter((id) => id.length > 0);
-}
-
-/** 四个主线词是否都已记录在 flags.newsSearched。 */
-export function hasSearchedAllMain(flags: Flags | undefined | null, search: EndingSearchConfig | null | undefined): boolean {
-  const ids = getMainKeywordIds(search);
-  if (ids.length === 0) return false;
-  const searched = readNewsSearched(flags);
-  return ids.every((id) => searched.includes(id));
-}
-
-/** 是否已搜过“结果为 0 条”的主线词（搜“周工”0 条后 Claude 补第四句）。 */
-export function hasSearchedZeroMain(flags: Flags | undefined | null, search: EndingSearchConfig | null | undefined): boolean {
-  const searched = readNewsSearched(flags);
-  const main = Array.isArray(search?.mainKeywords) ? search!.mainKeywords! : [];
-  return main.some((entry) => {
-    if (!entry || typeof entry.id !== "string" || !searched.includes(entry.id)) return false;
-    return getSearchItems(findSearchResult(search, entry)).length === 0;
-  });
-}
-
-/**
- * Claude 收束后（前三句播完、缩成光标后）需要补出的台词：
- * - 搜过 0 条主线词 → claudeLines[3]（如“她把自己删掉了。”）；
- * - 四主线词搜齐 → 半句 `还有一处。`（解锁 wk-01 仓库入口）。
- * 由 flags 持久化派生，天然“一次”，刷新后仍显示。
- */
-export function deriveClaudeExtraLines(
-  flags: Flags | undefined | null,
-  search: EndingSearchConfig | null | undefined,
-  claudeLines: string[] | undefined | null,
-): string[] {
-  const lines: string[] = [];
-  if (hasSearchedZeroMain(flags, search)) {
-    const fourth = Array.isArray(claudeLines) ? claudeLines[3] : undefined;
-    if (typeof fourth === "string" && fourth.trim().length > 0) lines.push(fourth);
-  }
-  if (hasSearchedAllMain(flags, search)) lines.push(CLAUDE_HALF_LINE);
-  return lines;
+  const value = typeof id === "string" ? id.trim() : "";
+  if (!value || current.includes(value)) return current;
+  return [...current, value];
 }
 
 // ---------- 档案屏：送交人校验与行分类 ----------
@@ -504,42 +390,6 @@ export function resolveEndingTierIds(ending: EndingConfig | null | undefined): s
 export function resolveEndingTierConfig(ending: EndingConfig | null | undefined, tier: string): EndingTierConfig {
   const config = ending?.endings?.[tier];
   return config && typeof config === "object" ? config : {};
-}
-
-// ---------- 每年一条 commit ----------
-
-export interface YearlyCommitEntry {
-  year: number;
-  dateTime: string;
-  author: string;
-  message: string;
-  current: boolean;
-}
-
-/** 从 startYear 到 endYear 每年一条（date/time/message 来自内容；最后一年作者显示 currentAuthor）。 */
-export function buildYearlyCommits(config: EndingCommitsConfig | null | undefined): YearlyCommitEntry[] {
-  if (!config) return [];
-  const start = typeof config.startYear === "number" && Number.isFinite(config.startYear) ? Math.floor(config.startYear) : NaN;
-  const end = typeof config.endYear === "number" && Number.isFinite(config.endYear) ? Math.floor(config.endYear) : NaN;
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || end - start + 1 > 500) return [];
-  const date = trimmed(config.date);
-  const time = trimmed(config.time);
-  const message = typeof config.message === "string" ? config.message : "";
-  const author = trimmed(config.author);
-  const currentAuthor = trimmed(config.currentAuthor) || author;
-  const entries: YearlyCommitEntry[] = [];
-  for (let year = start; year <= end; year += 1) {
-    const current = year === end;
-    const ymd = date ? `${year}-${date}` : String(year);
-    entries.push({
-      year,
-      dateTime: time ? `${ymd} ${time}` : ymd,
-      author: current ? currentAuthor : author,
-      message,
-      current,
-    });
-  }
-  return entries;
 }
 
 // ---------- 第三章成就（本地计算；不发“记住她”类） ----------
