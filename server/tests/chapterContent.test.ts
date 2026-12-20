@@ -83,6 +83,7 @@ describe("第一章真实内容加载", () => {
       "广告单页.txt",
       "项目周报_1017.txt",
       "便签_生活.txt",
+      "会议纪要_1016.txt",
     ]);
 
     for (const account of chapter.accounts) {
@@ -152,6 +153,7 @@ describe("第一章真实内容加载", () => {
     expect(todo.parentId).toBe("项目笔记");
     expect(todo.accountId).toBe("owner");
     expect(todo.content).toContain("那个被删掉的 sys 模块…先留着，别提交");
+    expect(todo.content).toContain("- 周工又问 sys 日志去哪了，装傻");
     expect(todo.content.split("\n").at(-1)).toBe("- commit msg: wklv lv qrw dq dfflghqw");
     expect(todo.content).not.toContain("调试日志");
 
@@ -256,6 +258,79 @@ describe("第一章真实内容加载", () => {
     }
   });
 
+  it("设计 6.12 伏笔内容：会议纪要_1016.txt、工作日记 9-26 与 todo 周工伏笔", () => {
+    const chapter = store.getChapter("chapter-01")!;
+    const files = new Map(chapter.files.map((f) => [f.id, f]));
+    const owner = chapter.accounts.find((a) => a.id === "owner")!;
+
+    const minutes = files.get("会议纪要_1016.txt")!;
+    expect(minutes).toMatchObject({
+      id: "会议纪要_1016.txt",
+      name: "会议纪要_1016.txt",
+      accountId: "owner",
+      parentId: null,
+      type: "text",
+    });
+    expect(owner.desktop.icons).toContain("会议纪要_1016.txt");
+    expect(owner.desktop.icons).toHaveLength(11);
+    expect(minutes.content).toBe(
+      [
+        "宏远科技 · 清道夫项目组 第 14 次周会纪要",
+        "日期：2003-10-16 09:30",
+        "地点：三层小会议室",
+        "主持：赵明",
+        "参会：赵明、林工、小陈、（周工迟到）",
+        "",
+        "一、审计进度",
+        "1. 按合规要求，2003-09 之前的操作日志于本周内完成清理。",
+        "2. 归档库权限收归项目组统一管理。",
+        "",
+        "二、仓库调整",
+        "1. sys 模块下线，代码不再对外提供。",
+        "2. 各成员本地副本于下周前统一回收。",
+        "",
+        "三、其他",
+        "1. 保密协议签署情况由行政部跟进。",
+        "2. 会上一人建议“保留一份完整日志便于追查”，未采纳。",
+        "",
+        "备注：周工 10:05 到会，称在楼下等人。",
+      ].join("\n"),
+    );
+    for (const phrase of ["周会纪要", "周工迟到", "未采纳", "周工 10:05 到会"]) {
+      expect(minutes.content).toContain(phrase);
+    }
+    expect(minutes.content).not.toMatch(/卧底|国安|调查/);
+    expect(JSON.stringify(minutes)).not.toMatch(/0215|sys_2003lin|matchday99|贝克街221b|stop|root:admin|0713hello|hy_admin|oldtrafford/i);
+
+    const diary = files.get("工作日记.txt")!;
+    expect(diary.content).toBe(
+      [
+        "2003-09-26",
+        "今天那个顾问问我，为什么 9 月 11 日那天的日志只有 7 天。",
+        "我说是规定。",
+        "她说：规定是谁定的。",
+        "我没答。",
+        "",
+        "2003-10-20",
+        "最近接手的这个内部项目有点奇怪。",
+        "需求含糊不清，很多文档被要求删除。",
+        "我把一些草稿留在本地硬盘，不敢直接提交服务器。",
+        "如果哪天我不在，希望有人能发现这些记录。",
+      ].join("\n"),
+    );
+    expect(diary.content).toContain("2003-09-26");
+    expect(diary.content).toContain("今天那个顾问问我，为什么 9 月 11 日那天的日志只有 7 天。");
+    expect(diary.content).toContain("她说：规定是谁定的。");
+    expect(diary.content).toContain("我没答。");
+    expect(diary.content).toContain("2003-10-20");
+    expect(diary.content).toContain("我把一些草稿留在本地硬盘，不敢直接提交服务器。\n如果哪天我不在，希望有人能发现这些记录。");
+    expect(diary.content.indexOf("2003-09-26")).toBeLessThan(diary.content.indexOf("2003-10-20"));
+
+    const todo = files.get("todo.txt")!;
+    expect(todo.content).toContain("- 周工又问 sys 日志去哪了，装傻");
+    expect(todo.content).not.toMatch(/调试日志|密码/);
+  });
+
   it("9 个谜题与设计文档一致，答案校验全部通过", () => {
     const chapter = store.getChapter("chapter-01")!;
     expect(chapter.puzzles.map((p) => p.id)).toEqual([
@@ -340,7 +415,7 @@ describe("第一章真实内容加载", () => {
     expect(users.columns.map((c) => c.name)).toEqual(["id", "role", "username", "password", "note"]);
     expect(users.rows).toEqual([
       { id: 1, role: "admin", username: "admin", password: "hy_admin", note: "网站管理员账号" },
-      { id: 2, role: "zhouyi", username: "zhouyi", password: "oldtrafford", note: "周一（周工）的账号" },
+      { id: 2, role: "zhouyi", username: "zhouyi", password: "oldtrafford", note: "周工（zhouyi）的账号" },
       { id: 3, role: "user", username: "guest01", password: "guest01", note: "普通用户账号" },
     ]);
     const notes = db.tables.find((t) => t.name === "system_notes")!;
@@ -606,19 +681,19 @@ describe("第一章真实内容加载", () => {
     }
   });
 
-  it("网站数据：CodeHub 账号、项目、周一项目、capture.txt 握手解谜一致", () => {
+  it("网站数据：CodeHub 账号、项目、周工项目、capture.txt 握手解谜一致", () => {
     const chapter = store.getChapter("chapter-01")!;
     const site = chapter.websites![0];
     expect(site.domain).toBe("http://codehub.internal");
     expect(site.title).toBe("CodeHub 内网代码托管");
     expect(site.accounts).toEqual([
       { username: "admin", role: "admin", puzzleId: "pz-site-admin-login", displayName: "管理员" },
-      { username: "zhouyi", role: "zhou", puzzleId: "pz-site-zhou-login", displayName: "周一" },
+      { username: "zhouyi", role: "zhou", puzzleId: "pz-site-zhou-login", displayName: "周工" },
     ]);
     // 网站 accounts 不放密码
     expect(JSON.stringify(site.accounts)).not.toMatch(/hy_admin|oldtrafford/);
     expect(site.projects.map((p) => p.id)).toEqual(["sys-audit", "logviewer", "web-toolkit"]);
-    expect(site.projects[0].collaborators).toEqual(["周一"]);
+    expect(site.projects[0].collaborators).toEqual(["周工"]);
     expect(site.projects[1].collaborators).toEqual([]);
     expect(site.projects[2].collaborators).toEqual([]);
     expect(site.zhouProjects).toEqual([
@@ -755,9 +830,9 @@ describe("第一章真实内容加载", () => {
 
     const byId = new Map(repos.map((r) => [r.id, r]));
 
-    // sys-audit：合作者周一，6 个文件，含敏感导出过滤规则与指定提交/Issue
+    // sys-audit：合作者周工，6 个文件，含敏感导出过滤规则与指定提交/Issue
     const sysAudit = byId.get("sys-audit")!;
-    expect(sysAudit.collaborators).toEqual(["周一"]);
+    expect(sysAudit.collaborators).toEqual(["周工"]);
     expect(sysAudit.files!.map((f) => f.path)).toEqual([
       "README.md",
       "src/index.js",
@@ -804,7 +879,7 @@ describe("第一章真实内容加载", () => {
       "examples/index.html",
     ]);
 
-    // football-live：周一项目，5 个文件，2003 风格看球小站
+    // football-live：周工项目，5 个文件，2003 风格看球小站
     const football = byId.get("football-live")!;
     expect(football.underAttack).toBe(true);
     expect(football.collaborators).toEqual([]);

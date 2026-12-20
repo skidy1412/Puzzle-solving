@@ -4,7 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from "express";
+import { createAgentChatService, type AgentChatService } from "./agent/agentChatService.js";
 import { sendError } from "./http.js";
+import { createAgentRouter } from "./routes/agent.js";
 import { createChaptersRouter } from "./routes/chapters.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createPlayersRouter } from "./routes/players.js";
@@ -19,6 +21,8 @@ export interface AppOptions {
   playerService: PlayerService;
   clueMailLogService: ClueMailLogService;
   mailService: MailService;
+  /** 小黑猫 NPC 在线对话服务（可选；缺省视为未配置 → /api/agent/chat 返回 503） */
+  agentService?: AgentChatService;
   /** 生产模式前端构建目录（含 index.html）；不存在则为 null，仅提供 API 与素材 */
   clientDistDir?: string | null;
 }
@@ -73,6 +77,10 @@ function isClueEmailRoute(req: Request): boolean {
   return req.method === "POST" && /^\/api\/players\/[^/]+\/clue-email\/?$/.test(req.path);
 }
 
+function isAgentChatRoute(req: Request): boolean {
+  return req.method === "POST" && /^\/api\/agent\/chat\/?$/.test(req.path);
+}
+
 export function createApp(options: AppOptions): express.Express {
   const app = express();
   app.disable("x-powered-by");
@@ -92,6 +100,8 @@ export function createApp(options: AppOptions): express.Express {
     ),
   );
   app.use("/api/chapters", createChaptersRouter(options.contentStore));
+  const agentService = options.agentService ?? createAgentChatService(null);
+  app.use("/api/agent", createAgentRouter(agentService));
   app.use("/api", (_req, res) => {
     sendError(res, 404, "NOT_FOUND", "接口不存在");
   });
@@ -135,6 +145,8 @@ export function createApp(options: AppOptions): express.Express {
     if (type === "entity.too.large") {
       if (isStateRoute(req)) {
         sendError(res, 400, "INVALID_STATE", "state 序列化后超过 256KB 限制");
+      } else if (isAgentChatRoute(req)) {
+        sendError(res, 400, "INVALID_REQUEST", "请求体过大");
       } else {
         sendError(res, 413, "PAYLOAD_TOO_LARGE", "请求体过大");
       }
@@ -146,6 +158,8 @@ export function createApp(options: AppOptions): express.Express {
         sendError(res, 400, "INVALID_STATE", "请求体不是合法的 JSON 对象");
       } else if (isClueEmailRoute(req)) {
         sendError(res, 400, "INVALID_EMAIL", "邮箱格式不正确");
+      } else if (isAgentChatRoute(req)) {
+        sendError(res, 400, "INVALID_REQUEST", "请求体不是合法的 JSON");
       } else {
         sendError(res, 400, "INVALID_JSON", "请求体不是合法的 JSON");
       }

@@ -8,13 +8,13 @@ import type { AppProps } from "./types";
 
 function collaboratorsLabel(collaborators: string[] | undefined): string {
   if (!collaborators || collaborators.length === 0) return "无";
-  return collaborators.map((name) => (name === "周一" ? "周一（周工）" : name)).join("、");
+  return collaborators.join("、");
 }
 
 function identityLabel(website: Website, role: BrowserRole | null): string {
   if (!role) return "";
   const account = website.accounts.find((item) => item.role === role);
-  if (!account) return role === "admin" ? "管理员" : "周一";
+  if (!account) return role === "admin" ? "管理员" : "周工";
   return `${account.displayName}（${account.username}）`;
 }
 
@@ -74,7 +74,7 @@ function DdosStoppedPage({
     ...(project ?? {}),
     id: project?.id ?? projectId,
     name: project?.name ?? projectId,
-    description: project?.description ?? "周一的个人项目。",
+    description: project?.description ?? "周工的个人项目。",
   };
 
   const capturePanel = (
@@ -191,7 +191,7 @@ export function Browser(_props: AppProps): ReactElement {
     );
   };
 
-  /** 仓库视图（管理员 projects / 周一 zhouProjects 共用同一套渲染组件）。 */
+  /** 仓库视图（管理员 projects / 周工 zhouProjects 共用同一套渲染组件）。 */
   const renderRepo = (project: WebsiteProject | ZhouProject | undefined, projectId: string): ReactElement => {
     if (!project) {
       return (
@@ -205,7 +205,7 @@ export function Browser(_props: AppProps): ReactElement {
     }
     const repoProject: RepoProjectView = {
       ...project,
-      description: project.description ?? "周一的个人项目。",
+      description: project.description ?? "周工的个人项目。",
     };
     return (
       <RepoView key={`${projectId}:${project.id}`} project={repoProject} onBack={backToProjects} />
@@ -365,7 +365,7 @@ export function Browser(_props: AppProps): ReactElement {
         <div className="xp-codehub">
           {renderSiteHeader()}
           <div className="xp-codehub-body">
-            <h2 className="xp-codehub-h2">周一的个人项目（{website.zhouProjects.length}）</h2>
+            <h2 className="xp-codehub-h2">周工的个人项目（{website.zhouProjects.length}）</h2>
             <div className="xp-repo-list">
               {website.zhouProjects.map((item) => (
                 <button
@@ -383,7 +383,7 @@ export function Browser(_props: AppProps): ReactElement {
                         <span className="xp-badge-danger">遭受攻击</span>
                       ))}
                   </span>
-                  <span className="xp-repo-desc">{item.description ?? "周一的个人项目。"}</span>
+                  <span className="xp-repo-desc">{item.description ?? "周工的个人项目。"}</span>
                   {renderProjectSummary(item)}
                 </button>
               ))}

@@ -1,4 +1,5 @@
 import { useEffect, type ReactElement } from "react";
+import { BlackCatAgent } from "./agent/BlackCatAgent";
 import { setupBgm } from "./audio/bgm";
 import { bgmConfig } from "./config/audio";
 import { Wallpaper } from "./components/Wallpaper";
@@ -78,9 +79,11 @@ export function App(): ReactElement {
   };
 
   // 全屏 DDoS 攻击覆盖层挂在最顶层：只要攻击生效（含刷新恢复）就覆盖任何界面。
+  // 小黑猫 NPC 仅在桌面阶段常驻（boot/login 不显示；其层级低于 DDoS 覆盖层，攻击时会被遮住，停止后仍在）。
   return (
     <>
       {renderScreen()}
+      {phase === "desktop" && <BlackCatAgent />}
       <DdosAttackOverlay />
     </>
   );

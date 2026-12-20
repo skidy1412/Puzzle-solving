@@ -37,12 +37,6 @@ const PROGRAM_ENTRIES: ProgramEntry[] = [
     window: { app: "browser", title: "浏览器", icon: "browser", dedupeKey: "browser", width: 900, height: 600 },
   },
   {
-    id: "hints",
-    label: "提示",
-    icon: "hints",
-    window: { app: "hints", title: "提示", icon: "hints", dedupeKey: "hints", width: 500, height: 500 },
-  },
-  {
     id: "notepad",
     label: "记事本",
     icon: "notepad",

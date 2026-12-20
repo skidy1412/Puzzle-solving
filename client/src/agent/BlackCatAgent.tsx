@@ -1,0 +1,492 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+} from "react";
+import type { Hint } from "../api/types";
+import { useGameStore } from "../state/gameStore";
+import { CatSprite } from "./CatSprite";
+import { MAX_AGENT_INPUT_LENGTH, handleFreeInput, handleQuickAction } from "./engine";
+import { buildAgentChatPayload, requestAgentLlmReply } from "./llm";
+import {
+  BUBBLE_WIDTH,
+  CAT_WIDTH,
+  clampAgentPosition,
+  computeBubblePosition,
+  computePanelPosition,
+  defaultAgentPosition,
+  readStoredAgentPosition,
+  writeStoredAgentPosition,
+  type AgentPosition,
+  type ViewportSize,
+} from "./position";
+import {
+  createProactiveTracker,
+  evaluateProactive,
+  noteActivity,
+  type ProactiveMessage,
+  type ProactiveTracker,
+} from "./proactive";
+import { toAgentProgress } from "./progress";
+import type { AgentProgress, QuickAction } from "./types";
+import "./agent.css";
+
+interface ChatItem {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** 页面会话级 tracker：切换账户/重新登录/重播开机后仍保持“每会话只问候一次、事件不重复”。 */
+let sessionTracker: ProactiveTracker = createProactiveTracker();
+let messageSeq = 0;
+
+const DRAG_THRESHOLD = 5;
+const BUBBLE_HIDE_MS = 8000;
+const IDLE_CHECK_MS = 30_000;
+const MAX_UI_HISTORY = 80;
+/** LLM 调用失败后短暂冷却：避免未配置/不可达时每次自由输入都重复请求（浏览器网络日志也只有一个 503）。 */
+const LLM_RETRY_COOLDOWN_MS = 60_000;
+
+function readViewport(): ViewportSize {
+  if (typeof window === "undefined") return { width: 1280, height: 800 };
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
+function useViewportSize(): ViewportSize {
+  const [size, setSize] = useState<ViewportSize>(readViewport);
+  useEffect(() => {
+    const onResize = (): void => setSize(readViewport());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return size;
+}
+
+function getSessionStorage(): Storage | null {
+  try {
+    return typeof window !== "undefined" ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function initialPosition(): AgentPosition {
+  const viewport = readViewport();
+  const stored = readStoredAgentPosition(getSessionStorage());
+  return stored ? clampAgentPosition(stored.x, stored.y, viewport) : defaultAgentPosition(viewport);
+}
+
+/** 读取当前最新进度（与 store 同步，避免快速连点快捷按钮时用到旧状态）。 */
+function readCurrentProgress(): AgentProgress {
+  const snapshot = useGameStore.getState();
+  const chapter = snapshot.state?.chapters[snapshot.chapterId] ?? null;
+  return toAgentProgress(snapshot.chapterId, chapter);
+}
+
+function revealHintFromStore(hintId: string, totalSteps: number): boolean {
+  return useGameStore.getState().revealHint(hintId, totalSteps);
+}
+
+/** 点击事件里的坐标/布局小工具：开始拖动时记录起点。 */
+interface DragState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  moved: boolean;
+}
+
+/**
+ * 常驻桌面的小黑猫 NPC（仅 phase === "desktop" 时由 App 挂载）。
+ * 进度只读；提示揭示复用 gameStore.revealHint（唯一会写 hintsUsed / hintLevels 的入口）。
+ */
+export function BlackCatAgent(): ReactElement | null {
+  const content = useGameStore((s) => s.content);
+  const chapter = useGameStore((s) => (s.state ? (s.state.chapters[s.chapterId] ?? null) : null));
+  const chapterId = useGameStore((s) => s.chapterId);
+  const accountId = chapter?.currentAccountId ?? null;
+  const active = Boolean(content && chapter && accountId);
+
+  const hints: Hint[] = useMemo(() => content?.hints ?? [], [content]);
+  const snapshot = useMemo(() => toAgentProgress(chapterId, chapter), [chapterId, chapter]);
+  const viewport = useViewportSize();
+
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+
+  const [position, setPosition] = useState<AgentPosition>(initialPosition);
+  const positionRef = useRef(position);
+  positionRef.current = position;
+
+  const [open, setOpen] = useState(false);
+  const [bubble, setBubble] = useState<string | null>(null);
+  const [history, setHistory] = useState<ChatItem[]>([]);
+  const historyRef = useRef<ChatItem[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const mountedRef = useRef(true);
+  const loreIndexRef = useRef(0);
+  const llmCooldownUntilRef = useRef(0);
+  const bubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const justDraggedRef = useRef(false);
+
+  const clearBubbleTimer = useCallback((): void => {
+    if (bubbleTimerRef.current !== null) {
+      clearTimeout(bubbleTimerRef.current);
+      bubbleTimerRef.current = null;
+    }
+  }, []);
+
+  const appendItems = useCallback((items: Array<{ role: "user" | "assistant"; content: string }>): void => {
+    if (items.length === 0) return;
+    const withIds: ChatItem[] = items.map((item) => {
+      messageSeq += 1;
+      return { id: `agent-msg-${messageSeq}`, role: item.role, content: item.content };
+    });
+    const next = [...historyRef.current, ...withIds].slice(-MAX_UI_HISTORY);
+    historyRef.current = next;
+    setHistory(next);
+  }, []);
+
+  const showBubble = useCallback(
+    (text: string): void => {
+      clearBubbleTimer();
+      setBubble(text);
+      bubbleTimerRef.current = setTimeout(() => {
+        bubbleTimerRef.current = null;
+        setBubble(null);
+      }, BUBBLE_HIDE_MS);
+    },
+    [clearBubbleTimer],
+  );
+
+  const applyProactive = useCallback(
+    (messages: ProactiveMessage[]): void => {
+      if (messages.length === 0) return;
+      appendItems(messages.map((message) => ({ role: "assistant" as const, content: message.text })));
+      const last = messages[messages.length - 1];
+      if (last) showBubble(last.text);
+    },
+    [appendItems, showBubble],
+  );
+
+  // 进度变化：评估主动行为（首次问候 / 关键事件点评 / 连续错误 / 久未进展）
+  useEffect(() => {
+    if (!activeRef.current) return;
+    const result = evaluateProactive(snapshot, sessionTracker);
+    sessionTracker = result.tracker;
+    applyProactive(result.messages);
+  }, [snapshot, content, accountId, applyProactive]);
+
+  // 定时检查“长时间无进展”
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!activeRef.current || busyRef.current) return;
+      const result = evaluateProactive(snapshotRef.current, sessionTracker);
+      sessionTracker = result.tracker;
+      applyProactive(result.messages);
+    }, IDLE_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [applyProactive]);
+
+  // 视口变化时把猫夹回屏幕内
+  useEffect(() => {
+    setPosition((prev) => {
+      const next = clampAgentPosition(prev.x, prev.y, viewport);
+      return next.x === prev.x && next.y === prev.y ? prev : next;
+    });
+  }, [viewport]);
+
+  // 卸载清理
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearBubbleTimer();
+    };
+  }, [clearBubbleTimer]);
+
+  // 面板内消息自动滚到底部
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [history, busy, open]);
+
+  const openPanel = useCallback((): void => {
+    sessionTracker = noteActivity(sessionTracker);
+    clearBubbleTimer();
+    setBubble(null);
+    setOpen(true);
+  }, [clearBubbleTimer]);
+
+  const closePanel = useCallback((): void => {
+    setOpen(false);
+  }, []);
+
+  const runQuickAction = useCallback(
+    (action: QuickAction): void => {
+      if (busyRef.current) return;
+      const label = action === "hint" ? "给点提示" : action === "goal" ? "我该做什么" : "聊聊这台电脑";
+      sessionTracker = noteActivity(sessionTracker);
+      const progress = readCurrentProgress();
+      const reply = handleQuickAction(
+        action,
+        progress,
+        hints,
+        { revealHint: revealHintFromStore },
+        loreIndexRef.current,
+      );
+      if (reply.nextLoreIndex !== undefined) loreIndexRef.current = reply.nextLoreIndex;
+      appendItems([
+        { role: "user", content: label },
+        ...reply.messages.map((text) => ({ role: "assistant" as const, content: text })),
+      ]);
+    },
+    [appendItems, hints],
+  );
+
+  const handleSubmit = useCallback(
+    async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+      event.preventDefault();
+      if (busyRef.current) return;
+      const trimmed = input.trim();
+      if (trimmed.length === 0 || trimmed.length > MAX_AGENT_INPUT_LENGTH) return;
+      setInput("");
+      sessionTracker = noteActivity(sessionTracker);
+
+      const priorHistory: ChatItem[] = historyRef.current;
+      appendItems([{ role: "user", content: trimmed }]);
+
+      const progress = readCurrentProgress();
+      const result = handleFreeInput(
+        trimmed,
+        progress,
+        hints,
+        { revealHint: revealHintFromStore },
+        loreIndexRef.current,
+      );
+      if (result.nextLoreIndex !== undefined) loreIndexRef.current = result.nextLoreIndex;
+
+      const localTexts = result.messages;
+      if (!result.llmEligible) {
+        appendItems(localTexts.map((text) => ({ role: "assistant" as const, content: text })));
+        return;
+      }
+
+      const payload = buildAgentChatPayload(trimmed, progress, priorHistory);
+      if (!payload || Date.now() < llmCooldownUntilRef.current) {
+        appendItems(localTexts.map((text) => ({ role: "assistant" as const, content: text })));
+        return;
+      }
+
+      busyRef.current = true;
+      setBusy(true);
+      const llmReply = await requestAgentLlmReply(payload);
+      busyRef.current = false;
+      if (llmReply === null) {
+        llmCooldownUntilRef.current = Date.now() + LLM_RETRY_COOLDOWN_MS;
+      } else {
+        llmCooldownUntilRef.current = 0;
+      }
+      if (!mountedRef.current) return;
+      setBusy(false);
+      // LLM 200 用在线回复；503/502/网络失败/超时（null）静默使用本地规则回复
+      const replyTexts = llmReply !== null ? [llmReply] : localTexts;
+      appendItems(replyTexts.map((text) => ({ role: "assistant" as const, content: text })));
+    },
+    [appendItems, hints, input],
+  );
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    if (event.button !== 0) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: positionRef.current.x,
+      originY: positionRef.current.y,
+      moved: false,
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // 指针捕获不可用时仍可拖动（move 事件冒泡到元素）
+    }
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    drag.moved = true;
+    const next = clampAgentPosition(drag.originX + dx, drag.originY + dy, readViewport());
+    positionRef.current = next;
+    setPosition(next);
+  };
+
+  const endDrag = (event: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean): void => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // ignore
+    }
+    if (drag.moved) {
+      // 拖动结束不触发展开：短暂抑制随后的 click
+      justDraggedRef.current = true;
+      window.setTimeout(() => {
+        justDraggedRef.current = false;
+      }, 0);
+      writeStoredAgentPosition(getSessionStorage(), positionRef.current);
+      if (!cancelled) sessionTracker = noteActivity(sessionTracker);
+    }
+  };
+
+  const handleCatClick = (): void => {
+    if (justDraggedRef.current) {
+      justDraggedRef.current = false;
+      return;
+    }
+    openPanel();
+  };
+
+  if (!active) return null;
+
+  const panelPos = computePanelPosition(position, viewport);
+  const bubblePos = computeBubblePosition(position, viewport);
+
+  return (
+    <>
+      {!open && bubble && (
+        <button
+          type="button"
+          className="xp-agent-bubble"
+          style={{ left: bubblePos.x, top: bubblePos.y, width: BUBBLE_WIDTH }}
+          onClick={openPanel}
+          aria-label="小黑猫的提示，点击展开对话"
+        >
+          <span className="xp-agent-bubble-text">{bubble}</span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        className={`xp-agent-cat${open ? " is-open" : ""}`}
+        style={{ left: position.x, top: position.y }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(event) => endDrag(event, false)}
+        onPointerCancel={(event) => endDrag(event, true)}
+        onClick={handleCatClick}
+        aria-label={open ? "小黑猫（对话已展开，可拖动）" : "小黑猫助手（点击对话，可拖动）"}
+        aria-expanded={open}
+        title="小黑猫 · 可以拖动我"
+      >
+        <CatSprite size={CAT_WIDTH} />
+        <span className="xp-agent-cat-name" aria-hidden="true">
+          煤球
+        </span>
+      </button>
+
+      {open && (
+        <section
+          className="xp-agent-panel"
+          style={{ left: panelPos.x, top: panelPos.y }}
+          role="dialog"
+          aria-label="小黑猫对话"
+        >
+          <header className="xp-agent-panel-head">
+            <span className="xp-agent-avatar" aria-hidden="true">
+              <CatSprite size={26} animated={false} />
+            </span>
+            <span className="xp-agent-title">
+              <strong>小黑猫</strong>
+              <span>煤球 · 常驻助手</span>
+            </span>
+            <button type="button" className="xp-agent-close" onClick={closePanel} aria-label="收起对话" title="收起">
+              ×
+            </button>
+          </header>
+
+          <div className="xp-agent-messages" ref={listRef} role="log" aria-live="polite" aria-label="对话记录">
+            {history.length === 0 && !busy && (
+              <div className="xp-agent-empty">喵。点下面的按钮，或者直接问我吧。</div>
+            )}
+            {history.map((item) => (
+              <div key={item.id} className={`xp-agent-msg is-${item.role}`}>
+                <div className="xp-agent-msg-meta">{item.role === "assistant" ? "小黑猫" : "你"}</div>
+                <div className="xp-agent-msg-body">{item.content}</div>
+              </div>
+            ))}
+            {busy && (
+              <div className="xp-agent-msg is-assistant is-typing">
+                <div className="xp-agent-msg-meta">小黑猫</div>
+                <div className="xp-agent-msg-body">小黑猫正在想…</div>
+              </div>
+            )}
+          </div>
+
+          <div className="xp-agent-quick" role="group" aria-label="快捷对话">
+            <button
+              type="button"
+              className="xp-agent-quick-btn"
+              onClick={() => runQuickAction("hint")}
+              disabled={busy}
+            >
+              给点提示
+            </button>
+            <button
+              type="button"
+              className="xp-agent-quick-btn"
+              onClick={() => runQuickAction("goal")}
+              disabled={busy}
+            >
+              我该做什么
+            </button>
+            <button
+              type="button"
+              className="xp-agent-quick-btn"
+              onClick={() => runQuickAction("chat")}
+              disabled={busy}
+            >
+              聊聊这台电脑
+            </button>
+          </div>
+
+          <form className="xp-agent-form" onSubmit={(event) => void handleSubmit(event)}>
+            <input
+              className="xp-agent-input"
+              type="text"
+              value={input}
+              onChange={(event) => setInput(event.target.value.slice(0, MAX_AGENT_INPUT_LENGTH))}
+              placeholder="和小黑猫说点什么…"
+              aria-label="和小黑猫说点什么"
+              maxLength={MAX_AGENT_INPUT_LENGTH}
+              autoComplete="off"
+              disabled={busy}
+            />
+            <button type="submit" className="xp-agent-send" disabled={busy || input.trim().length === 0}>
+              发送
+            </button>
+          </form>
+        </section>
+      )}
+    </>
+  );
+}

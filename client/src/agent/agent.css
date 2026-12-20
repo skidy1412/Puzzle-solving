@@ -1,0 +1,476 @@
+/* ---------- 小黑猫常驻 NPC（agent 专属样式） ---------- */
+
+/* 层级：高于窗口/任务栏/普通弹窗，但远低于 DDoS 全屏覆盖层（2147483000），
+   因此 DDoS 攻击时黑猫会被遮住，攻击停止后仍在。 */
+.xp-agent-cat {
+  position: fixed;
+  z-index: 2000;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.45));
+  transition: filter 0.15s ease;
+}
+
+.xp-agent-cat:hover {
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.45)) drop-shadow(0 0 6px rgba(255, 220, 120, 0.55));
+}
+
+.xp-agent-cat:active {
+  cursor: grabbing;
+}
+
+.xp-agent-cat:focus-visible {
+  outline: 1px dotted #ffffff;
+  outline-offset: 2px;
+}
+
+.xp-agent-cat-name {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+/* ---------- 像素黑猫动画 ---------- */
+
+.xp-cat-sprite {
+  display: block;
+  overflow: visible;
+}
+
+.xp-cat-sprite.is-animated {
+  transform-origin: 50% 100%;
+  animation: xp-cat-breathe 3.6s ease-in-out infinite;
+}
+
+.xp-cat-sprite.is-animated .xp-cat-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: xp-cat-tail 2.8s ease-in-out infinite;
+}
+
+.xp-cat-sprite.is-animated .xp-cat-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xp-cat-blink 4.6s infinite;
+}
+
+@keyframes xp-cat-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.02, 0.98);
+  }
+}
+
+@keyframes xp-cat-tail {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-10deg);
+  }
+}
+
+@keyframes xp-cat-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* ---------- 头顶提示气泡 ---------- */
+
+.xp-agent-bubble {
+  position: fixed;
+  z-index: 2000;
+  box-sizing: border-box;
+  max-height: 88px;
+  padding: 7px 9px;
+  border: 2px solid #1a1a1a;
+  border-radius: 0;
+  background: #fffbe6;
+  color: #1a1a1a;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow:
+    3px 3px 0 rgba(0, 0, 0, 0.35),
+    inset 1px 1px 0 #ffffff;
+  animation: xp-agent-bubble-pop 0.16s ease-out;
+}
+
+.xp-agent-bubble:hover {
+  background: #fff3c4;
+}
+
+.xp-agent-bubble:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: 2px;
+}
+
+.xp-agent-bubble-text {
+  display: block;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@keyframes xp-agent-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 对话面板 ---------- */
+
+.xp-agent-panel {
+  position: fixed;
+  z-index: 2001;
+  box-sizing: border-box;
+  width: 304px;
+  height: 400px;
+  max-height: calc(100vh - 16px);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  background: #c0c0c0;
+  color: #000000;
+  font-family: var(--xp-font, "Tahoma", "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 12px;
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    inset 2px 2px 0 #dfdfdf,
+    4px 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.xp-agent-panel-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 5px;
+  margin-bottom: 4px;
+  background: linear-gradient(90deg, #000080, #1084d0);
+  color: #ffffff;
+}
+
+.xp-agent-avatar {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2e8d5;
+  border: 1px solid #000000;
+  box-shadow: inset 1px 1px 0 #ffffff;
+}
+
+.xp-agent-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.xp-agent-title strong {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xp-agent-title span {
+  font-size: 10px;
+  opacity: 0.82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xp-agent-close {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: #c0c0c0;
+  color: #000000;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    inset 2px 2px 0 #dfdfdf;
+}
+
+.xp-agent-close:hover {
+  background: #d4d0c8;
+}
+
+.xp-agent-close:active {
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #000000;
+}
+
+.xp-agent-close:focus-visible {
+  outline: 1px dotted #ffffff;
+  outline-offset: -3px;
+}
+
+.xp-agent-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fdfdf5;
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #000000,
+    inset -2px -2px 0 #dfdfdf;
+}
+
+.xp-agent-empty {
+  padding: 8px 4px;
+  color: #6b6b6b;
+  text-align: center;
+  font-size: 12px;
+}
+
+.xp-agent-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 90%;
+}
+
+.xp-agent-msg.is-assistant {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.xp-agent-msg.is-user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.xp-agent-msg-meta {
+  padding: 0 2px;
+  font-size: 10px;
+  color: #666666;
+}
+
+.xp-agent-msg-body {
+  padding: 6px 8px;
+  border: 1px solid #1a1a1a;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.xp-agent-msg.is-assistant .xp-agent-msg-body {
+  background: #fff6d8;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+
+.xp-agent-msg.is-user .xp-agent-msg-body {
+  background: #dbe8ff;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+
+.xp-agent-msg.is-typing .xp-agent-msg-body {
+  color: #555555;
+  font-style: italic;
+  animation: xp-agent-pulse 1s ease-in-out infinite;
+}
+
+@keyframes xp-agent-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.xp-agent-quick {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 0 4px;
+}
+
+.xp-agent-quick-btn {
+  flex: 1 1 auto;
+  min-height: 24px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  background: #c0c0c0;
+  color: #000000;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    inset 2px 2px 0 #dfdfdf;
+}
+
+.xp-agent-quick-btn:hover:not(:disabled) {
+  background: #d4d0c8;
+}
+
+.xp-agent-quick-btn:active:not(:disabled) {
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #000000;
+}
+
+.xp-agent-quick-btn:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -3px;
+}
+
+.xp-agent-quick-btn:disabled {
+  color: #808080;
+  cursor: default;
+}
+
+.xp-agent-form {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.xp-agent-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  background: #ffffff;
+  color: #000000;
+  font-size: 12px;
+  outline: none;
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #000000;
+}
+
+.xp-agent-input::placeholder {
+  color: #8a8a8a;
+}
+
+.xp-agent-input:disabled {
+  background: #e8e8e8;
+}
+
+.xp-agent-send {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: #c0c0c0;
+  color: #000000;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    inset 2px 2px 0 #dfdfdf;
+}
+
+.xp-agent-send:hover:not(:disabled) {
+  background: #d4d0c8;
+}
+
+.xp-agent-send:active:not(:disabled) {
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #000000;
+}
+
+.xp-agent-send:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -3px;
+}
+
+.xp-agent-send:disabled {
+  color: #808080;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-cat-sprite.is-animated,
+  .xp-cat-sprite.is-animated .xp-cat-tail,
+  .xp-cat-sprite.is-animated .xp-cat-eyes,
+  .xp-agent-bubble,
+  .xp-agent-msg.is-typing .xp-agent-msg-body {
+    animation: none;
+  }
+}

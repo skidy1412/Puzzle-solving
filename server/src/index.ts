@@ -5,6 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
+import { createAgentChatService } from "./agent/agentChatService.js";
+import { parseLlmConfig } from "./agent/llmConfig.js";
 import { openDatabase, resolveDbPath } from "./db/database.js";
 import { loadEnvFile } from "./env.js";
 import { createClueMailLogService } from "./services/clueMailService.js";
@@ -77,12 +79,20 @@ function main(): void {
       : "[mail] SMTP 未配置（缺少 SMTP_USER/SMTP_PASS，clue-email 将返回 503）",
   );
   const clientDistDir = resolveClientDistDir();
+  const llmConfig = parseLlmConfig(process.env);
+  const agentService = createAgentChatService(llmConfig);
+  console.log(
+    llmConfig
+      ? `[agent] LLM 已配置（model=${llmConfig.model}），/api/agent/chat 可用`
+      : "[agent] LLM 未配置（缺少 LLM_API_KEY），/api/agent/chat 将返回 503，前端使用本地规则引擎",
+  );
   const app = createApp({
     contentDir: resolved.dir,
     contentStore,
     playerService,
     clueMailLogService,
     mailService,
+    agentService,
     clientDistDir,
   });
   if (clientDistDir) {

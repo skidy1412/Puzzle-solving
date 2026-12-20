@@ -78,6 +78,20 @@ npm run dev -w server
 
 后端启动时会自动加载 `server/.env`（不依赖当前工作目录；已存在的环境变量优先于 `.env` 中的同名项），日志只打印是否已配置，不输出任何账号、授权码或邮箱。未配置 `SMTP_USER`/`SMTP_PASS` 时服务仍可正常启动，发信接口返回 `503 MAIL_NOT_CONFIGURED`。
 
+## 可选：小黑猫 NPC 在线对话（LLM）配置
+
+桌面常驻的小黑猫默认使用完全离线的本地规则引擎（渐进提示、阶段指引、人设闲聊均可正常使用）。如需让自由输入对话由大模型生成，可在 `server/.env` 中配置 OpenAI 兼容的 chat completions 服务：
+
+| 变量 | 说明 | 默认值 |
+|---|---|---|
+| `LLM_API_KEY` | 上游 API Key（不配置则 `/api/agent/chat` 返回 `503 LLM_NOT_CONFIGURED`） | 无 |
+| `LLM_BASE_URL` | OpenAI 兼容接口的基础地址 | `https://api.openai.com/v1` |
+| `LLM_MODEL` | 模型名 | `gpt-4o-mini` |
+
+- 接口：`POST /api/agent/chat`（契约见 `docs/ARCHITECTURE.md` 3.10），请求体 `{ message, context, history }`；成功 `{ reply, source: "llm" }`，未配置 `503`，上游失败/超时/响应非法 `502`。
+- 前端只发送最小上下文（章节、阶段、已解谜题、提示统计）与会话最近几条消息，不发送现实邮箱、记事本原文或答案；未配置/失败/超时自动静默降级为本地规则回复。
+- 服务端日志与错误响应不会输出 API Key、上游细节或玩家消息；请勿把 `server/.env` 或密钥提交到仓库。
+
 ## 类型检查 / 测试 / 构建
 
 ```bash
@@ -117,6 +131,7 @@ npm start           # 等价于 npm run start -w server → node server/dist/ind
 | GET | `/api/chapters` | 章节列表（按 `order` 升序） |
 | GET | `/api/chapters/:chapterId/content` | 脱敏后的章节内容（移除全部 `puzzles[].answer`） |
 | POST | `/api/chapters/:chapterId/validate` | 校验谜题答案，请求体 `{ "puzzleId", "input" }`，响应 `{ "success": boolean }` |
+| POST | `/api/agent/chat` | 小黑猫 NPC 可选 LLM 对话代理（无需鉴权；未配置 `LLM_API_KEY` 返回 `503 LLM_NOT_CONFIGURED`，上游失败 `502 LLM_FAILED`，成功 `{ "reply", "source": "llm" }`） |
 | GET | `/content-assets/:chapterId/*` | 章节静态素材（映射到 `content/chapters/<chapterId>/assets/`） |
 
 ## 素材替换说明

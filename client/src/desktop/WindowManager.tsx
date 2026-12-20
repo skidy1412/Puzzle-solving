@@ -1,7 +1,6 @@
 import type { ReactElement } from "react";
 import { Browser } from "../apps/Browser";
 import { FileExplorer } from "../apps/FileExplorer";
-import { HintPanel } from "../apps/HintPanel";
 import { ImageViewer } from "../apps/ImageViewer";
 import { MailClient } from "../apps/MailClient";
 import { Notepad } from "../apps/Notepad";
@@ -26,8 +25,6 @@ function renderApp(win: WindowState, active: boolean): ReactElement {
       return <MailClient {...props} />;
     case "browser":
       return <Browser {...props} />;
-    case "hints":
-      return <HintPanel {...props} />;
     case "notepad":
       return <Notepad {...props} />;
     default:

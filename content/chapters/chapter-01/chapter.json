@@ -66,7 +66,8 @@
           "banner.txt",
           "广告单页.txt",
           "项目周报_1017.txt",
-          "便签_生活.txt"
+          "便签_生活.txt",
+          "会议纪要_1016.txt"
         ]
       }
     }
@@ -136,7 +137,7 @@
       "parentId": null,
       "type": "text",
       "name": "工作日记.txt",
-      "content": "2003-10-20\n最近接手的这个内部项目有点奇怪。\n需求含糊不清，很多文档被要求删除。\n我把一些草稿留在本地硬盘，不敢直接提交服务器。\n如果哪天我不在，希望有人能发现这些记录。",
+      "content": "2003-09-26\n今天那个顾问问我，为什么 9 月 11 日那天的日志只有 7 天。\n我说是规定。\n她说：规定是谁定的。\n我没答。\n\n2003-10-20\n最近接手的这个内部项目有点奇怪。\n需求含糊不清，很多文档被要求删除。\n我把一些草稿留在本地硬盘，不敢直接提交服务器。\n如果哪天我不在，希望有人能发现这些记录。",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-20 23:02"
@@ -162,7 +163,7 @@
       "parentId": "项目笔记",
       "type": "text",
       "name": "todo.txt",
-      "content": "- 修 login 页在 IE6 下的错位\n- 日志模块少写了一个字段，回头补\n- 周五前把构建脚本跑通\n- 那个被删掉的 sys 模块…先留着，别提交\n- commit msg: wklv lv qrw dq dfflghqw",
+      "content": "- 修 login 页在 IE6 下的错位\n- 日志模块少写了一个字段，回头补\n- 周五前把构建脚本跑通\n- 那个被删掉的 sys 模块…先留着，别提交\n- 周工又问 sys 日志去哪了，装傻\n- commit msg: wklv lv qrw dq dfflghqw",
       "src": null,
       "meta": {
         "modifiedAt": "2003-10-20 23:05"
@@ -261,6 +262,19 @@
         "modifiedAt": "2003-10-18 08:12"
       },
       "hidden": false
+    },
+    {
+      "id": "会议纪要_1016.txt",
+      "accountId": "owner",
+      "parentId": null,
+      "type": "text",
+      "name": "会议纪要_1016.txt",
+      "content": "宏远科技 · 清道夫项目组 第 14 次周会纪要\n日期：2003-10-16 09:30\n地点：三层小会议室\n主持：赵明\n参会：赵明、林工、小陈、（周工迟到）\n\n一、审计进度\n1. 按合规要求，2003-09 之前的操作日志于本周内完成清理。\n2. 归档库权限收归项目组统一管理。\n\n二、仓库调整\n1. sys 模块下线，代码不再对外提供。\n2. 各成员本地副本于下周前统一回收。\n\n三、其他\n1. 保密协议签署情况由行政部跟进。\n2. 会上一人建议“保留一份完整日志便于追查”，未采纳。\n\n备注：周工 10:05 到会，称在楼下等人。",
+      "src": null,
+      "meta": {
+        "modifiedAt": "2003-10-16 11:20"
+      },
+      "hidden": false
     }
   ],
   "puzzles": [
@@ -318,7 +332,7 @@
     },
     {
       "id": "pz-site-zhou-login",
-      "title": "代码网站周一账号登录",
+      "title": "代码网站周工账号登录",
       "answer": {
         "type": "ci-exact",
         "value": "zhouyi:oldtrafford"
@@ -386,7 +400,7 @@
             "role": "zhouyi",
             "username": "zhouyi",
             "password": "oldtrafford",
-            "note": "周一（周工）的账号"
+            "note": "周工（zhouyi）的账号"
           },
           {
             "id": 3,
@@ -659,7 +673,7 @@
           "username": "zhouyi",
           "role": "zhou",
           "puzzleId": "pz-site-zhou-login",
-          "displayName": "周一"
+          "displayName": "周工"
         }
       ],
       "projects": [
@@ -668,7 +682,7 @@
           "name": "sys-audit 日志审计组件",
           "description": "内部日志归档与审计组件，2003-10 被要求下线",
           "collaborators": [
-            "周一"
+            "周工"
           ],
           "language": "JavaScript",
           "defaultBranch": "master",
@@ -723,7 +737,7 @@
             },
             {
               "hash": "a30c6f2",
-              "author": "周一",
+              "author": "周工",
               "message": "refactor: index naming by date range",
               "time": "2003-09-28 16:35"
             },
@@ -735,7 +749,7 @@
             },
             {
               "hash": "c2a9f53",
-              "author": "周一",
+              "author": "周工",
               "message": "chore: disable export permission",
               "time": "2003-10-16 11:20"
             },
@@ -747,7 +761,7 @@
             },
             {
               "hash": "b8e2c07",
-              "author": "周一",
+              "author": "周工",
               "message": "chore: mark repository read-only",
               "time": "2003-10-19 22:10"
             }
@@ -756,7 +770,7 @@
             {
               "id": 1,
               "title": "2003-09 之前的日志无法检索",
-              "author": "周一",
+              "author": "周工",
               "status": "closed",
               "body": "归档库只保留了 2003-09 之后的索引，之前的日志在迁移后查询不到。\n\n处理结果：已确认是迁移脚本的日期过滤条件写反了，修正并重新生成索引后关闭。"
             },
@@ -975,7 +989,7 @@
         {
           "id": "football-live",
           "name": "football-live 球迷比分小站",
-          "description": "周一的个人球迷比分小站",
+          "description": "周工的个人球迷比分小站",
           "underAttack": true,
           "collaborators": [],
           "language": "JavaScript",
@@ -1014,37 +1028,37 @@
           "commits": [
             {
               "hash": "7a1c9e2",
-              "author": "周一",
+              "author": "周工",
               "message": "feat: add match list and score table",
               "time": "2003-09-06 22:15"
             },
             {
               "hash": "3b5d7f1",
-              "author": "周一",
+              "author": "周工",
               "message": "feat: compute league standings from matches",
               "time": "2003-09-13 21:40"
             },
             {
               "hash": "9c2e4a8",
-              "author": "周一",
+              "author": "周工",
               "message": "style: green header and classic tables",
               "time": "2003-09-20 20:05"
             },
             {
               "hash": "5d4a0c6",
-              "author": "周一",
+              "author": "周工",
               "message": "fix: show scorers under each match row",
               "time": "2003-10-12 19:30"
             },
             {
               "hash": "1f6b8d3",
-              "author": "周一",
+              "author": "周工",
               "message": "data: update round 28 and 29 results",
               "time": "2003-10-19 23:18"
             },
             {
               "hash": "c3e5a72",
-              "author": "周一",
+              "author": "周工",
               "message": "docs: add weekly update note",
               "time": "2003-10-20 23:55"
             }
@@ -1053,7 +1067,7 @@
             {
               "id": 1,
               "title": "手机浏览器打开表格太窄",
-              "author": "周一",
+              "author": "周工",
               "status": "open",
               "body": "有朋友用手机浏览器打开时，表格列太多看不清。\n后面看看能不能改成两行显示，或者给窄屏单独做一套样式。"
             },
@@ -1067,7 +1081,7 @@
             {
               "id": 3,
               "title": "10 月 20 日之后访问量暴涨，页面经常打不开",
-              "author": "周一",
+              "author": "周工",
               "status": "open",
               "body": "从 10 月 20 日晚上开始，访问日志里出现大量来自陌生 IP 的请求，页面经常打不开。\n已经临时关掉了留言板入口，但流量还是没有降下来，正在想办法。"
             }

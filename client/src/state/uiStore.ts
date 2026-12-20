@@ -16,7 +16,6 @@ export type AppKind =
   | "terminal"
   | "mail"
   | "browser"
-  | "hints"
   | "notepad";
 
 export interface WindowPayload {
@@ -84,7 +83,6 @@ const DEFAULT_ICON_BY_APP: Record<AppKind, string> = {
   terminal: "terminal",
   mail: "mail",
   browser: "browser",
-  hints: "hints",
   notepad: "notepad",
 };
 
@@ -95,7 +93,6 @@ const DEFAULT_SIZE_BY_APP: Record<AppKind, { width: number; height: number }> = 
   terminal: { width: 700, height: 450 },
   mail: { width: 880, height: 580 },
   browser: { width: 900, height: 600 },
-  hints: { width: 500, height: 500 },
   notepad: { width: 540, height: 430 },
 };
 

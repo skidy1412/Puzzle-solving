@@ -13,7 +13,7 @@ const website: Website = {
   title: "CodeHub 内网代码托管",
   accounts: [
     { username: "alpha", role: "admin", puzzleId: "pz-site-admin-login", displayName: "管理员" },
-    { username: "beta", role: "zhou", puzzleId: "pz-site-zhou-login", displayName: "周一" },
+    { username: "beta", role: "zhou", puzzleId: "pz-site-zhou-login", displayName: "周工" },
   ],
   projects: [],
   zhouProjects: [],

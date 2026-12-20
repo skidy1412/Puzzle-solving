@@ -17,7 +17,7 @@ const website: Website = {
   title: "CodeHub 内网代码托管",
   accounts: [
     { username: "alpha", role: "admin", puzzleId: "pz-site-admin-login", displayName: "管理员" },
-    { username: "beta", role: "zhou", puzzleId: "pz-site-zhou-login", displayName: "周一" },
+    { username: "beta", role: "zhou", puzzleId: "pz-site-zhou-login", displayName: "周工" },
   ],
   projects: [],
   zhouProjects: [
@@ -180,7 +180,7 @@ describe("browser session 全屏 DDoS 攻击触发与停止后页面", () => {
     useBrowserSession.getState().init(currentFlags());
   });
 
-  it("周一账号打开受攻击项目：立即写 ddosTriggered 并进入攻击状态", () => {
+  it("周工账号打开受攻击项目：立即写 ddosTriggered 并进入攻击状态", () => {
     expect(useBrowserSession.getState().role).toBe("zhou");
     useBrowserSession.getState().openProject("under-attack-project");
     expect(currentFlags().ddosTriggered).toBe(true);
