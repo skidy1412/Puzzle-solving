@@ -14,11 +14,13 @@ import { resolveHackConsoleConfig } from "../lib/hackIntrusion";
 import { resolveWhiteCatOpenMode } from "../lib/whiteCat";
 import {
   TOUCH_TASKBAR_HEIGHT,
+  clampWindowRectToArea,
   computeMobileWindowRect,
   getViewportSize,
   isMobileLandscape,
   isTouchDevice,
   readDeviceSnapshot,
+  resolveDesktopAreaSize,
 } from "../lib/mobile";
 import { currentFlags, useGameStore } from "./gameStore";
 
@@ -312,27 +314,34 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     let maximized = false;
 
     if (isMobileLandscape(snapshot)) {
-      // T-455（§22.1）：手机横屏下窗口自动铺满/最大化桌面区域，且不超出视口。
+      // T-455（§22.1）/ BUG-460-02：手机横屏下窗口自动铺满/最大化桌面区域；
+      // 还原矩形与位置以实际桌面区域（扣左右安全区与任务栏含底部安全区）为基准。
       const viewport = getViewportSize();
-      const rect = computeMobileWindowRect(viewport, TOUCH_TASKBAR_HEIGHT, {
-        width: options.width ?? defaults.width,
-        height: options.height ?? defaults.height,
-      });
+      const desktopArea = resolveDesktopAreaSize(viewport);
+      const rect = computeMobileWindowRect(
+        viewport,
+        TOUCH_TASKBAR_HEIGHT,
+        {
+          width: options.width ?? defaults.width,
+          height: options.height ?? defaults.height,
+        },
+        desktopArea,
+      );
       x = rect.x;
       y = rect.y;
       width = rect.width;
       height = rect.height;
       maximized = rect.maximized;
     } else if (isTouchDevice(snapshot)) {
-      // 触屏竖屏：不自动最大化，但保证窗口（含还原矩形）不超出视口，避免横向溢出。
-      const viewportW = typeof window !== "undefined" ? window.innerWidth : 1280;
-      const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
-      const desktopH = Math.max(1, viewportH - TOUCH_TASKBAR_HEIGHT);
-      width = Math.min(options.width ?? defaults.width, Math.max(1, viewportW - 16));
-      height = Math.min(options.height ?? defaults.height, Math.max(1, desktopH - 8));
+      // 触屏竖屏：不自动最大化，但保证窗口（含还原矩形）不超出实际桌面区域（不超出竖屏视口）。
+      const desktopArea = resolveDesktopAreaSize();
+      const areaW = desktopArea.width;
+      const areaH = desktopArea.height;
+      width = Math.min(options.width ?? defaults.width, Math.max(1, areaW - 16));
+      height = Math.min(options.height ?? defaults.height, Math.max(1, areaH - 8));
       const offset = windows.length % 6;
-      x = Math.max(8, Math.min(viewportW - width - 8, 16 + offset * 16));
-      y = Math.max(4, Math.min(desktopH - height - 4, 16 + offset * 16));
+      x = Math.max(8, Math.min(areaW - width - 8, 16 + offset * 16));
+      y = Math.max(4, Math.min(areaH - height - 4, 16 + offset * 16));
     } else {
       const viewportW = typeof window !== "undefined" ? window.innerWidth : 1280;
       const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
@@ -659,8 +668,17 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     const { windows, nextZ } = get();
     if (!windows.some((win) => win.id === id)) return;
     const z = nextZ;
+    const touch = isTouchDevice(readDeviceSnapshot());
+    const area = touch ? resolveDesktopAreaSize() : null;
     set({
-      windows: windows.map((win) => (win.id === id ? { ...win, minimized: false, z } : win)),
+      windows: windows.map((win) => {
+        if (win.id !== id) return win;
+        if (area && !win.maximized) {
+          const clamped = clampWindowRectToArea(win, area);
+          return { ...win, ...clamped, minimized: false, z };
+        }
+        return { ...win, minimized: false, z };
+      }),
       nextZ: z + 1,
       activeWindowId: id,
     });
@@ -676,12 +694,21 @@ export const useUiStore = create<UiStore>()((set, get) => ({
 
   toggleMaximize: (id) => {
     const { windows, nextZ } = get();
-    if (!windows.some((win) => win.id === id)) return;
+    const target = windows.find((win) => win.id === id);
+    if (!target) return;
     const z = nextZ;
+    const restoring = target.maximized;
+    // BUG-460-02：触屏还原（含横屏 → 竖屏旋转后还原）时把矩形夹入当前实际桌面区域（标题栏按钮在屏内）。
+    const area = restoring && isTouchDevice(readDeviceSnapshot()) ? resolveDesktopAreaSize() : null;
     set({
-      windows: windows.map((win) =>
-        win.id === id ? { ...win, maximized: !win.maximized, minimized: false, z } : win,
-      ),
+      windows: windows.map((win) => {
+        if (win.id !== id) return win;
+        if (area) {
+          const clamped = clampWindowRectToArea(win, area);
+          return { ...win, ...clamped, maximized: false, minimized: false, z };
+        }
+        return { ...win, maximized: !win.maximized, minimized: false, z };
+      }),
       nextZ: z + 1,
       activeWindowId: id,
     });

@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DESKTOP_TASKBAR_HEIGHT,
   TOUCH_TASKBAR_HEIGHT,
+  TOUCH_TITLEBAR_HEIGHT,
   applyMobileShellClasses,
   clampWindowPosition,
+  clampWindowRectToArea,
   classifyMobileShell,
   clearMobileShellClasses,
   computeContextMenuLayout,
@@ -16,7 +18,9 @@ import {
   isTouchDevice,
   isTouchPointer,
   pickDropTarget,
+  readDesktopAreaSize,
   readDeviceSnapshot,
+  resolveDesktopAreaSize,
   scaleTimeLimitForTouch,
   shouldOpenIconOnTouchClick,
   TOUCH_TIME_LIMIT_FACTOR,
@@ -164,6 +168,78 @@ describe("手机横屏窗口矩形计算", () => {
     expect(tiny.x + tiny.width).toBeLessThanOrEqual(100);
     expect(tiny.y + tiny.height).toBeLessThanOrEqual(Math.max(1, 50 - TOUCH_TASKBAR_HEIGHT));
   });
+
+  it("BUG-460-02：以实际桌面区（扣左右安全区/任务栏含底部安全区）为基准——812×375 安全区 44/44/21 → 724 宽", () => {
+    const rect = computeMobileWindowRect(
+      { width: 812, height: 375 },
+      TOUCH_TASKBAR_HEIGHT,
+      { width: 700, height: 450 },
+      { width: 724, height: 310 },
+    );
+    expect(rect.maximized).toBe(true);
+    expect(rect.width).toBe(700);
+    expect(rect.height).toBe(302);
+    expect(rect.x).toBe(12);
+    expect(rect.y).toBe(4);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(724 - 8);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(310 - 4);
+    // 窗口右缘不被右侧安全区裁切（相对桌面区 724）
+    expect(rect.x + rect.width).toBeLessThanOrEqual(724);
+  });
+
+  it("BUG-460-02：844×390 安全区 44/44/21 → 756 宽桌面区，资源管理器 680 宽居中不溢出", () => {
+    const rect = computeMobileWindowRect(
+      { width: 844, height: 390 },
+      TOUCH_TASKBAR_HEIGHT,
+      { width: 680, height: 440 },
+      { width: 756, height: 325 },
+    );
+    expect(rect.width).toBe(680);
+    expect(rect.height).toBe(317);
+    expect(rect.x).toBe(38);
+    expect(rect.y).toBe(4);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(756 - 8);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(325 - 4);
+  });
+});
+
+describe("桌面区读取与窗口还原夹取（BUG-460-02）", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("readDesktopAreaSize：无 DOM 返回 null；读取 .xp-desktop-area 实际尺寸", () => {
+    expect(readDesktopAreaSize()).toBeNull();
+    vi.stubGlobal("document", {
+      querySelector: (selector: string) =>
+        selector === ".xp-desktop-area"
+          ? { getBoundingClientRect: () => ({ width: 724, height: 310 }) }
+          : null,
+    });
+    expect(readDesktopAreaSize()).toEqual({ width: 724, height: 310 });
+    expect(resolveDesktopAreaSize({ width: 812, height: 375 })).toEqual({ width: 724, height: 310 });
+  });
+
+  it("无 DOM 回退：resolveDesktopAreaSize 按视口减触屏任务栏估算", () => {
+    expect(resolveDesktopAreaSize({ width: 844, height: 390 })).toEqual({
+      width: 844,
+      height: 390 - TOUCH_TASKBAR_HEIGHT,
+    });
+  });
+
+  it("竖屏旋转后还原：超出竖屏的窗口矩形被夹入桌面区（宽不超视口、按钮在屏内）", () => {
+    const clamped = clampWindowRectToArea({ x: 60, y: 30, width: 700, height: 450 }, { width: 390, height: 766 });
+    expect(clamped.width).toBe(374);
+    expect(clamped.height).toBe(450);
+    expect(clamped.x).toBe(8);
+    expect(clamped.y).toBe(30);
+    expect(clamped.x + clamped.width).toBeLessThanOrEqual(390 - 8);
+
+    const negative = clampWindowRectToArea({ x: -200, y: -50, width: 680, height: 317 }, { width: 390, height: 766 });
+    expect(negative.x).toBe(8);
+    expect(negative.y).toBe(4);
+    expect(negative.width).toBe(374);
+  });
 });
 
 describe("窗口拖动边界钳制（与既有桌面逻辑一致）", () => {
@@ -199,6 +275,48 @@ describe("窗口拖动边界钳制（与既有桌面逻辑一致）", () => {
     });
     expect(next.x).toBe(844 - 80);
     expect(next.y).toBe(390 - TOUCH_TASKBAR_HEIGHT - 24);
+  });
+
+  it("BUG-460-03：触屏横屏按实际桌面区（844×390 安全区 44/44/21 → 756×325）与 38px 标题栏钳制", () => {
+    const area = { width: 756, height: 325 };
+    const bottomRight = clampWindowPosition({
+      x: 5000,
+      y: 5000,
+      width: 680,
+      viewport: { width: 844, height: 390 },
+      taskbarHeight: TOUCH_TASKBAR_HEIGHT,
+      titlebarHeight: TOUCH_TITLEBAR_HEIGHT,
+      desktopArea: area,
+    });
+    // 至少保留 80px 在桌面区内（不会整窗移出到右侧安全区/不可见）
+    expect(bottomRight.x).toBe(756 - 80);
+    // 标题栏 38px 完整可见，不被任务栏（含底部安全区）裁切
+    expect(bottomRight.y).toBe(325 - 38);
+    expect(bottomRight.y + TOUCH_TITLEBAR_HEIGHT).toBeLessThanOrEqual(325);
+
+    const topLeft = clampWindowPosition({
+      x: -5000,
+      y: -5000,
+      width: 680,
+      viewport: { width: 844, height: 390 },
+      taskbarHeight: TOUCH_TASKBAR_HEIGHT,
+      titlebarHeight: TOUCH_TITLEBAR_HEIGHT,
+      desktopArea: area,
+    });
+    expect(topLeft.x).toBe(-(680 - 80));
+    expect(topLeft.y).toBe(0);
+  });
+
+  it("BUG-460-03：桌面端不传 desktopArea 时公式完全不变（24px 标题栏 + 38px 任务栏）", () => {
+    const next = clampWindowPosition({
+      x: 5000,
+      y: 5000,
+      width: 600,
+      viewport: { width: 1280, height: 800 },
+      taskbarHeight: DESKTOP_TASKBAR_HEIGHT,
+      titlebarHeight: 24,
+    });
+    expect(next).toEqual({ x: 1200, y: 738 });
   });
 });
 
@@ -319,5 +437,74 @@ describe("触屏限时放宽 50% 与触屏单击打开判定（T-456 / §22.2）
   it("图标触屏单击打开判定：仅触屏为 true，桌面端仍双击", () => {
     expect(shouldOpenIconOnTouchClick(true)).toBe(true);
     expect(shouldOpenIconOnTouchClick(false)).toBe(false);
+  });
+});
+
+describe("外壳 DOM 写入（BUG-460-05：桌面端不写内联变量）", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function installRoot() {
+    const classes = new Set<string>();
+    const values = new Map<string, string>();
+    const setProperty = vi.fn((name: string, value: string) => {
+      values.set(name, value);
+    });
+    const removeProperty = vi.fn((name: string) => {
+      values.delete(name);
+    });
+    const root = {
+      classList: {
+        toggle: (name: string, force?: boolean) => {
+          if (force) classes.add(name);
+          else classes.delete(name);
+          return classes.has(name);
+        },
+        remove: (...names: string[]) => {
+          for (const name of names) classes.delete(name);
+        },
+      },
+      style: {
+        setProperty,
+        removeProperty,
+        getPropertyValue: (name: string) => values.get(name) ?? "",
+      },
+    };
+    vi.stubGlobal("document", { documentElement: root });
+    return { classes, values, setProperty, removeProperty };
+  }
+
+  it("桌面端（非触屏）不写入 --xp-vw/--xp-vh，不产生内联样式与触屏 class", () => {
+    const { classes, values, setProperty, removeProperty } = installRoot();
+    applyMobileShellClasses(snap({ width: 1280, height: 800 }), { width: 1280, height: 800 });
+    expect(setProperty).not.toHaveBeenCalled();
+    expect(removeProperty).not.toHaveBeenCalled();
+    expect(values.size).toBe(0);
+    expect(classes.size).toBe(0);
+  });
+
+  it("触屏端写入 class 与 --xp-vw/--xp-vh（行为保持不变）", () => {
+    const { classes, values } = installRoot();
+    applyMobileShellClasses(snap({ width: 844, height: 390, coarsePointer: true, maxTouchPoints: 5 }), {
+      width: 844,
+      height: 390,
+    });
+    expect(classes.has("is-touch")).toBe(true);
+    expect(classes.has("is-mobile-landscape")).toBe(true);
+    expect(classes.has("is-mobile-portrait")).toBe(false);
+    expect(values.get("--xp-vw")).toBe("844px");
+    expect(values.get("--xp-vh")).toBe("390px");
+  });
+
+  it("从触屏切换回桌面端时清理已写入的内联变量与 class", () => {
+    const { classes, values } = installRoot();
+    applyMobileShellClasses(snap({ width: 844, height: 390, coarsePointer: true, maxTouchPoints: 5 }), {
+      width: 844,
+      height: 390,
+    });
+    applyMobileShellClasses(snap({ width: 1280, height: 800 }), { width: 1280, height: 800 });
+    expect(values.size).toBe(0);
+    expect(classes.size).toBe(0);
   });
 });

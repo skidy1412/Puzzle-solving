@@ -3,10 +3,13 @@ import { PixelIcon } from "../components/PixelIcon";
 import { CloseGlyph, MaximizeGlyph, MinimizeGlyph, RestoreGlyph } from "../components/glyphs";
 import {
   TOUCH_TASKBAR_HEIGHT,
+  TOUCH_TITLEBAR_HEIGHT,
   clampWindowPosition,
   getViewportSize,
   isTouchDevice,
+  readDesktopAreaSize,
   readDeviceSnapshot,
+  type DesktopAreaSize,
 } from "../lib/mobile";
 import { TASKBAR_HEIGHT, useUiStore, type WindowState } from "../state/uiStore";
 
@@ -18,6 +21,16 @@ interface WindowFrameProps {
 
 const MIN_VISIBLE_X = 80;
 const TITLEBAR_HEIGHT = 24;
+
+/** 触屏实际标题栏高度（优先元素实测，失败回退 38px）。 */
+function readTouchTitlebarHeight(el: HTMLElement | null): number {
+  try {
+    const height = el && typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect().height : 0;
+    return height > 0 ? height : TOUCH_TITLEBAR_HEIGHT;
+  } catch {
+    return TOUCH_TITLEBAR_HEIGHT;
+  }
+}
 
 /** 复古窗口外框：标题栏拖动、最小化、最大化/还原、关闭、点击聚焦置顶。 */
 export function WindowFrame({ win, active, children }: WindowFrameProps): ReactElement {
@@ -38,9 +51,12 @@ export function WindowFrame({ win, active, children }: WindowFrameProps): ReactE
     const origX = win.x;
     const origY = win.y;
     const width = win.width;
-    // T-455（§22.2）：触屏下使用动态视口（visualViewport）与触屏任务栏高度，桌面端保持 innerWidth/innerHeight。
+    // T-455（§22.2）/ BUG-460-03：触屏下使用动态视口、实际桌面区域（扣左右安全区与任务栏含底部安全区）与
+    // 实际标题栏高度做边界钳制；桌面端保持 innerWidth/innerHeight、24px 标题栏与既有公式不变。
     const touch = isTouchDevice(readDeviceSnapshot());
     const taskbarHeight = touch ? TOUCH_TASKBAR_HEIGHT : TASKBAR_HEIGHT;
+    const titlebarHeight = touch ? readTouchTitlebarHeight(event.currentTarget) : TITLEBAR_HEIGHT;
+    const desktopArea: DesktopAreaSize | null = touch ? readDesktopAreaSize() : null;
 
     const onMove = (ev: PointerEvent): void => {
       const dx = ev.clientX - startX;
@@ -58,7 +74,8 @@ export function WindowFrame({ win, active, children }: WindowFrameProps): ReactE
         viewport,
         taskbarHeight,
         minVisibleX: MIN_VISIBLE_X,
-        titlebarHeight: TITLEBAR_HEIGHT,
+        titlebarHeight,
+        desktopArea,
       });
       moveWindow(win.id, next.x, next.y);
     };

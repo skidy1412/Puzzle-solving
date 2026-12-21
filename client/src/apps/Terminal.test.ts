@@ -34,7 +34,7 @@ const sessionMock = vi.hoisted(() => {
 
 vi.mock("../state/terminalSession", () => ({ useTerminalSession: sessionMock.useTerminalSession }));
 
-import { Terminal } from "./Terminal";
+import { Terminal, shouldAutoFocusTerminalOnStateChange, shouldFocusTerminalInputOnPointer } from "./Terminal";
 
 const props = { windowId: "win-terminal", active: true, payload: {} };
 
@@ -105,5 +105,108 @@ describe("T-455 终端触屏可用性（SSR 断言）", () => {
     expect(html).toContain("xp-terminal-output");
     expect(html).toContain("xp-term-line xp-term-out");
     expect(html).toContain("mysql&gt; ");
+  });
+});
+
+describe("T-461 终端触屏聚焦：点/滑输出区不弹软键盘", () => {
+  it("触屏（touch/pen）仅输入行/密码行聚焦，输出区不聚焦；按钮不抢焦点", () => {
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "touch",
+        touchDevice: true,
+        inButton: false,
+        inInputRow: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "touch",
+        touchDevice: true,
+        inButton: false,
+        inInputRow: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "pen",
+        touchDevice: true,
+        inButton: false,
+        inInputRow: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "touch",
+        touchDevice: true,
+        inButton: true,
+        inInputRow: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("指针类型缺失且为触屏设备时按触屏规则；鼠标/桌面端点击任意区域聚焦（行为不变）", () => {
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "",
+        touchDevice: true,
+        inButton: false,
+        inInputRow: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "",
+        touchDevice: true,
+        inButton: false,
+        inInputRow: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "mouse",
+        touchDevice: false,
+        inButton: false,
+        inInputRow: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "mouse",
+        touchDevice: true,
+        inButton: false,
+        inInputRow: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: undefined,
+        touchDevice: false,
+        inButton: false,
+        inInputRow: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldFocusTerminalInputOnPointer({
+        pointerType: "mouse",
+        touchDevice: false,
+        inButton: true,
+        inInputRow: false,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("T-462 BUG-462-02 触屏不自动聚焦终端输入框", () => {
+  it("触屏设备激活/模式变化不自动聚焦；桌面端保持自动聚焦", () => {
+    expect(shouldAutoFocusTerminalOnStateChange(true)).toBe(false);
+    expect(shouldAutoFocusTerminalOnStateChange(false)).toBe(true);
+  });
+
+  it("SSR/无 window 环境渲染安全（判定按桌面默认值，不抛错）", () => {
+    expect(typeof window).toBe("undefined");
+    expect(shouldAutoFocusTerminalOnStateChange(false)).toBe(true);
+    const html = renderToStaticMarkup(createElement(Terminal, props));
+    expect(html).toContain("xp-terminal");
+    expect(html).toContain("终端输入");
   });
 });

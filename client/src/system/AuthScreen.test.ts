@@ -30,8 +30,13 @@ import {
   ForgotPasswordPanel,
   PASSWORD_RESET_COOLDOWN_SECONDS,
   PASSWORD_RESET_GENERIC_NOTICE,
+  beginPasswordResetConfirm,
+  beginPasswordResetSend,
   confirmPasswordResetFlow,
   createInitialPasswordResetState,
+  executePasswordResetConfirm,
+  executePasswordResetSend,
+  isPasswordResetLocked,
   sendPasswordResetCode,
   tickPasswordResetCooldown,
   updatePasswordResetField,
@@ -485,5 +490,209 @@ describe("T-459 §23.3 注册选填邮箱与忘记密码", () => {
       logSpy.mockRestore();
       errorSpy.mockRestore();
     }
+  });
+});
+
+describe("BUG-460-01 忘记密码 busy 同步生效（防连点/返回被拦/卸载不回写）", () => {
+  it("发送验证码：调用前同步进入 busy，连点只发一次请求，完成后恢复 busy=false 进入 Step 2", async () => {
+    let resolveRequest!: (value: { ok: boolean; message?: string }) => void;
+    const requestPasswordReset = vi.fn(
+      () =>
+        new Promise<{ ok: boolean; message?: string }>((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+    const base: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      username: "Alice",
+      email: "alice@example.com",
+      error: "旧错误",
+    };
+    let current = base;
+    const applied: PasswordResetFlowState[] = [];
+    const controller = {
+      apply: (next: PasswordResetFlowState) => {
+        current = next;
+        applied.push(next);
+      },
+      isMounted: () => true,
+    };
+
+    const first = executePasswordResetSend(base, { requestPasswordReset }, controller);
+    expect(applied).toHaveLength(1);
+    expect(current.busy).toBe(true);
+    expect(current.error).toBeNull();
+    // 返回登录/再次提交/修改字段在此状态下被拦截
+    expect(isPasswordResetLocked(current)).toBe(true);
+
+    const duplicate = await executePasswordResetSend(current, { requestPasswordReset }, controller);
+    expect(duplicate.sent).toBe(false);
+    expect(requestPasswordReset).toHaveBeenCalledTimes(1);
+
+    resolveRequest({ ok: true, message: PASSWORD_RESET_GENERIC_NOTICE });
+    const outcome = await first;
+    expect(outcome.sent).toBe(true);
+    expect(current.busy).toBe(false);
+    expect(isPasswordResetLocked(current)).toBe(false);
+    expect(current.step).toBe(2);
+    expect(current.cooldown).toBe(PASSWORD_RESET_COOLDOWN_SECONDS);
+    expect(current.notice).toBe(PASSWORD_RESET_GENERIC_NOTICE);
+  });
+
+  it("发送验证码失败：busy 恢复 false 并应用错误提示", async () => {
+    const requestPasswordReset = vi.fn().mockRejectedValue(new ApiError("频繁", 429, "RATE_LIMITED"));
+    const base: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      username: "Alice",
+      email: "alice@example.com",
+    };
+    let current = base;
+    const outcome = await executePasswordResetSend(
+      base,
+      { requestPasswordReset },
+      {
+        apply: (next) => {
+          current = next;
+        },
+        isMounted: () => true,
+      },
+    );
+    expect(outcome.sent).toBe(false);
+    expect(current.busy).toBe(false);
+    expect(current.step).toBe(1);
+    expect(current.error).toBe("请求过于频繁，请稍后再试");
+  });
+
+  it("确认重置：调用前同步进入 busy，重复提交只调一次 store；卸载后不再回写", async () => {
+    let resolveConfirm!: (value: { ok: boolean }) => void;
+    const confirmPasswordReset = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          resolveConfirm = resolve;
+        }),
+    );
+    const base: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "alice@example.com",
+      code: "123456",
+      newPassword: "newpass1",
+      confirmPassword: "newpass1",
+    };
+    let current = base;
+    const applied: PasswordResetFlowState[] = [];
+    let mounted = true;
+    const controller = {
+      apply: (next: PasswordResetFlowState) => {
+        current = next;
+        applied.push(next);
+      },
+      isMounted: () => mounted,
+    };
+
+    const first = executePasswordResetConfirm(base, { confirmPasswordReset }, controller);
+    expect(current.busy).toBe(true);
+    expect(applied).toHaveLength(1);
+    expect(isPasswordResetLocked(current)).toBe(true);
+
+    const duplicate = await executePasswordResetConfirm(current, { confirmPasswordReset }, controller);
+    expect(duplicate.result.ok).toBe(false);
+    expect(confirmPasswordReset).toHaveBeenCalledTimes(1);
+
+    mounted = false;
+    resolveConfirm({ ok: true });
+    await first;
+    // 卸载后不再回写（不把 busy 回退为 false / 清空表单）
+    expect(applied).toHaveLength(1);
+    expect(current.busy).toBe(true);
+  });
+
+  it("确认重置失败恢复 busy=false；begin 在 busy/冷却中返回原状态", async () => {
+    const busyState: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "alice@example.com",
+      code: "123456",
+      newPassword: "newpass1",
+      confirmPassword: "newpass1",
+      busy: true,
+      error: "旧错误",
+    };
+    expect(beginPasswordResetSend(busyState)).toBe(busyState);
+    expect(beginPasswordResetConfirm(busyState)).toBe(busyState);
+    const cooling: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      username: "Alice",
+      email: "alice@example.com",
+      cooldown: 10,
+    };
+    expect(beginPasswordResetSend(cooling)).toBe(cooling);
+
+    const confirmPasswordReset = vi.fn().mockResolvedValue({ ok: false, error: "验证码错误或已过期" });
+    const base: PasswordResetFlowState = { ...busyState, busy: false, error: null };
+    let current = base;
+    await executePasswordResetConfirm(
+      base,
+      { confirmPasswordReset },
+      {
+        apply: (next) => {
+          current = next;
+        },
+        isMounted: () => true,
+      },
+    );
+    expect(current.busy).toBe(false);
+    expect(current.error).toBe("验证码错误或已过期");
+  });
+
+  it("SSR：busy 时展示进行中文案，发送/重置/重发/返回登录与输入框禁用", () => {
+    const step1 = renderToStaticMarkup(
+      createElement(ForgotPasswordPanel, {
+        state: {
+          ...createInitialPasswordResetState(),
+          username: "Alice",
+          email: "alice@example.com",
+          busy: true,
+        },
+        onFieldChange: () => undefined,
+        onSendCode: () => undefined,
+        onConfirm: () => undefined,
+        onBack: () => undefined,
+      }),
+    );
+    expect(step1).toContain("发送中…");
+    expect(step1).toMatch(/id="xp-reset-username"[^>]*disabled/);
+    expect(step1).toMatch(/id="xp-reset-email"[^>]*disabled/);
+    expect(step1).toMatch(/xp-auth-submit[^>]*disabled/);
+    expect(step1).toMatch(/xp-auth-back[^>]*disabled/);
+
+    const step2 = renderToStaticMarkup(
+      createElement(ForgotPasswordPanel, {
+        state: {
+          ...createInitialPasswordResetState(),
+          step: 2,
+          username: "Alice",
+          email: "alice@example.com",
+          code: "123456",
+          newPassword: "newpass1",
+          confirmPassword: "newpass1",
+          busy: true,
+        },
+        onFieldChange: () => undefined,
+        onSendCode: () => undefined,
+        onConfirm: () => undefined,
+        onBack: () => undefined,
+      }),
+    );
+    expect(step2).toContain("正在重置…");
+    expect(step2).toContain("发送中…");
+    expect(step2).toMatch(/id="xp-reset-code"[^>]*disabled/);
+    expect(step2).toMatch(/id="xp-reset-new-password"[^>]*disabled/);
+    expect(step2).toMatch(/id="xp-reset-confirm-password"[^>]*disabled/);
+    expect(step2).toMatch(/xp-auth-submit[^>]*disabled/);
+    expect(step2).toMatch(/<button type="button" class="xp-btn" disabled="">发送中…<\/button>/);
+    expect(step2).toMatch(/xp-auth-back[^>]*disabled/);
   });
 });

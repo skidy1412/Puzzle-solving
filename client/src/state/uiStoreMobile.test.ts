@@ -12,6 +12,15 @@ function stubViewport(width: number, height: number, opts: { coarse?: boolean; t
   vi.stubGlobal("navigator", { maxTouchPoints: opts.touchPoints ?? 0 });
 }
 
+function stubDesktopArea(width: number, height: number): void {
+  vi.stubGlobal("document", {
+    querySelector: (selector: string) =>
+      selector === ".xp-desktop-area"
+        ? { getBoundingClientRect: () => ({ width, height }) }
+        : null,
+  });
+}
+
 beforeEach(() => {
   useUiStore.setState({ windows: [], activeWindowId: null, nextZ: 10 });
 });
@@ -84,5 +93,92 @@ describe("T-455 手机横屏窗口策略（§22.1）", () => {
     expect(win.x).toBeGreaterThanOrEqual(0);
     expect(win.x + win.width).toBeLessThanOrEqual(390);
     expect(win.y + win.height).toBeLessThanOrEqual(844 - TOUCH_TASKBAR_HEIGHT);
+  });
+});
+
+describe("BUG-460-02 手机横屏安全区与实际桌面区", () => {
+  it("刘海机 812×375（safe-area 44/44/21 → 桌面区 724×310）打开终端：矩形以桌面区为基准，右缘不被裁", () => {
+    stubViewport(812, 375, { coarse: true, touchPoints: 5 });
+    stubDesktopArea(724, 310);
+    useUiStore.getState().openAppWindow({ app: "terminal", title: "终端", icon: "terminal" });
+    const win = useUiStore.getState().windows[0]!;
+    expect(win.maximized).toBe(true);
+    expect(win.width).toBe(700);
+    expect(win.height).toBe(302);
+    expect(win.x).toBe(12);
+    expect(win.y).toBe(4);
+    expect(win.x + win.width).toBeLessThanOrEqual(724 - 8);
+    expect(win.y + win.height).toBeLessThanOrEqual(310 - 4);
+  });
+
+  it("刘海机 844×390（safe-area 44/44/21 → 桌面区 756×325）打开资源管理器：680 宽居中，关闭按钮在屏内", () => {
+    stubViewport(844, 390, { coarse: true, touchPoints: 5 });
+    stubDesktopArea(756, 325);
+    useUiStore.getState().openAppWindow({ app: "explorer", title: "文件", icon: "folder" });
+    const win = useUiStore.getState().windows[0]!;
+    expect(win.maximized).toBe(true);
+    expect(win.width).toBe(680);
+    expect(win.height).toBe(317);
+    expect(win.x).toBe(38);
+    expect(win.y).toBe(4);
+    expect(win.x + win.width).toBeLessThanOrEqual(756 - 8);
+  });
+
+  it("竖屏 390×844（底部安全区 34 → 桌面区 390×766）：打开窗口不超视口；横屏窗口旋转后还原被夹入竖屏桌面区", () => {
+    stubViewport(390, 844, { coarse: true, touchPoints: 5 });
+    stubDesktopArea(390, 766);
+    useUiStore.getState().openAppWindow({ app: "browser", title: "浏览器", icon: "browser" });
+    const win = useUiStore.getState().windows[0]!;
+    expect(win.maximized).toBe(false);
+    expect(win.width).toBe(374);
+    expect(win.height).toBe(600);
+    expect(win.x).toBe(8);
+    expect(win.y).toBe(16);
+    expect(win.x + win.width).toBeLessThanOrEqual(390 - 8);
+    expect(win.y + win.height).toBeLessThanOrEqual(766 - 4);
+
+    // 模拟横屏 700×302 最大化窗口旋转到竖屏后点还原
+    useUiStore.setState({ windows: [{ ...win, x: 22, y: 4, width: 700, height: 302, maximized: true }] });
+    useUiStore.getState().toggleMaximize(win.id);
+    const restored = useUiStore.getState().windows[0]!;
+    expect(restored.maximized).toBe(false);
+    expect(restored.width).toBe(374);
+    expect(restored.height).toBe(302);
+    expect(restored.x).toBe(8);
+    expect(restored.y).toBe(4);
+    expect(restored.x + restored.width).toBeLessThanOrEqual(390 - 8);
+  });
+
+  it("桌面端（无触屏）还原窗口不读取桌面区、不改变原矩形", () => {
+    stubViewport(1280, 800);
+    stubDesktopArea(500, 300);
+    useUiStore.setState({
+      windows: [
+        {
+          id: "win-desktop",
+          app: "explorer",
+          title: "文件",
+          icon: "folder",
+          x: 600,
+          y: 100,
+          width: 680,
+          height: 440,
+          minimized: false,
+          maximized: true,
+          z: 10,
+          dedupeKey: "explorer:desktop",
+          payload: {},
+        },
+      ],
+      activeWindowId: "win-desktop",
+      nextZ: 11,
+    });
+    useUiStore.getState().toggleMaximize("win-desktop");
+    const restored = useUiStore.getState().windows[0]!;
+    expect(restored.maximized).toBe(false);
+    expect(restored.x).toBe(600);
+    expect(restored.y).toBe(100);
+    expect(restored.width).toBe(680);
+    expect(restored.height).toBe(440);
   });
 });

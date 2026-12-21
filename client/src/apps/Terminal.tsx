@@ -1,8 +1,40 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { isTouchDevice, isTouchPointer, readDeviceSnapshot } from "../lib/mobile";
 import { navigateHistory, type HistoryDirection } from "../lib/terminalEngine";
 import { useGameStore } from "../state/gameStore";
 import { useTerminalSession } from "../state/terminalSession";
 import type { AppProps } from "./types";
+
+export interface TerminalFocusPointerInput {
+  pointerType: string | null | undefined;
+  touchDevice: boolean;
+  inButton: boolean;
+  inInputRow: boolean;
+}
+
+/**
+ * 终端 pointerdown 是否应聚焦输入框（T-461）：
+ * - 按钮不抢焦点（保持既有逻辑）；
+ * - 触屏（touch/pen 指针，或指针类型缺失且为触屏设备）仅点击输入行/密码行才 focus，点/滑输出区不弹软键盘；
+ * - 鼠标/桌面端点击终端任意区域聚焦（行为不变）。
+ */
+export function shouldFocusTerminalInputOnPointer(input: TerminalFocusPointerInput): boolean {
+  if (input.inButton) return false;
+  const hasPointerType = typeof input.pointerType === "string" && input.pointerType.length > 0;
+  const touch = isTouchPointer(input.pointerType) || (!hasPointerType && input.touchDevice);
+  if (touch) return input.inInputRow;
+  return true;
+}
+
+/**
+ * 激活/模式切换时是否自动聚焦输入框（T-462 / BUG-462-02）：
+ * - 桌面端（无触屏）保持激活即聚焦的既有行为；
+ * - 触屏设备跳过自动聚焦，避免点非激活终端输出区/从任务栏还原/模式切换时弹出软键盘
+ *   （触屏仅在点输入行/密码行时由 pointerdown 显式聚焦）。
+ */
+export function shouldAutoFocusTerminalOnStateChange(touchDevice: boolean): boolean {
+  return touchDevice !== true;
+}
 
 /** 复古命令行终端：纯前端模拟，不执行任何真实命令。 */
 export function Terminal({ active }: AppProps): ReactElement {
@@ -29,7 +61,9 @@ export function Terminal({ active }: AppProps): ReactElement {
   }, [lines, busy, mode]);
 
   useEffect(() => {
-    if (active) inputRef.current?.focus();
+    if (!active) return;
+    if (!shouldAutoFocusTerminalOnStateChange(isTouchDevice(readDeviceSnapshot()))) return;
+    inputRef.current?.focus();
   }, [active, mode]);
 
   const promptLabel = mode === "shell" ? "C:\\>" : mode === "mysql" ? "mysql> " : "Enter password: ";
@@ -85,7 +119,18 @@ export function Terminal({ active }: AppProps): ReactElement {
       onPointerDown={(event) => {
         if (busy) return;
         const target = event.target as HTMLElement | null;
-        if (target && target.closest("button")) return;
+        const inButton = target !== null && target.closest("button") !== null;
+        const inInputRow = target !== null && target.closest(".xp-terminal-inputrow") !== null;
+        if (
+          !shouldFocusTerminalInputOnPointer({
+            pointerType: event.pointerType,
+            touchDevice: isTouchDevice(readDeviceSnapshot()),
+            inButton,
+            inInputRow,
+          })
+        ) {
+          return;
+        }
         // 触屏与鼠标统一用 pointerdown：密码模式下点击整行也能聚焦隐藏输入框
         inputRef.current?.focus();
       }}

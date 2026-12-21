@@ -8,6 +8,8 @@
 export const DESKTOP_TASKBAR_HEIGHT = 38;
 /** 触屏下任务栏加高（与 CSS html.is-touch 的 --xp-taskbar-h 一致），保证按钮 ≥ 34–36px。 */
 export const TOUCH_TASKBAR_HEIGHT = 44;
+/** 触屏下标题栏高度（与 CSS html.is-touch 的 --xp-titlebar-h 一致）。 */
+export const TOUCH_TITLEBAR_HEIGHT = 38;
 
 export const MOBILE_LANDSCAPE_MAX_HEIGHT = 600;
 export const MOBILE_LANDSCAPE_MAX_WIDTH = 1000;
@@ -146,7 +148,7 @@ export function getTaskbarHeightForSnapshot(snapshot: DeviceSnapshot): number {
   return isTouchDevice(snapshot) ? TOUCH_TASKBAR_HEIGHT : DESKTOP_TASKBAR_HEIGHT;
 }
 
-/** 在 documentElement 上写入外壳 class 与 --xp-vw/--xp-vh；SSR 安全。 */
+/** 在 documentElement 上写入外壳 class 与 --xp-vw/--xp-vh；SSR 安全。桌面端（非触屏）不写内联变量。 */
 export function applyMobileShellClasses(snapshot: DeviceSnapshot, viewport: ViewportSize): void {
   if (typeof document === "undefined" || !document.documentElement) return;
   const root = document.documentElement;
@@ -154,8 +156,14 @@ export function applyMobileShellClasses(snapshot: DeviceSnapshot, viewport: View
   root.classList.toggle(MOBILE_CLASS_TOUCH, shell.touch);
   root.classList.toggle(MOBILE_CLASS_LANDSCAPE, shell.landscape);
   root.classList.toggle(MOBILE_CLASS_PORTRAIT, shell.portrait);
-  root.style.setProperty("--xp-vw", `${Math.round(finitePositive(viewport.width, 1024))}px`);
-  root.style.setProperty("--xp-vh", `${Math.round(finitePositive(viewport.height, 768))}px`);
+  if (shell.touch) {
+    root.style.setProperty("--xp-vw", `${Math.round(finitePositive(viewport.width, 1024))}px`);
+    root.style.setProperty("--xp-vh", `${Math.round(finitePositive(viewport.height, 768))}px`);
+    return;
+  }
+  // BUG-460-05：桌面端不再写入内联 --xp-vw/--xp-vh；若此前由触屏写入过则清理。
+  if (root.style.getPropertyValue("--xp-vw") !== "") root.style.removeProperty("--xp-vw");
+  if (root.style.getPropertyValue("--xp-vh") !== "") root.style.removeProperty("--xp-vh");
 }
 
 /** 从当前环境同步外壳（供 main.tsx 首帧前调用，避免闪动）。 */
@@ -171,6 +179,41 @@ export function clearMobileShellClasses(): void {
   root.style.removeProperty("--xp-vh");
 }
 
+export interface DesktopAreaSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * 读取实际桌面区域（.xp-desktop-area）尺寸：已扣除左右安全区与任务栏（含底部安全区）。
+ * SSR / 无 DOM / 节点不存在或尺寸为 0 时返回 null，由调用方回退到视口计算。
+ */
+export function readDesktopAreaSize(): DesktopAreaSize | null {
+  if (typeof document === "undefined") return null;
+  try {
+    if (typeof document.querySelector !== "function") return null;
+    const el = document.querySelector(".xp-desktop-area");
+    if (!el || typeof el.getBoundingClientRect !== "function") return null;
+    const rect = el.getBoundingClientRect();
+    const width = finitePositive(rect.width, 0);
+    const height = finitePositive(rect.height, 0);
+    if (!(width > 0 && height > 0)) return null;
+    return { width, height };
+  } catch {
+    return null;
+  }
+}
+
+/** 当前桌面区域尺寸：优先 DOM 实测（扣安全区/任务栏），否则按视口减触屏任务栏回退（SSR/测试）。 */
+export function resolveDesktopAreaSize(viewport?: ViewportSize): DesktopAreaSize {
+  const measured = readDesktopAreaSize();
+  if (measured) return measured;
+  const vp = viewport ?? getViewportSize();
+  const width = Math.max(1, Math.round(finitePositive(vp.width, 1024)));
+  const height = Math.max(1, Math.round(finitePositive(vp.height, 768) - TOUCH_TASKBAR_HEIGHT));
+  return { width, height };
+}
+
 export interface MobileWindowRect {
   x: number;
   y: number;
@@ -180,20 +223,23 @@ export interface MobileWindowRect {
 }
 
 /**
- * 手机横屏窗口矩形：限制在桌面区域（视口高度减任务栏、四周小边距）内并自动最大化；
- * 还原后的矩形也保证不超出桌面区域。
+ * 手机横屏窗口矩形：限制在桌面区域（可传入实际桌面区尺寸，已扣安全区/任务栏；缺省按视口高度减任务栏、四周小边距）
+ * 内并自动最大化；还原后的矩形也保证不超出桌面区域。
  */
 export function computeMobileWindowRect(
   viewport: ViewportSize,
   taskbarHeight: number,
   preferred?: { width?: number; height?: number },
+  desktopArea?: DesktopAreaSize | null,
 ): MobileWindowRect {
   const viewportW = Math.max(1, Math.round(finitePositive(viewport.width, 1)));
   const viewportH = Math.max(1, Math.round(finitePositive(viewport.height, 1)));
   const taskbar = Math.min(viewportH, Math.round(finiteNonNegative(taskbarHeight, DESKTOP_TASKBAR_HEIGHT)));
-  const desktopH = Math.max(1, viewportH - taskbar);
-  const maxWidth = Math.max(1, viewportW - MOBILE_WINDOW_MARGIN_X * 2);
-  const maxHeight = Math.max(1, desktopH - MOBILE_WINDOW_MARGIN_Y * 2);
+  const fallbackH = Math.max(1, viewportH - taskbar);
+  const areaW = desktopArea ? Math.max(1, Math.round(finitePositive(desktopArea.width, viewportW))) : viewportW;
+  const areaH = desktopArea ? Math.max(1, Math.round(finitePositive(desktopArea.height, fallbackH))) : fallbackH;
+  const maxWidth = Math.max(1, areaW - MOBILE_WINDOW_MARGIN_X * 2);
+  const maxHeight = Math.max(1, areaH - MOBILE_WINDOW_MARGIN_Y * 2);
   const preferW = preferred?.width;
   const preferH = preferred?.height;
   const width = Math.min(
@@ -204,9 +250,48 @@ export function computeMobileWindowRect(
     maxHeight,
     Math.max(1, typeof preferH === "number" && Number.isFinite(preferH) ? Math.round(preferH) : maxHeight),
   );
-  const x = Math.max(MOBILE_WINDOW_MARGIN_X, Math.round((viewportW - width) / 2));
-  const y = Math.max(MOBILE_WINDOW_MARGIN_Y, Math.round((desktopH - height) / 2));
+  const x = Math.max(MOBILE_WINDOW_MARGIN_X, Math.round((areaW - width) / 2));
+  const y = Math.max(MOBILE_WINDOW_MARGIN_Y, Math.round((areaH - height) / 2));
   return { x, y, width, height, maximized: true };
+}
+
+export interface WindowRectInput {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * 将窗口矩形夹入实际桌面区域（触屏横屏还原 / 竖屏旋转后还原）：
+ * 宽高不超出桌面区（留边距），位置保证窗口整体位于桌面区内（标题栏按钮可见可点）。
+ */
+export function clampWindowRectToArea(
+  rect: WindowRectInput,
+  area: DesktopAreaSize,
+  marginX = MOBILE_WINDOW_MARGIN_X,
+  marginY = MOBILE_WINDOW_MARGIN_Y,
+): WindowRectInput {
+  const areaW = Math.max(1, finitePositive(area.width, 1));
+  const areaH = Math.max(1, finitePositive(area.height, 1));
+  const mx = Math.min(Math.max(0, finiteNonNegative(marginX, 0)), Math.max(0, (areaW - 1) / 2));
+  const my = Math.min(Math.max(0, finiteNonNegative(marginY, 0)), Math.max(0, (areaH - 1) / 2));
+  const maxW = Math.max(1, areaW - mx * 2);
+  const maxH = Math.max(1, areaH - my * 2);
+  const preferredW = typeof rect.width === "number" && Number.isFinite(rect.width) ? rect.width : maxW;
+  const preferredH = typeof rect.height === "number" && Number.isFinite(rect.height) ? rect.height : maxH;
+  const width = Math.min(maxW, Math.max(1, Math.round(preferredW)));
+  const height = Math.min(maxH, Math.max(1, Math.round(preferredH)));
+  const rawX = typeof rect.x === "number" && Number.isFinite(rect.x) ? Math.round(rect.x) : mx;
+  const rawY = typeof rect.y === "number" && Number.isFinite(rect.y) ? Math.round(rect.y) : my;
+  const maxX = Math.max(mx, areaW - width - mx);
+  const maxY = Math.max(my, areaH - height - my);
+  return {
+    x: Math.min(maxX, Math.max(mx, rawX)),
+    y: Math.min(maxY, Math.max(my, rawY)),
+    width,
+    height,
+  };
 }
 
 export interface ClampWindowPositionInput {
@@ -217,6 +302,8 @@ export interface ClampWindowPositionInput {
   taskbarHeight: number;
   minVisibleX?: number;
   titlebarHeight?: number;
+  /** 触屏实际桌面区域（已扣安全区/任务栏）；提供时以其为边界基准。 */
+  desktopArea?: DesktopAreaSize | null;
 }
 
 /** 窗口拖动边界钳制（与既有桌面逻辑一致，但视口/任务栏尺寸可动态传入）。 */
@@ -226,8 +313,10 @@ export function clampWindowPosition(input: ClampWindowPositionInput): { x: numbe
   const viewportW = finitePositive(input.viewport.width, 1024);
   const viewportH = finitePositive(input.viewport.height, 768);
   const taskbar = Math.max(0, finiteNonNegative(input.taskbarHeight, DESKTOP_TASKBAR_HEIGHT));
-  const desktopH = Math.max(1, viewportH - taskbar);
-  const clampedX = Math.min(viewportW - minVisibleX, Math.max(-(input.width - minVisibleX), input.x));
+  const fallbackH = Math.max(1, viewportH - taskbar);
+  const areaW = input.desktopArea ? Math.max(1, finitePositive(input.desktopArea.width, viewportW)) : viewportW;
+  const desktopH = input.desktopArea ? Math.max(1, finitePositive(input.desktopArea.height, fallbackH)) : fallbackH;
+  const clampedX = Math.min(areaW - minVisibleX, Math.max(-(input.width - minVisibleX), input.x));
   const clampedY = Math.min(Math.max(0, desktopH - titlebarHeight), Math.max(0, input.y));
   return { x: clampedX, y: clampedY };
 }

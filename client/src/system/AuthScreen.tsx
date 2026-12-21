@@ -177,6 +177,66 @@ export interface PasswordResetConfirmDeps {
   ) => Promise<AuthActionResult>;
 }
 
+/** 忘记密码请求进行中的锁定状态：busy 时禁止再次提交、返回登录与修改字段。 */
+export function isPasswordResetLocked(state: PasswordResetFlowState): boolean {
+  return state.busy === true;
+}
+
+/** 发送/重发验证码前同步进入 busy：清空错误与提示；冷却中或进行中返回原状态（防连点）。 */
+export function beginPasswordResetSend(state: PasswordResetFlowState): PasswordResetFlowState {
+  if (state.busy || state.cooldown > 0) return state;
+  return { ...state, busy: true, error: null, notice: null };
+}
+
+/** 确认重置前同步进入 busy：清空错误；进行中返回原状态（防连点）。 */
+export function beginPasswordResetConfirm(state: PasswordResetFlowState): PasswordResetFlowState {
+  if (state.busy) return state;
+  return { ...state, busy: true, error: null };
+}
+
+export interface PasswordResetFlowController {
+  /** 写回 flow state（组件内同时更新 flowRef 与 React state）。 */
+  apply: (next: PasswordResetFlowState) => void;
+  /** 组件是否仍挂载；卸载后不再回写。 */
+  isMounted: () => boolean;
+}
+
+/**
+ * 组件侧发送验证码编排：调用前同步写入 busy（按钮禁用 / 拦截连点与返回），
+ * await 完成或失败后仅在仍挂载时应用最终状态（成功进入 Step 2，失败恢复 busy=false）。
+ */
+export async function executePasswordResetSend(
+  state: PasswordResetFlowState,
+  deps: PasswordResetRequestDeps,
+  controller: PasswordResetFlowController,
+): Promise<{ state: PasswordResetFlowState; sent: boolean }> {
+  const pending = beginPasswordResetSend(state);
+  if (pending === state) return { state, sent: false };
+  controller.apply(pending);
+  const outcome = await sendPasswordResetCode(state, deps);
+  if (!controller.isMounted()) return outcome;
+  controller.apply(outcome.state);
+  return outcome;
+}
+
+/**
+ * 组件侧确认重置编排：调用前同步写入 busy（按钮禁用 / 拦截连点与返回），
+ * await 完成或失败后仅在仍挂载时应用最终状态（成功清空表单，失败恢复 busy=false 并提示）。
+ */
+export async function executePasswordResetConfirm(
+  state: PasswordResetFlowState,
+  deps: PasswordResetConfirmDeps,
+  controller: PasswordResetFlowController,
+): Promise<{ state: PasswordResetFlowState; result: AuthActionResult }> {
+  const pending = beginPasswordResetConfirm(state);
+  if (pending === state) return { state, result: { ok: false } };
+  controller.apply(pending);
+  const outcome = await confirmPasswordResetFlow(state, deps);
+  if (!controller.isMounted()) return outcome;
+  controller.apply(outcome.state);
+  return outcome;
+}
+
 /**
  * 提交验证码 + 新密码：校验 → 调 store.confirmPasswordReset（成功后 store 自动登录并进入游戏）。
  * 成功后清空表单内存；失败保留用户名/邮箱/输入便于重试，显示对应错误文案。
@@ -595,7 +655,7 @@ export function AuthScreen({ initialTab = "register", initialView = "auth" }: Au
 
   /** 忘记密码【返回登录】：清空邮箱/验证码/新密码内存，回到登录页签。 */
   const backToLogin = (): void => {
-    if (flowRef.current.busy) return;
+    if (isPasswordResetLocked(flowRef.current)) return;
     applyFlow(createInitialPasswordResetState());
     setView("auth");
     setTab("login");
@@ -603,29 +663,27 @@ export function AuthScreen({ initialTab = "register", initialView = "auth" }: Au
   };
 
   const handleResetFieldChange = (field: PasswordResetField, value: string): void => {
+    if (isPasswordResetLocked(flowRef.current)) return;
     applyFlow(updatePasswordResetField(flowRef.current, field, value));
   };
 
   const handleSendResetCode = async (): Promise<void> => {
-    if (flowRef.current.busy) return;
-    const outcome = await sendPasswordResetCode(flowRef.current, { requestPasswordReset });
-    if (!mountedRef.current) return;
-    applyFlow(outcome.state);
+    await executePasswordResetSend(
+      flowRef.current,
+      { requestPasswordReset },
+      { apply: applyFlow, isMounted: () => mountedRef.current },
+    );
   };
 
   const handleConfirmReset = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    if (flowRef.current.busy) return;
-    const outcome = await confirmPasswordResetFlow(flowRef.current, {
-      confirmPasswordReset: (user, code, newPassword) => confirmPasswordReset(user, code, newPassword),
-    });
-    if (outcome.result.ok) {
-      // 成功：已清空表单内存，store 正在自动登录并进入游戏
-      applyFlow(outcome.state);
-      return;
-    }
-    if (!mountedRef.current) return;
-    applyFlow(outcome.state);
+    await executePasswordResetConfirm(
+      flowRef.current,
+      {
+        confirmPasswordReset: (user, code, newPassword) => confirmPasswordReset(user, code, newPassword),
+      },
+      { apply: applyFlow, isMounted: () => mountedRef.current },
+    );
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {

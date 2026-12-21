@@ -88,7 +88,7 @@ vi.mock("../state/uiStore", () => ({
 import { ArchiveScreen } from "./Chapter3Archive";
 import { BridgeFlow, BridgeTouchKeypad } from "./Chapter3Bridge";
 import { CatCrossOverlay } from "./Chapter3CatCross";
-import { EndingFlow, RepoView } from "./Chapter3EndingFlow";
+import { EndingFlow, RepoView, resolveStartMenuFocusMove, shouldResetStartMenu } from "./Chapter3EndingFlow";
 import { Chapter3Finale } from "./Chapter3Finale";
 import { resolveBridgeTouchKeys } from "../lib/chapter3Ending";
 import { buildCommitEntries, resolveEndingPageDisplay, searchEndingPages } from "../lib/endingSearch";
@@ -791,5 +791,56 @@ describe("T-456 触屏适配 SSR（§22：触屏单击打开 / 外发通道辅�
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("T-465 BUG-463-01 2026 结局层开始菜单键盘焦点", () => {
+  it("SSR：开始按钮声明 aria-haspopup/aria-expanded，未展开时不渲染开始菜单与 aria-controls", () => {
+    const html = render(createElement(EndingFlow, { content, ending, bridge, flags: { testArchiveFlag: "named" } }));
+    expect(html).toContain("xp-2026-start");
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("xp-2026-ending-startmenu");
+    expect(html).not.toContain('role="menu"');
+  });
+
+  it("焦点迁移纯逻辑：打开→焦点在开始按钮/丢失时进入菜单；关闭→焦点在菜单/丢失时归还开始按钮", () => {
+    // 打开（wasOpen=false → isOpen=true）
+    expect(resolveStartMenuFocusMove({ wasOpen: false, isOpen: true, where: "start" })).toBe("menu");
+    expect(resolveStartMenuFocusMove({ wasOpen: false, isOpen: true, where: "lost" })).toBe("menu");
+    expect(resolveStartMenuFocusMove({ wasOpen: false, isOpen: true, where: "elsewhere" })).toBeNull();
+    expect(resolveStartMenuFocusMove({ wasOpen: false, isOpen: true, where: "menu" })).toBeNull();
+    // 关闭（wasOpen=true → isOpen=false）
+    expect(resolveStartMenuFocusMove({ wasOpen: true, isOpen: false, where: "menu" })).toBe("start");
+    expect(resolveStartMenuFocusMove({ wasOpen: true, isOpen: false, where: "lost" })).toBe("start");
+    expect(resolveStartMenuFocusMove({ wasOpen: true, isOpen: false, where: "start" })).toBeNull();
+    expect(resolveStartMenuFocusMove({ wasOpen: true, isOpen: false, where: "elsewhere" })).toBeNull();
+    // 状态未变化不迁移焦点
+    expect(resolveStartMenuFocusMove({ wasOpen: true, isOpen: true, where: "start" })).toBeNull();
+    expect(resolveStartMenuFocusMove({ wasOpen: false, isOpen: false, where: "lost" })).toBeNull();
+  });
+});
+
+describe("T-467 BUG-466-01 离开 desktop 舞台时收起开始菜单", () => {
+  it("仅当阶段不是 desktop 且菜单展开时要求收起", () => {
+    expect(shouldResetStartMenu("ending", true)).toBe(true);
+    expect(shouldResetStartMenu("closing", true)).toBe(true);
+    expect(shouldResetStartMenu("desktop", true)).toBe(false);
+    expect(shouldResetStartMenu("ending", false)).toBe(false);
+    expect(shouldResetStartMenu("closing", false)).toBe(false);
+    expect(shouldResetStartMenu("desktop", false)).toBe(false);
+  });
+
+  it("SSR：返回桌面初始渲染时开始菜单保持收起", () => {
+    const flags: Flags = {
+      testArchiveFlag: "named",
+      claudeSeen: true,
+      commitSeen: true,
+      closingSeen: true,
+      clueEmailSent: true,
+    };
+    const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("xp-2026-ending-startmenu");
   });
 });

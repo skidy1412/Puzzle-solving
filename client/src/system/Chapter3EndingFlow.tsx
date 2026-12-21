@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -69,7 +69,7 @@ import { useGameStore } from "../state/gameStore";
 import { useMailSession } from "../state/mailSession";
 import { useUiStore } from "../state/uiStore";
 
-type FlowStage = "desktop" | "ending" | "closing";
+export type FlowStage = "desktop" | "ending" | "closing";
 type WindowId = DesktopIconId;
 
 const SEARCH_HOME_ADDRESS = "search://旧闻";
@@ -853,6 +853,34 @@ interface EndingFlowProps {
   flags: Flags;
 }
 
+/** T-465（BUG-463-01）：2026 开始菜单展开/收起时焦点所在位置。 */
+export type StartMenuFocusWhere = "start" | "menu" | "lost" | "elsewhere";
+
+/**
+ * T-465（BUG-463-01）：2026 开始菜单展开/收起时的焦点迁移纯逻辑。
+ * - 打开：仅当焦点在【开始】按钮（键盘 Enter/空格）或已丢失（body，如鼠标点击后未聚焦按钮）时
+ *   移入首个菜单项；焦点在其他控件时不抢焦点。
+ * - 关闭：仅当焦点仍在菜单内或随菜单卸载丢失时归还【开始】按钮；焦点已在开始按钮/别处则不动。
+ */
+export function resolveStartMenuFocusMove(params: {
+  wasOpen: boolean;
+  isOpen: boolean;
+  where: StartMenuFocusWhere;
+}): "start" | "menu" | null {
+  if (!params.wasOpen && params.isOpen) {
+    return params.where === "start" || params.where === "lost" ? "menu" : null;
+  }
+  if (params.wasOpen && !params.isOpen) {
+    return params.where === "menu" || params.where === "lost" ? "start" : null;
+  }
+  return null;
+}
+
+/** T-467（BUG-466-01）：离开 desktop 舞台（如进入 ending/closing）时需收起开始菜单。 */
+export function shouldResetStartMenu(stage: FlowStage, startMenuOpen: boolean): boolean {
+  return stage !== "desktop" && startMenuOpen;
+}
+
 /**
  * 回到 2026 结局层（§18 / §19）：
  * 正常现代桌面（modern-2026 壁纸 / 桌面图标 / 底部任务栏 / 现代窗口）：
@@ -919,6 +947,9 @@ export function EndingFlow({ content, ending, bridge, flags }: EndingFlowProps):
 
   const autoMailRef = useRef(openWindows.includes("mail"));
   const autoHookRef = useRef(openWindows.includes("hook"));
+  const startButtonRef = useRef<HTMLButtonElement | null>(null);
+  const startMenuRef = useRef<HTMLDivElement | null>(null);
+  const startMenuWasOpenRef = useRef(false);
 
   const focusWindow = useCallback((id: WindowId): void => {
     setOpenWindows((prev) => (prev[prev.length - 1] === id ? prev : [...prev.filter((item) => item !== id), id]));
@@ -1005,6 +1036,48 @@ export function EndingFlow({ content, ending, bridge, flags }: EndingFlowProps):
     autoHookRef.current = true;
     openWindow("hook");
   }, [stage, flags, ending, openWindow]);
+
+  // T-467（BUG-466-01）：离开 desktop 舞台（如进入 ending/closing）时收起开始菜单，
+  // 返回桌面时不自动展开、不抢焦点。
+  useEffect(() => {
+    if (shouldResetStartMenu(stage, startMenuOpen)) setStartMenuOpen(false);
+  }, [stage, startMenuOpen]);
+
+  // T-465（BUG-463-01）：开始菜单展开时把焦点移入首个菜单项、收起时归还【开始】按钮，
+  // 避免开始菜单节点在任务栏之后导致 Tab 先经过任务栏按钮。
+  useEffect(() => {
+    const isOpen = startMenuOpen && stage === "desktop";
+    const wasOpen = startMenuWasOpenRef.current;
+    startMenuWasOpenRef.current = isOpen;
+    if (wasOpen === isOpen) return;
+    const active = typeof document === "undefined" ? null : document.activeElement;
+    let where: StartMenuFocusWhere = "elsewhere";
+    if (active === startButtonRef.current) where = "start";
+    else if (startMenuRef.current && active && startMenuRef.current.contains(active)) where = "menu";
+    else if (!active || active === document.body) where = "lost";
+    const move = resolveStartMenuFocusMove({ wasOpen, isOpen, where });
+    if (move === "menu") {
+      startMenuRef.current
+        ?.querySelector<HTMLButtonElement>('[role="menuitem"]')
+        ?.focus({ preventScroll: true });
+    } else if (move === "start") {
+      startButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [startMenuOpen, stage]);
+
+  // T-465（BUG-463-01）：Escape 关闭开始菜单并把焦点归还【开始】按钮。
+  useEffect(() => {
+    if (!startMenuOpen || stage !== "desktop") return;
+    const handleStartMenuKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setStartMenuOpen(false);
+        startButtonRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("keydown", handleStartMenuKeyDown);
+    return () => document.removeEventListener("keydown", handleStartMenuKeyDown);
+  }, [startMenuOpen, stage]);
 
   const newsContext: NewsRenderContext = {
     choice: bridgeChoice,
@@ -1144,7 +1217,7 @@ export function EndingFlow({ content, ending, bridge, flags }: EndingFlowProps):
     }
   };
 
-  const handleIconKey = (event: KeyboardEvent<HTMLButtonElement>, id: WindowId): void => {
+  const handleIconKey = (event: ReactKeyboardEvent<HTMLButtonElement>, id: WindowId): void => {
     if (event.key === "Enter") {
       event.preventDefault();
       openWindow(id);
@@ -1255,28 +1328,16 @@ export function EndingFlow({ content, ending, bridge, flags }: EndingFlowProps):
 
         <div className="xp-2026-taskbar" role="toolbar" aria-label="任务栏">
           <button
+            ref={startButtonRef}
             type="button"
             className="xp-2026-start"
+            aria-haspopup="menu"
             aria-expanded={startMenuOpen}
+            aria-controls={startMenuOpen ? "xp-2026-ending-startmenu" : undefined}
             onClick={() => setStartMenuOpen((prev) => !prev)}
           >
             开始
           </button>
-          {startMenuOpen && (
-            <div className="xp-2026-startmenu" role="menu" aria-label="开始菜单">
-              {desktopIcons.map((icon) => (
-                <button
-                  key={icon.id}
-                  type="button"
-                  role="menuitem"
-                  className="xp-2026-startmenu-item"
-                  onClick={() => openWindow(icon.id)}
-                >
-                  {icon.label}
-                </button>
-              ))}
-            </div>
-          )}
           <div className="xp-2026-taskitems">
             {openWindows.map((id) => (
               <button
@@ -1308,6 +1369,28 @@ export function EndingFlow({ content, ending, bridge, flags }: EndingFlowProps):
             </span>
           </div>
         </div>
+
+        {startMenuOpen && (
+          <div
+            ref={startMenuRef}
+            id="xp-2026-ending-startmenu"
+            className="xp-2026-startmenu"
+            role="menu"
+            aria-label="开始菜单"
+          >
+            {desktopIcons.map((icon) => (
+              <button
+                key={icon.id}
+                type="button"
+                role="menuitem"
+                className="xp-2026-startmenu-item"
+                onClick={() => openWindow(icon.id)}
+              >
+                {icon.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
