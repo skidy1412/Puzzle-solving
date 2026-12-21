@@ -5,6 +5,7 @@ import type { Chapter } from "../src/types.js";
 const SECRET_A = "S3CR3T-ANSWER-ALPHA-001";
 const SECRET_B = "S3CR3T-ANSWER-BETA-002";
 const SECRET_REGEX = "S3CR3T-REGEX-PATTERN-003";
+const SECRET_WALKTHROUGH = "S3CR3T-WALKTHROUGH-ANSWER-004";
 
 function buildChapter(): Chapter {
   return {
@@ -69,6 +70,15 @@ function buildChapter(): Chapter {
     ],
     websites: [],
     hints: [{ id: "h1", title: "提示", steps: ["step1"] }],
+    walkthrough: [
+      {
+        id: "wt-h1",
+        title: "攻略环节",
+        where: "某处",
+        answer: SECRET_WALKTHROUGH,
+        explanation: ["第一步", "第二步"],
+      },
+    ],
     triggers: [],
   };
 }
@@ -143,5 +153,23 @@ describe("sanitizeChapter", () => {
     chapter.puzzles = [];
     const sanitized = sanitizeChapter(chapter);
     expect(sanitized.puzzles).toEqual([]);
+  });
+
+  it("删除整个顶层 walkthrough（§21），响应 JSON 不含 walkthrough 键与攻略答案明文，不修改原对象", () => {
+    const chapter = buildChapter();
+    const snapshot = JSON.stringify(chapter);
+    const sanitized = sanitizeChapter(chapter);
+    const json = JSON.stringify(sanitized);
+
+    expect(json).not.toContain("walkthrough");
+    expect(json).not.toContain(SECRET_WALKTHROUGH);
+    expect("walkthrough" in (sanitized as unknown as Record<string, unknown>)).toBe(false);
+    expect(json).not.toContain('"answer"');
+    // 其他字段仍保留
+    expect(sanitized.hints).toEqual(chapter.hints);
+
+    // 深拷贝：原对象与 walkthrough 保持完整
+    expect(JSON.stringify(chapter)).toBe(snapshot);
+    expect(chapter.walkthrough?.[0]?.answer).toBe(SECRET_WALKTHROUGH);
   });
 });

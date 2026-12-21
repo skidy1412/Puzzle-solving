@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ApiError,
   getLeaderboards,
   loginAccount,
   registerAccount,
+  resolveWalkthrough,
   sendClueEmail,
   submitSettlement,
 } from "./client";
+import type { WalkthroughRequest, WalkthroughResponse } from "./types";
 
 function mockFetchOk(payload: unknown): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -143,6 +146,113 @@ describe("M3 API 客户端（契约 9.5 / 9.1.2 / 9.4.2）", () => {
   it("网络不可达：registerAccount 抛出 NETWORK_ERROR（status 0）", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     await expect(loginAccount("Alice", "secret123")).rejects.toMatchObject({
+      status: 0,
+      code: "NETWORK_ERROR",
+    });
+  });
+});
+
+describe("resolveWalkthrough（§21.1 煤球暗号攻略 POST /api/agent/walkthrough）", () => {
+  const sampleRequest: WalkthroughRequest = {
+    chapterId: "chapter-01",
+    code: "暗号样例",
+    progress: {
+      solvedPuzzles: ["pz-demo"],
+      flags: { demoFlag: true, count: 2, hintLevels: { "hint-a": 1 }, tags: ["x", "y"] },
+    },
+  };
+
+  const sampleResponse: WalkthroughResponse = {
+    matched: true,
+    chapterId: "chapter-01",
+    complete: false,
+    segment: {
+      id: "wt-demo",
+      title: "示例环节",
+      where: "示例位置",
+      answer: "demo-answer",
+      explanation: ["第一条解析", "第二条解析"],
+    },
+    total: 10,
+    remaining: 7,
+  };
+
+  it("POST /api/agent/walkthrough：body 序列化请求、不传 token、透传 signal", async () => {
+    const fetchMock = mockFetchOk(sampleResponse);
+    const controller = new AbortController();
+    const res = await resolveWalkthrough(sampleRequest, controller.signal);
+
+    expect(res).toEqual(sampleResponse);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/agent/walkthrough");
+    expect(init.method).toBe("POST");
+    expect(init.headers["Content-Type"]).toBe("application/json");
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(init.signal).toBe(controller.signal);
+    expect(JSON.parse(init.body)).toEqual(sampleRequest);
+  });
+
+  it("全部完成响应（complete=true, segment=null）原样返回", async () => {
+    const doneResponse: WalkthroughResponse = {
+      matched: true,
+      chapterId: "chapter-02",
+      complete: true,
+      segment: null,
+      total: 12,
+      remaining: 0,
+    };
+    mockFetchOk(doneResponse);
+    await expect(
+      resolveWalkthrough({ chapterId: "chapter-02", code: "暗号样例", progress: { solvedPuzzles: [], flags: {} } }),
+    ).resolves.toEqual(doneResponse);
+  });
+
+  it("403 INVALID_CODE：抛出 ApiError 并保留 code/status/message", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 403,
+        text: async () => JSON.stringify({ error: { code: "INVALID_CODE", message: "暗号不对。再想想，喵。" } }),
+      }),
+    );
+    let error: unknown;
+    try {
+      await resolveWalkthrough(sampleRequest);
+    } catch (err) {
+      error = err;
+    }
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      name: "ApiError",
+      status: 403,
+      code: "INVALID_CODE",
+      message: "暗号不对。再想想，喵。",
+    });
+  });
+
+  it("429 RATE_LIMITED：抛出 ApiError（status 429 / code RATE_LIMITED）", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 429,
+        text: async () => JSON.stringify({ error: { code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" } }),
+      }),
+    );
+    await expect(resolveWalkthrough(sampleRequest)).rejects.toMatchObject({
+      name: "ApiError",
+      status: 429,
+      code: "RATE_LIMITED",
+      message: "请求过于频繁，请稍后再试",
+    });
+  });
+
+  it("网络不可达：抛出 ApiError NETWORK_ERROR（status 0）", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    await expect(resolveWalkthrough(sampleRequest)).rejects.toMatchObject({
+      name: "ApiError",
       status: 0,
       code: "NETWORK_ERROR",
     });

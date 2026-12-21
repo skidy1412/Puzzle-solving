@@ -1301,18 +1301,18 @@ describe("第一章真实内容加载", () => {
       id: "hint-ddos",
       title: "停止 DDoS 攻击",
       steps: [
-        "屏幕上的点划是摩斯密码。",
-        "按标准摩斯码对照表把 ... - --- .--. 拆成四个字母。",
-        "四个字母的英文意思是“停下”。",
+        "周工账号里的足球小站点开会弹出全屏攻击警告；别关窗口，盯住屏幕上闪动的点划。",
+        "那是摩斯密码：把 ... - --- .--. 按标准摩斯表拆成四个字母。",
+        "四个字母拼成的英文意思是“停下”——把它输进停止框，攻击就停了喵。",
       ],
     });
     expect(hints[9]).toEqual({
       id: "hint-commit-forge",
       title: "哪一条提交不是他写的",
       steps: [
-        "他好像不是这个作息。",
-        "你看过邮箱那本笔记吗？",
-        "三条里，只有一条的邮箱不是他自己的。",
+        "在 CodeHub 的 sys-audit 提交列表里挑那条不对劲的提交——先别急着点，看看它的时间和作息对不对得上。",
+        "三条提交都有作者和 email；翻翻「邮箱配置笔记」记下林工真正用的地址，再对比提交里的邮箱和凌晨的时间。",
+        "三条里只有一条的邮箱不是林工自己在用的那个——标记那一条喵。",
       ],
     });
     const forbidden = [
@@ -1451,7 +1451,10 @@ describe("第一章真实内容加载", () => {
       }
     }
     expect(JSON.stringify(publicWithoutCommitHashes)).not.toContain("a41f2c8");
-    expect(JSON.stringify(chapter).split("a41f2c8").length - 1).toBe(2);
+    // §21：walkthrough（服务端专用，脱敏时整体删除）也含该答案，故先排除后仍只多出 puzzles[].answer 一处
+    const rawWithoutWalkthrough = JSON.stringify({ ...chapter, walkthrough: undefined });
+    expect(rawWithoutWalkthrough.split("a41f2c8").length - 1).toBe(2);
+    expect(JSON.stringify(chapter.walkthrough)).toContain("a41f2c8");
     expect(JSON.stringify(chapter.puzzles.find((p) => p.id === "pz-commit-forge")!.answer)).toBe(
       JSON.stringify({ type: "oneOf", values: ["a41f2c8"], ignoreCase: true }),
     );

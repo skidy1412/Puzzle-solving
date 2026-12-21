@@ -10,6 +10,11 @@ import {
   PROACTIVE_IDLE_OFFERS,
   PROACTIVE_WRONG_OFFERS,
   THANKS_LINES,
+  WALKTHROUGH_HINT_LINES,
+  appendWalkthroughHint,
+  pickLine,
+  pickWalkthroughHint,
+  shouldAppendWalkthroughHint,
 } from "./persona";
 import {
   MAX_AGENT_INPUT_LENGTH,
@@ -19,6 +24,7 @@ import {
   handleQuickAction,
   normalizeAgentInput,
 } from "./engine";
+import { CH3_FALLBACK_LINES, CH3_LORE } from "./chapter03";
 import { buildStageGuidance } from "./progress";
 import { toAgentProgress } from "./progress";
 import { useGameStore } from "../state/gameStore";
@@ -304,15 +310,23 @@ describe("快捷按钮（只走规则）", () => {
     expect(storeHintLevels()).toEqual({});
   });
 
-  it("聊聊这台电脑：轮换人设台词，不计数、不出现揭底词与答案", () => {
+  it("聊聊这台电脑：轮换人设台词，不计数；第 4 次起偶尔追加暗号暗示（§21.4）", () => {
     const reveal = vi.fn(storeReveal);
     const seen = new Set<string>();
     for (let i = 0; i < COMPUTER_LORE.length + 2; i += 1) {
       const reply = handleQuickAction("chat", storeProgress(), SAMPLE_HINTS, { revealHint: reveal }, i);
       expect(reply.nextLoreIndex).toBe(i + 1);
+      const base = pickLine(COMPUTER_LORE, i);
       const text = reply.messages[0] ?? "";
-      assertSafeText(text, `chat#${i}`);
-      seen.add(text);
+      if (shouldAppendWalkthroughHint(i)) {
+        expect(text).toBe(`${base}\n${pickWalkthroughHint(i)}`);
+        expect(text).toContain("今天是周一");
+        assertSafeText(base, `chat#${i}-base`);
+      } else {
+        expect(text).toBe(base);
+        assertSafeText(text, `chat#${i}`);
+      }
+      seen.add(base);
     }
     expect(seen.size).toBe(COMPUTER_LORE.length);
     expect(reveal).not.toHaveBeenCalled();
@@ -399,6 +413,126 @@ describe("自由输入（规则引擎）", () => {
   });
 });
 
+describe("闲聊偶尔暗示暗号（三章通用，§21.4）", () => {
+  function assertCodeHintOnlyInChatter(text: string, label: string): void {
+    expect(text, label).not.toContain("今天是周一");
+  }
+
+  it("ch1/ch2 lore 意图与 fallback 兜底：前 3 次不加，第 4 次（loreIndex=3）起追加，轮换 3 条暗示", () => {
+    const reveal = vi.fn(storeReveal);
+    const p = makeProgress();
+    for (let i = 0; i < 3; i += 1) {
+      const lore = handleFreeInput("你是谁", p, SAMPLE_HINTS, { revealHint: reveal }, i);
+      expect(lore.intent).toBe("lore");
+      expect(lore.messages).toEqual([LORE_RULES[0]?.reply]);
+      expect(lore.messages[0]).not.toContain("今天是周一");
+      expect(lore.nextLoreIndex).toBe(i + 1);
+
+      const chat = handleFreeInput("跟我说说", p, SAMPLE_HINTS, { revealHint: reveal }, i);
+      expect(chat.intent).toBe("lore");
+      expect(chat.messages[0]).toBe(pickLine(COMPUTER_LORE, i));
+      expect(chat.messages[0]).not.toContain("今天是周一");
+
+      const fallback = handleFreeInput("今天天气怎么样", p, SAMPLE_HINTS, { revealHint: reveal }, i);
+      expect(fallback.intent).toBe("fallback");
+      expect(fallback.messages[0]).toBe(pickLine(FALLBACK_LINES, i));
+      expect(fallback.messages[0]).not.toContain("今天是周一");
+    }
+
+    const lore4 = handleFreeInput("你是谁", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(lore4.messages[0]).toBe(`${LORE_RULES[0]?.reply}\n${pickWalkthroughHint(3)}`);
+    expect(lore4.messages[0]).toContain("今天是周一");
+    expect(lore4.nextLoreIndex).toBe(4);
+
+    const chat4 = handleFreeInput("跟我说说", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(chat4.intent).toBe("lore");
+    expect(chat4.messages[0]).toBe(`${pickLine(COMPUTER_LORE, 3)}\n${pickWalkthroughHint(3)}`);
+    expect(chat4.llmEligible).toBe(true);
+
+    const fallback4 = handleFreeInput("今天天气怎么样", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(fallback4.messages[0]).toBe(`${pickLine(FALLBACK_LINES, 3)}\n${pickWalkthroughHint(3)}`);
+    expect(fallback4.llmEligible).toBe(true);
+
+    // 轮换：第 8 次（loreIndex=7）换下一条暗示
+    const chat8 = handleQuickAction("chat", p, SAMPLE_HINTS, { revealHint: reveal }, 7);
+    expect(chat8.messages[0]).toBe(`${pickLine(COMPUTER_LORE, 7)}\n${WALKTHROUGH_HINT_LINES[1]}`);
+    // 第 5 次不加
+    const chat5 = handleQuickAction("chat", p, SAMPLE_HINTS, { revealHint: reveal }, 4);
+    expect(chat5.messages[0]).toBe(pickLine(COMPUTER_LORE, 4));
+
+    expect(reveal).not.toHaveBeenCalled();
+  });
+
+  it("hint / goal / answer 类回复即使 loreIndex=3 也不追加暗号暗示", () => {
+    const reveal = vi.fn(storeReveal);
+    const p = makeProgress();
+
+    const hint = handleFreeInput("给点提示", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(hint.intent).toBe("hint");
+    assertCodeHintOnlyInChatter(hint.messages.join("\n"), "hint");
+
+    const hintQuick = handleQuickAction("hint", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    assertCodeHintOnlyInChatter(hintQuick.messages.join("\n"), "hint-quick");
+
+    const goal = handleFreeInput("我该做什么", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(goal.intent).toBe("goal");
+    assertCodeHintOnlyInChatter(goal.messages.join("\n"), "goal");
+
+    const answer = handleFreeInput("答案是什么", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(answer.intent).toBe("answer");
+    assertCodeHintOnlyInChatter(answer.messages.join("\n"), "answer");
+
+    const thanks = handleFreeInput("谢谢", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(thanks.intent).toBe("thanks");
+    assertCodeHintOnlyInChatter(thanks.messages.join("\n"), "thanks");
+
+    const greeting = handleFreeInput("你好", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(greeting.intent).toBe("greeting");
+    assertCodeHintOnlyInChatter(greeting.messages.join("\n"), "greeting");
+  });
+
+  it("第三章：快捷「聊聊这台电脑」与 lore/fallback 同样按 %4===3 追加；提示/目标/答案不追加", () => {
+    const reveal = vi.fn(storeReveal);
+    const p = makeProgress({ chapterId: "chapter-03" });
+
+    const chat3 = handleQuickAction("chat", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(chat3.messages[0]).toBe(`${pickLine(CH3_LORE, 3)}\n${pickWalkthroughHint(3)}`);
+    expect(chat3.messages[0]).toContain("今天是周一");
+    expect(chat3.nextLoreIndex).toBe(4);
+    expect(chat3.messages[0]).not.toContain("给点提示");
+
+    const lore3 = handleFreeInput("你是谁", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(lore3.intent).toBe("lore");
+    expect(lore3.messages[0]).toBe(`${pickLine(CH3_LORE, 3)}\n${pickWalkthroughHint(3)}`);
+    expect(lore3.llmEligible).toBe(false);
+
+    const fallback3 = handleFreeInput("今天天气怎么样", p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+    expect(fallback3.intent).toBe("fallback");
+    expect(fallback3.messages[0]).toBe(`${pickLine(CH3_FALLBACK_LINES, 3)}\n${pickWalkthroughHint(3)}`);
+
+    for (const [input, intent] of [
+      ["给点提示", "hint"],
+      ["我该做什么", "goal"],
+      ["答案是什么", "answer"],
+    ] as Array<[string, string]>) {
+      const reply = handleFreeInput(input, p, SAMPLE_HINTS, { revealHint: reveal }, 3);
+      expect(reply.intent, input).toBe(intent);
+      expect(reply.messages.join("\n"), input).not.toContain("今天是周一");
+    }
+    expect(reveal).not.toHaveBeenCalled();
+  });
+
+  it("LLM 路径辅助：只有满足 %4===3 的闲聊轮次才给最终回复追加一次暗示", () => {
+    const llmReply = "在线回复：一切都会好的。";
+    expect(appendWalkthroughHint(llmReply, 2)).toBe(llmReply);
+    const hinted = appendWalkthroughHint(llmReply, 3);
+    expect(hinted).toBe(`${llmReply}\n${WALKTHROUGH_HINT_LINES[0]}`);
+    // 同一判定只加一次：再次调用同一序号得到相同文本（不会叠加）
+    expect(appendWalkthroughHint(llmReply, 3)).toBe(hinted);
+    expect(hinted.split("今天是周一").length - 1).toBe(1);
+  });
+});
+
 describe("人设与文案安全扫描", () => {
   it("所有固定人设/兜底/主动文案均不含揭底词与答案明文", () => {
     const collections: Array<[string, string[]]> = [
@@ -417,6 +551,22 @@ describe("人设与文案安全扫描", () => {
       for (const line of lines) {
         expect(line.trim().length, name).toBeGreaterThan(0);
         assertSafeText(line, name);
+      }
+    }
+  });
+
+  it("暗号暗示文案提到“今天是周一”但不含红线词与答案明文", () => {
+    expect(WALKTHROUGH_HINT_LINES.length).toBeGreaterThanOrEqual(2);
+    for (const line of WALKTHROUGH_HINT_LINES) {
+      expect(line.trim().length).toBeGreaterThan(0);
+      expect(line).toContain("今天是周一");
+      expect(line).toContain("答案");
+      expect(line).toContain("解析");
+      expect(line).toContain("提示");
+      expect(line).not.toMatch(/第二季|记住她|不要忘记|致敬|英雄|奉献|不会被忘记|国家不会忘记|旗帜|宣誓|敬礼|蜡烛|纪念碑/);
+      const lower = line.toLowerCase();
+      for (const secret of ANSWER_PLAINTEXTS) {
+        expect(lower, `暗号暗示不应包含答案明文 ${secret}`).not.toContain(secret);
       }
     }
   });

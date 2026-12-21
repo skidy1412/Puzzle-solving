@@ -383,6 +383,15 @@ export interface Hint {
   steps: string[];
 }
 
+/** §21 攻略环节（仅服务端专用；随脱敏删除，不下发） */
+export interface WalkthroughEntry {
+  id: string;
+  title: string;
+  where: string;
+  answer: string;
+  explanation: string[];
+}
+
 /** 现实邮箱隐藏线索邮件内容（随脱敏内容原样下发，不含答案） */
 export interface ClueEmail {
   subject: string;
@@ -567,6 +576,8 @@ export interface Chapter {
   emails?: EmailMessage[];
   websites?: Website[];
   hints?: Hint[];
+  /** §21 暗号「今天是周一」攻略答案与解析（仅服务端；脱敏时整体删除） */
+  walkthrough?: WalkthroughEntry[];
   clueEmail?: ClueEmail;
   triggers?: unknown[];
   /** M2（8.3.1）：场景（第二章必填） */
@@ -583,8 +594,8 @@ export interface Chapter {
   cleanup?: CleanupConfig;
 }
 
-/** GET /api/chapters/:chapterId/content 的响应类型（已脱敏） */
-export type PublicChapter = Omit<Chapter, "puzzles"> & { puzzles: PublicPuzzle[] };
+/** GET /api/chapters/:chapterId/content 的响应类型（已脱敏，不含 walkthrough） */
+export type PublicChapter = Omit<Chapter, "puzzles" | "walkthrough"> & { puzzles: PublicPuzzle[] };
 
 export interface ChapterSummary {
   id: string;

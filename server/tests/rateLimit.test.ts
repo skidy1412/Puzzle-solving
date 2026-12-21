@@ -154,16 +154,17 @@ function expectRateLimited(
 }
 
 describe("限流纯逻辑：规则 / 路由匹配 / env 解析 / 滑动窗口", () => {
-  it("默认规则与规格一致：注册 5/10min、登录 10/10min、clue-email 3/10min、agent chat 20/min", () => {
+  it("默认规则与规格一致：注册 5/10min、登录 10/10min、clue-email 3/10min、agent chat/walkthrough 20/min", () => {
     expect(DEFAULT_RATE_LIMIT_RULES).toEqual({
       "accounts:register": { limit: 5, windowMs: 10 * 60 * 1000 },
       "accounts:login": { limit: 10, windowMs: 10 * 60 * 1000 },
       "players:clue-email": { limit: 3, windowMs: 10 * 60 * 1000 },
       "agent:chat": { limit: 20, windowMs: 60 * 1000 },
+      "agent:walkthrough": { limit: 20, windowMs: 60 * 1000 },
     });
   });
 
-  it("resolveRateLimitBucket 仅匹配 4 个受限 POST 路由（忽略大小写与单个末尾斜杠）", () => {
+  it("resolveRateLimitBucket 仅匹配 5 个受限 POST 路由（忽略大小写与单个末尾斜杠）", () => {
     expect(resolveRateLimitBucket("POST", "/api/accounts/register")).toBe("accounts:register");
     expect(resolveRateLimitBucket("POST", "/api/accounts/register/")).toBe("accounts:register");
     expect(resolveRateLimitBucket("post", "/API/Accounts/Register")).toBe("accounts:register");
@@ -175,9 +176,12 @@ describe("限流纯逻辑：规则 / 路由匹配 / env 解析 / 滑动窗口", 
     );
     expect(resolveRateLimitBucket("POST", "/api/agent/chat")).toBe("agent:chat");
     expect(resolveRateLimitBucket("POST", "/api/agent/chat/")).toBe("agent:chat");
+    expect(resolveRateLimitBucket("POST", "/api/agent/walkthrough")).toBe("agent:walkthrough");
+    expect(resolveRateLimitBucket("POST", "/api/agent/walkthrough/")).toBe("agent:walkthrough");
 
     // 非受限方法/路由
     expect(resolveRateLimitBucket("GET", "/api/accounts/login")).toBeNull();
+    expect(resolveRateLimitBucket("GET", "/api/agent/walkthrough")).toBeNull();
     expect(resolveRateLimitBucket("PUT", "/api/players/p-1/state")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/players")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/players/p-1/settlement")).toBeNull();
@@ -185,6 +189,7 @@ describe("限流纯逻辑：规则 / 路由匹配 / env 解析 / 滑动窗口", 
     expect(resolveRateLimitBucket("POST", "/api/accounts/register/extra")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/accounts/unknown")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/agent/chat/extra")).toBeNull();
+    expect(resolveRateLimitBucket("POST", "/api/agent/walkthrough/extra")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/health")).toBeNull();
   });
 
@@ -550,7 +555,7 @@ describe("POST /api/agent/chat 限流（20 次 / 分钟 / IP）", () => {
   });
 });
 
-describe("仅受限 4 个路由生效：GET / 其他接口 / 静态素材 / 404 兜底不受影响", () => {
+describe("仅受限 5 个路由生效：GET / 其他接口 / 静态素材 / 404 兜底不受影响", () => {
   it("耗尽 agent 桶后，其他接口行为不变", async () => {
     const ctx = await setup({ disabled: false });
     for (let i = 0; i < 20; i += 1) {

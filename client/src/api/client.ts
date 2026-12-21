@@ -13,6 +13,8 @@ import type {
   SettlementResponse,
   StateResponse,
   ValidateResponse,
+  WalkthroughRequest,
+  WalkthroughResponse,
 } from "./types";
 
 const API_BASE = "/api";
@@ -176,4 +178,22 @@ export function submitSettlement(playerId: string, token: string): Promise<Settl
 /** 公开排行榜（三榜 Top 50）：GET /api/leaderboards。 */
 export function getLeaderboards(): Promise<LeaderboardsResponse> {
   return request<LeaderboardsResponse>("/leaderboards");
+}
+
+// ---------- §21.1 煤球暗号攻略 ----------
+
+/**
+ * 煤球暗号攻略查询：POST /api/agent/walkthrough（无需玩家 token）。
+ * 请求体为 { chapterId, code, progress: { solvedPuzzles, flags } }；
+ * 非 2xx 抛出 ApiError（403 INVALID_CODE / 429 RATE_LIMITED / 400 INVALID_REQUEST / 404 CHAPTER_NOT_FOUND）。
+ */
+export function resolveWalkthrough(
+  payload: WalkthroughRequest,
+  signal?: AbortSignal,
+): Promise<WalkthroughResponse> {
+  return request<WalkthroughResponse>("/agent/walkthrough", {
+    method: "POST",
+    body: payload,
+    signal,
+  });
 }

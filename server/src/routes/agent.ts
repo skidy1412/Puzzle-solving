@@ -2,6 +2,13 @@ import { Router, type Request, type Response } from "express";
 import { AgentNotConfiguredError, type AgentChatService } from "../agent/agentChatService.js";
 import { validateAgentChatRequest } from "../agent/agentChatValidator.js";
 import { sendError } from "../http.js";
+import type { ContentStore } from "../services/contentService.js";
+import {
+  isValidWalkthroughCode,
+  resolveWalkthrough,
+  validateWalkthroughRequest,
+  WALKTHROUGH_INVALID_CODE_MESSAGE,
+} from "../services/walkthroughService.js";
 
 /**
  * POST /api/agent/chat（契约 3.10）：
@@ -40,10 +47,40 @@ async function handleChat(service: AgentChatService, req: Request, res: Response
   }
 }
 
-export function createAgentRouter(agentService: AgentChatService): Router {
+/**
+ * POST /api/agent/walkthrough（契约 §21.1）：
+ *  - 请求体/进度非法或超限 → 400 INVALID_REQUEST
+ *  - 未知 chapterId → 404 CHAPTER_NOT_FOUND
+ *  - 暗号错误 → 403 INVALID_CODE（不泄露任何环节信息）
+ *  - 成功 → 200 { matched:true, chapterId, complete, segment, total, remaining }
+ * 不记录/打印 code 或 progress；不调用 LLM/外部请求。
+ */
+function handleWalkthrough(contentStore: ContentStore, req: Request, res: Response): void {
+  const parsed = validateWalkthroughRequest(req.body);
+  if (!parsed.ok) {
+    sendError(res, 400, "INVALID_REQUEST", parsed.message);
+    return;
+  }
+  const chapter = contentStore.getChapter(parsed.request.chapterId);
+  if (!chapter) {
+    sendError(res, 404, "CHAPTER_NOT_FOUND", "章节不存在");
+    return;
+  }
+  if (!isValidWalkthroughCode(parsed.request.code)) {
+    sendError(res, 403, "INVALID_CODE", WALKTHROUGH_INVALID_CODE_MESSAGE);
+    return;
+  }
+  const result = resolveWalkthrough(chapter, parsed.request.progress);
+  res.status(200).json(result);
+}
+
+export function createAgentRouter(agentService: AgentChatService, contentStore: ContentStore): Router {
   const router = Router();
   router.post("/chat", (req, res) => {
     void handleChat(agentService, req, res);
+  });
+  router.post("/walkthrough", (req, res) => {
+    handleWalkthrough(contentStore, req, res);
   });
   return router;
 }

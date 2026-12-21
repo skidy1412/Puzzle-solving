@@ -592,11 +592,15 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
       expect(json, `下发内容不应包含 ${secret}`).not.toContain(secret);
     }
 
-    // 答案明文只存在于原始内容对应位置
+    // 答案明文只存在于原始内容对应位置（§21：walkthrough 为服务端专用，脱敏时整体删除）
     const raw02 = fs.readFileSync(CHAPTER_02_FILE, "utf8");
-    expect(raw02.split("记忆").length - 1).toBe(1);
-    expect(raw02.split("1902").length - 1).toBe(1);
-    expect(raw02.split("matchday99").length - 1).toBe(1);
+    const raw02WithoutWalkthrough = JSON.stringify({ ...rawChapter02, walkthrough: undefined });
+    expect(raw02WithoutWalkthrough.split("记忆").length - 1).toBe(1);
+    expect(raw02WithoutWalkthrough.split("1902").length - 1).toBe(1);
+    expect(raw02WithoutWalkthrough.split("matchday99").length - 1).toBe(1);
+    expect(JSON.stringify(chapter02.walkthrough)).toContain("记忆");
+    expect(JSON.stringify(chapter02.walkthrough)).toContain("1902");
+    expect(JSON.stringify(chapter02.walkthrough)).toContain("matchday99");
 
     // v1.2：pz2-ghost-entry 脱敏后只保留 id 与 title；答案只存在原始 puzzles[].answer
     const publicGhostPuzzle = publicContent.puzzles.find((p) => p.id === "pz2-ghost-entry");
@@ -618,10 +622,12 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
       values: ["10-19", "1019", "10月19日"],
       ignoreCase: false,
     });
-    expect(raw02.split("1019").length - 1).toBe(1);
-    expect(raw02.split("10月19日").length - 1).toBe(1);
-    expect(raw02.split("10-19").length - 1).toBe(8);
-    expect(raw02.split("10-19").length - 1 - (JSON.stringify(rawGhost.answer).split("10-19").length - 1)).toBe(7);
+    expect(raw02WithoutWalkthrough.split("1019").length - 1).toBe(1);
+    expect(raw02WithoutWalkthrough.split("10月19日").length - 1).toBe(1);
+    expect(raw02WithoutWalkthrough.split("10-19").length - 1).toBe(8);
+    expect(
+      raw02WithoutWalkthrough.split("10-19").length - 1 - (JSON.stringify(rawGhost.answer).split("10-19").length - 1),
+    ).toBe(7);
 
     // 脱敏后：ghostEntry / hints 不含 10-19；1019/10月19日 只存在于原始答案
     const publicWork = publicContent.files.find((file) => file.id === "work")!;
@@ -808,14 +814,14 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
     const mergeHint = hints.find((hint) => hint.id === "hint-merge")!;
     expect(mergeHint.steps.join("\n")).toContain("A: 软盘");
 
-    // v1.2：hint-ghost-entry 追加在末尾，文案逐字一致，不出现禁用词/答案
+    // v1.2：hint-ghost-entry 追加在末尾，文案逐字一致（§21 重写为递进逻辑 + 煤球口吻），不出现禁用词/答案
     expect(hints[11]).toEqual({
       id: "hint-ghost-entry",
       title: "每一页的写法",
       steps: [
-        "每一页好像都照着一个样子写。",
-        "看看每一页怎么开头、最后一句写了谁、落款是什么。",
-        "对照一下，有一页完全不是这个写法。",
+        "工作文件夹里的日志一页页看过去，留意每一页是不是都照着同一个写法。",
+        "对照每一页的开头时间、正文里提到了谁、最后落款的“——周”是不是都齐全。",
+        "找出写法跟其他页完全对不上的那一页，读够页数后点文件夹上的判断按钮，填它的日期喵。",
       ],
     });
     const ghostHintText = `${hints[11].title}\n${hints[11].steps.join("\n")}`;
@@ -872,7 +878,8 @@ describe("第二章 v0.3 真实内容加载与谜题", () => {
   });
 
   it("答案安全检查：门禁记录正文、新闻③、card 资源均不含姓名；陈浩只出现在允许位置", () => {
-    const raw02 = fs.readFileSync(CHAPTER_02_FILE, "utf8");
+    // §21：walkthrough 为服务端专用（含陈浩答案，脱敏删除），先排除 walkthrough 再核对原有出现位置
+    const raw02 = JSON.stringify({ ...rawChapter02, walkthrough: undefined });
     // “陈浩”仅：pz2-access-card answer、门禁记录.txt worksheet.unlockedContent、既有新闻 4（2 处）、hackConsole.targetLabel（§16.1 契约文案）
     expect(raw02.split("陈浩").length - 1).toBe(5);
     const occurrences: string[] = [];

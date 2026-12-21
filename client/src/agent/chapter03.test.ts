@@ -40,6 +40,7 @@ import {
 } from "./chapter03";
 import { buildGreetingText, handleFreeInput, handleQuickAction } from "./engine";
 import { chooseNextHint, getActiveHints, isHintPending } from "./hints";
+import { WALKTHROUGH_HINT_LINES, pickWalkthroughHint, shouldAppendWalkthroughHint } from "./persona";
 import {
   createProactiveTracker,
   evaluateProactive,
@@ -1141,15 +1142,24 @@ describe("第三章不提供提示（hints 为空/误配均安全）", () => {
     expect(freeGoal.messages).toEqual([buildCh3StageGuidance(p)]);
 
     const seen = new Set<string>();
-    for (let i = 0; i < CH3_LORE.length + 1; i += 1) {
+    for (let i = 0; i < CH3_LORE.length; i += 1) {
       const chat = handleQuickAction("chat", p, CH3_HINTS, { revealHint: reveal }, i);
       expect(chat.nextLoreIndex).toBe(i + 1);
       const text = chat.messages[0] ?? "";
       assertSafeCh3(text, `chat#${i}`);
       expect(text).not.toContain("给点提示");
+      expect(text).not.toContain("今天是周一");
       seen.add(text);
     }
     expect(seen.size).toBe(CH3_LORE.length);
+
+    // 第 4 次闲聊（loreIndex=3，递增前判断）追加暗号暗示（§21.4）
+    expect(shouldAppendWalkthroughHint(3)).toBe(true);
+    const hinted = handleQuickAction("chat", p, CH3_HINTS, { revealHint: reveal }, 3);
+    expect(hinted.nextLoreIndex).toBe(4);
+    expect(hinted.messages[0]).toBe(`${CH3_LORE[0]}\n${pickWalkthroughHint(3)}`);
+    expect(hinted.messages[0]).toContain("今天是周一");
+    expect(hinted.messages[0]).not.toContain("给点提示");
     expect(reveal).not.toHaveBeenCalled();
   });
 
@@ -1204,6 +1214,16 @@ describe("第三章文案安全扫描", () => {
       ...CH3_FALLBACK_LINES.map((line, index): [string, string] => [`fallback#${index}`, line]),
     ];
     for (const [label, text] of texts) assertSafeCh3(text, label);
+
+    // 第三章同样可用的暗号暗示：不含 RED_LINE_WORDS / 答案明文 / claude，仅提及暗号
+    for (const [index, line] of WALKTHROUGH_HINT_LINES.entries()) {
+      expect(line).toContain("今天是周一");
+      expect(line).not.toMatch(RED_LINE_WORDS);
+      expect(line.toLowerCase()).not.toContain("claude");
+      for (const fragment of FORBIDDEN_ANSWERS) {
+        expect(line.toLowerCase(), `hint#${index} 不应包含 ${fragment}`).not.toContain(fragment.toLowerCase());
+      }
+    }
 
     // 第三章各阶段指引
     const flagSets: Array<Record<string, unknown>> = [

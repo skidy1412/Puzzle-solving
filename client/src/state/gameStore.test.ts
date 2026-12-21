@@ -306,6 +306,85 @@ describe("stats.hintsUsed 计数与提示进度", () => {
   });
 });
 
+describe("recordHintUsed（§21.4 暗号攻略计入提示次数）", () => {
+  it("当前章节 stats.hintsUsed +1 并立即保存，不改 hintLevels 与其他 stats/flags", () => {
+    setupStore();
+    const base = useGameStore.getState().state!;
+    useGameStore.setState({
+      player: { playerId: "p3", token: "t3" },
+      state: {
+        ...base,
+        chapters: {
+          ...base.chapters,
+          "chapter-01": {
+            ...base.chapters["chapter-01"]!,
+            flags: { biosSeen: true, hintLevels: { "hint-a": 2 } },
+            stats: { wrongAttempts: 3, hintsUsed: 1, activeTimeMs: 7000 },
+          },
+        },
+      },
+    });
+
+    expect(useGameStore.getState().recordHintUsed()).toBe(true);
+
+    const chapter = useGameStore.getState().state!.chapters["chapter-01"]!;
+    expect(chapter.stats).toEqual({ wrongAttempts: 3, hintsUsed: 2, activeTimeMs: 7000 });
+    expect(chapter.flags).toEqual({ biosSeen: true, hintLevels: { "hint-a": 2 } });
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    const call = mockedPut.mock.calls[0]!;
+    expect(call[0]).toBe("p3");
+    expect(call[1]).toBe("t3");
+    expect(call[2].chapters["chapter-01"]?.stats.hintsUsed).toBe(2);
+  });
+
+  it("连续调用每次都 +1 并写入存档，不影响其他章节统计", async () => {
+    setupStore();
+    const base = useGameStore.getState().state!;
+    useGameStore.setState({
+      player: { playerId: "p3", token: "t3" },
+      state: {
+        ...base,
+        chapters: {
+          ...base.chapters,
+          "chapter-02": {
+            ...base.chapters["chapter-01"]!,
+            flags: {},
+            stats: { wrongAttempts: 0, hintsUsed: 5, activeTimeMs: 0 },
+          },
+        },
+      },
+    });
+
+    expect(useGameStore.getState().recordHintUsed()).toBe(true);
+    expect(useGameStore.getState().recordHintUsed()).toBe(true);
+    expect(stats().hintsUsed).toBe(2);
+    expect(useGameStore.getState().state!.chapters["chapter-02"]?.stats.hintsUsed).toBe(5);
+
+    await useGameStore.getState().saveNow();
+    const lastCall = mockedPut.mock.calls[mockedPut.mock.calls.length - 1]!;
+    expect(lastCall[2].chapters["chapter-01"]?.stats.hintsUsed).toBe(2);
+    expect(lastCall[2].chapters["chapter-02"]?.stats.hintsUsed).toBe(5);
+  });
+
+  it("无 state 返回 false，不写入也不保存", () => {
+    useGameStore.setState({ state: null, player: { playerId: "p4", token: "t4" } });
+
+    expect(useGameStore.getState().recordHintUsed()).toBe(false);
+    expect(useGameStore.getState().state).toBeNull();
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+
+  it("无当前章节状态返回 false，不写入也不保存", () => {
+    setupStore();
+    const before = useGameStore.getState().state;
+    useGameStore.setState({ chapterId: "chapter-99", player: { playerId: "p5", token: "t5" } });
+
+    expect(useGameStore.getState().recordHintUsed()).toBe(false);
+    expect(useGameStore.getState().state).toBe(before);
+    expect(mockedPut).not.toHaveBeenCalled();
+  });
+});
+
 describe("bootstrap 载入旧存档时规范化回写", () => {
   const mockedGetChapters = vi.mocked(getChapters);
   const mockedGetChapterContent = vi.mocked(getChapterContent);

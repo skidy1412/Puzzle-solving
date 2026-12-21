@@ -1422,3 +1422,109 @@ CREATE TABLE IF NOT EXISTS leaderboard (
 
 - T-445 检测：P0 0 / P1 0 / P2 2；BUG-445-01（点击弹窗正文/遮罩后焦点落到 body，Esc/Tab 循环失效）已由 T-446 修复（document 级 keydown + focusin 兜底 + 底层窗口 inert + 遮罩 mousedown 处理），T-447 复检通过（P0/P1/P2 均 0）。
 - **BUG-445-02（P2，已知遗留）**：测试环境为 node（无 jsdom/RTL），提醒按钮点击/焦点/键盘交互仅通过纯函数、SSR 与静态审阅验证，未做真实 DOM 自动化；人工验收可在浏览器中确认 Esc/Tab/点击空白后的焦点行为。
+
+---
+
+## 21. 煤球提示体系升级 + 暗号「今天是周一」攻略答案与解析（2026-12-21 用户需求）
+
+> 用户需求：煤球的提示使用暗号「今天是周一」可以获得该环节的攻略答案和解析；顺便有点煤球的个性化语言；现有提示有点没逻辑、零散。已确认：① 暗号三章通用；② 每次用暗号看当前环节答案计入提示次数（`stats.hintsUsed +1`，影响成就/结局档位）；③ 玩家通过“闲聊时偶尔暗示”得知暗号；④ 第一、二章全部 22 条提示重写为有逻辑顺序 + 煤球口吻，暗号答案与解析也统一煤球口吻。
+
+### 21.1 暗号与接口契约
+
+- **暗号**：`今天是周一`。服务端校验前归一化：NFKC → trim → 去空白与中英文标点 → 允许可选前缀 `暗号/口令/暗语` 及冒号 → 允许句末语气词 `喵/啦/呀/吧/啊/嘛/哦/！` 等 → 必须等于 `今天是周一`；否则 `403 INVALID_CODE`（`{ error: { code: "INVALID_CODE", message: "暗号不对。再想想，喵。" } }`），不返回任何答案信息。
+- **新接口**：`POST /api/agent/walkthrough`
+  - 请求体：`{ "chapterId": string, "code": string, "progress": { "solvedPuzzles": string[], "flags": Record<string, unknown> } }`
+    - `progress.flags` 允许 JSON 值（boolean/number/string/string[]/小对象如 `newsClues`、`workLogsRead`、`hintLevels`），服务端校验：请求体 JSON ≤ 8KB、`solvedPuzzles` ≤ 200 项且每项 ≤ 64 字符、`flags` 键数 ≤ 100；超限/类型错误 → `400 INVALID_REQUEST`。
+    - 未知 `chapterId` → `404 CHAPTER_NOT_FOUND`。
+    - 限流：20 次/分钟/IP → `429 RATE_LIMITED`（复用 `middleware/rateLimit.ts` 模式，受 `RATE_LIMIT_DISABLED` 控制）。
+  - 成功响应 `200`：
+    ```json
+    {
+      "matched": true,
+      "chapterId": "chapter-01",
+      "complete": false,
+      "segment": { "id": "wt-owner-password", "title": "林工的主账户密码", "where": "访客桌面 → 林工账户登录界面", "answer": "0713hello-world（或 0713 hello-world）", "explanation": ["...", "..."] },
+      "total": 10,
+      "remaining": 10
+    }
+    ```
+    - 按该章 `walkthrough` 数组顺序取第一条“尚未完成”的环节返回（`remaining` = 含当前在内尚未完成的条数；`total` = 总条数）。
+    - 所有环节均完成时：`{ matched: true, chapterId, complete: true, segment: null, total, remaining: 0 }`。
+  - 不记录/打印 `code` 或 `progress`；接口响应可含答案（功能本身），但 `GET /api/chapters/:id/content` 仍必须完全不含 `walkthrough` 字段（脱敏删除整个 `walkthrough`）。
+- **内容 schema**：章节顶层新增服务端专用 `walkthrough` 数组；每条 `{ id, title, where, answer, explanation: string[] }`（`explanation` 2–5 条，煤球口吻、讲清“线索在哪 → 怎么推出 → 答案怎么填”）。`contentService` 校验（id 唯一非空、title/where/answer 非空字符串、explanation 非空字符串数组），`sanitizeService.sanitizeChapter` 删除整个 `walkthrough`。
+
+### 21.2 各章 walkthrough 条目与完成判定（顺序 = 主流程逻辑顺序）
+
+服务端按 `progress.solvedPuzzles` 与 `progress.flags` 判定每条是否完成（与 `client/src/agent` 进度谓词等价；flag 为 `true` 或对应 puzzle 已解即完成，特殊条目见下）：
+
+- **chapter-01**（10 条，顺序同 `HINT_ORDER`）：
+  1. `wt-owner-password`（`ownerUnlocked` | `pz-owner-password`）
+  2. `wt-mysql-login`（`mysqlLoggedIn` | `pz-mysql-login`）
+  3. `wt-mail-login`（`mailBoxOpened` | `pz-mail-login`）
+  4. `wt-encrypted-memo`（`encryptedMemoUnlocked` | `pz-encrypted-memo`）
+  5. `wt-mail-send`（`mailReplySent` | `pz-mail-send`）
+  6. `wt-site-login`（`siteAdminLoggedIn` 或 `pz-site-admin-login` **且** `siteZhouLoggedIn` 或 `pz-site-zhou-login`）
+  7. `wt-ddos`（`ddosStopped` | `pz-ddos-stop`）
+  8. `wt-capture`（`packetCaptured`）
+  9. `wt-zhou-mail`（`zhouMailOpened` | `pz-zhou-mail-login`）
+  10. `wt-commit-forge`（`commitForgedFound` | `pz-commit-forge`）
+- **chapter-02**（12 条，顺序同 `CH2_HINT_ORDER`）：
+  1. `wt-recycle`（`memoRestored` | `pz2-recycle-name`）
+  2. `wt-zip`（`zipOpened` | `pz2-zip-password`）
+  3. `wt-log-gap`（`logGapSolved` | `pz2-log-gap`）
+  4. `wt-ghost-entry`（`ghostEntryFound` | `pz2-ghost-entry`）
+  5. `wt-duty`（`dutySolved` | `pz2-duty-table`）
+  6. `wt-2026-search`（旧闻收藏数 ≥ `webSearch.gate.requiresCollected` 长度（缺省 4），或 `passphraseAccepted`、`returnedToZhou` 任一为真）
+  7. `wt-2026-source`（`viewedZhouyiLog` 为真，或 `passphraseAccepted`、`returnedToZhou` 任一为真）
+  8. `wt-passphrase`（`passphraseAccepted` | `pz2-passphrase` | `returnedToZhou`）
+  9. `wt-shadow`（`shadowLoggedIn` | `pz2-shadow-account` | `downloaded:handover.part1`）
+  10. `wt-access-card`（`cardIdentified` | `pz2-access-card`）
+  11. `wt-merge`（`handoverMerged`）
+  12. `wt-cleanup`（`filesRescued`）
+  - 注：`newsClues` 兼容对象 `{ "news-1": true }` 与数组 `["news-1"]`；`downloaded:handover.part1` 为 flag 键名本身。
+- **chapter-03**（12 条，按流程顺序）：
+  1. `wt3-login`（`chenLoggedIn` | `pz3-boot`）
+  2. `wt3-zip-session`（`sessionOpened` | `pz3-zip-session`）
+  3. `wt3-vss`（`vssRestored` | `pz3-vss`）
+  4. `wt3-diff`（`filterDiffed` | `pz3-diff`）
+  5. `wt3-pivot`（`pivotFound` | `pz3-pivot`）
+  6. `wt3-forgery`（`forgeryFound` | `pz3-forgery`）
+  7. `wt3-receipt`（`realExportFound` | `pz3-receipt`）
+  8. `wt3-signature`（`signatureFound` | `pz3-signature`）
+  9. `wt3-outlook`（`outlookRepaired`）
+  10. `wt3-drawer`（`drawerOpened`）
+  11. `wt3-audit`（`chainBuilt` | `pz3-audit`）
+  12. `wt3-bridge`（`submitted` | `pz3-bridge`）
+
+> 注：若 `solvedPuzzles`/`flags` 缺失或为空，视为全部未完成，返回第 1 条（从第一关开始给，合理）。
+
+### 21.3 提示内容重写（chapter-01 10 条 + chapter-02 12 条）
+
+- hint id、条数、顺序（`HINT_ORDER` / `CH2_HINT_ORDER`）与 `steps` 结构（字符串数组）保持不变；每条固定 3 级（`steps.length = 3`）。
+- 每级形成递进逻辑链：**第 1 级 看哪里/该往哪个方向想 → 第 2 级 找到什么线索、怎么拼 → 第 3 级 怎么用/几乎给出答案**；同一提示三级前后呼应，不要三条互不相干的零散提示。
+- 全部用煤球（黑猫）口吻：短句、自然、可带“喵/本猫/我”等少量个性化语气词，但线索信息准确、不编造游戏内不存在的线索、不出现真实机构/品牌；第 3 级不得比现有提示更直接泄露答案（保持既有“最后一级接近答案”的尺度，不新增完整答案明文；不得出现红线词：致敬/英雄/奉献/不会被忘记/国家不会忘记/旗帜/宣誓/敬礼/蜡烛/纪念碑/抓了/判了/牺牲/篡改/伪造证据/栽赃/记住她/不要忘记/胜利）。
+- 提示回复的既有格式与 `revealHint` 计数方式不变（`hintsUsed +1`、`flags.hintLevels`）。
+- 第三章不新增普通 hints（保持空数组与“不给提示”设定），新增暗号 walkthrough 作为攻略通道。
+
+### 21.4 前端与 agent 行为
+
+- **API/状态（frontend-engineer）**：
+  - `client/src/api/types.ts` 新增 `WalkthroughSegment` / `WalkthroughProgress` / `WalkthroughRequest` / `WalkthroughResponse`；`client/src/api/client.ts` 新增 `resolveWalkthrough(request, signal?)` → `POST /api/agent/walkthrough`（复用 `request`，无需玩家 token）。
+  - `gameStore` 新增 `recordHintUsed: () => boolean`：当前章节 `stats.hintsUsed +1`（不碰 `hintLevels`、不碰其他字段），立即持久化；无 state/无当前章节返回 false。
+- **agent（agent-engineer，仅 `client/src/agent/**`）**：
+  - 暗号触发：自由输入包含 `暗号/暗语`，或匹配 `/今天是周[一二三四五六日天]/`（或归一化后含 `今天是周一`）即视为暗号请求（不单独以“口令”二字触发，避免与第二章 2026 口令对话冲突）；**必须排在第二章“沉默（周一是谁）”之后、第二章 2026 口令校验之前**，不经过口令/意图/LLM/wrongAttempts/flags。
+  - 调 `resolveWalkthrough({ chapterId, code: 原始输入, progress: { solvedPuzzles, flags } })`：
+    - `complete=false` 且有 `segment`：煤球口吻展示 `title / where / answer / explanation`，并调用 `recordHintUsed()` 计一次提示；每次请求成功返回 segment 都 +1。
+    - `complete=true`：回复“这一章环节都走完了”类煤球台词，不计数。
+    - `403 INVALID_CODE`：煤球口吻“暗号不对”类回复，不计数、不写任何状态；`429`：慢一点；网络错误：连不上，稍后再试；均不得回退到普通意图去调 LLM/口令。
+    - 暗号请求失败不得影响后续正常对话。
+  - 闲聊偶尔暗示：在「聊聊这台电脑」快捷按钮、`lore` 意图与闲聊兜底（非提示/非目标/非索要答案）的回复中，按轮换序号每 4 次（`loreIndex % 4 === 3`）追加一条暗号暗示（文案煤球口吻，提到“今天是周一”、说明会给出当前环节答案和解析、会记一次提示；三章通用，含第三章）。提示/目标/索要答案回复不追加暗号暗示。
+  - 回复格式与措辞（可由 agent 工程师定稿，但需信息完整、煤球口吻）：如 `喵，这一环我给你摆出来——\n「{title}」\n该看哪：{where}\n答案：{answer}\n为什么：\n· ...\n（记一次提示哦，喵。）`
+
+### 21.5 验收增量
+
+1. 三章任意环节对煤球说「今天是周一」（含“暗号：今天是周一”等变体）→ 返回当前待解环节的答案 + 解析，`stats.hintsUsed` +1；已解出的环节自动跳过到下一个；全部完成时提示已走完不计数。
+2. 暗号错误回复“暗号不对”，不计数、不写 flags、不算 wrongAttempts；第二章 2026 场景不会被误当口令扣错。
+3. 第一、二章 22 条提示全部重写为有递进逻辑的 3 级 + 煤球口吻；id 与顺序不变。
+4. 闲聊第 4 次起偶尔出现暗号暗示；提示/索要答案回复不主动提暗号。
+5. `GET /api/chapters/:id/content` 与 `client/dist` 不含任何 `walkthrough`/新增答案明文；服务端校验/脱敏/限流测试通过；typecheck/test/build 全通过。

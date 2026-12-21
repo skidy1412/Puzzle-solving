@@ -103,6 +103,10 @@ function isAgentChatRoute(req: Request): boolean {
   return req.method === "POST" && /^\/api\/agent\/chat\/?$/.test(req.path);
 }
 
+function isAgentWalkthroughRoute(req: Request): boolean {
+  return req.method === "POST" && /^\/api\/agent\/walkthrough\/?$/.test(req.path);
+}
+
 function isAccountRoute(req: Request): boolean {
   return req.method === "POST" && /^\/api\/accounts\/(register|login)\/?$/.test(req.path);
 }
@@ -115,7 +119,7 @@ export function createApp(options: AppOptions): express.Express {
   const app = express();
   app.disable("x-powered-by");
 
-  // 应用级 IP 限流：仅对 4 个受限 POST 路由生效，挂在请求体解析与所有路由之前，
+  // 应用级 IP 限流：仅对 5 个受限 POST 路由生效，挂在请求体解析与所有路由之前，
   // 被限流的请求不进入业务逻辑。TRUST_PROXY=1 时信任 1 跳反向代理的 X-Forwarded-For。
   const rateLimitOptions = options.rateLimit ?? {};
   if (rateLimitOptions.trustProxy === true) {
@@ -152,7 +156,7 @@ export function createApp(options: AppOptions): express.Express {
   }
   app.use("/api/chapters", createChaptersRouter(options.contentStore));
   const agentService = options.agentService ?? createAgentChatService(null);
-  app.use("/api/agent", createAgentRouter(agentService));
+  app.use("/api/agent", createAgentRouter(agentService, options.contentStore));
   app.use("/api", (_req, res) => {
     sendError(res, 404, "NOT_FOUND", "接口不存在");
   });
@@ -202,7 +206,7 @@ export function createApp(options: AppOptions): express.Express {
     if (type === "entity.too.large") {
       if (isStateRoute(req)) {
         sendError(res, 400, "INVALID_STATE", "state 序列化后超过 256KB 限制");
-      } else if (isAgentChatRoute(req)) {
+      } else if (isAgentChatRoute(req) || isAgentWalkthroughRoute(req)) {
         sendError(res, 400, "INVALID_REQUEST", "请求体过大");
       } else {
         sendError(res, 413, "PAYLOAD_TOO_LARGE", "请求体过大");
@@ -215,7 +219,7 @@ export function createApp(options: AppOptions): express.Express {
         sendError(res, 400, "INVALID_STATE", "请求体不是合法的 JSON 对象");
       } else if (isClueEmailRoute(req)) {
         sendError(res, 400, "INVALID_EMAIL", "邮箱格式不正确");
-      } else if (isAgentChatRoute(req)) {
+      } else if (isAgentChatRoute(req) || isAgentWalkthroughRoute(req)) {
         sendError(res, 400, "INVALID_REQUEST", "请求体不是合法的 JSON");
       } else if (isAccountRoute(req) || isSettlementRoute(req)) {
         sendError(res, 400, "INVALID_REQUEST", "请求体不是合法的 JSON");

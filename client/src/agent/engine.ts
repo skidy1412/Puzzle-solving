@@ -25,6 +25,7 @@ import {
   GREETING_TAIL,
   LORE_RULES,
   THANKS_LINES,
+  appendWalkthroughHint,
   pickLine,
 } from "./persona";
 import { buildStageGuidance, deriveStage } from "./progress";
@@ -148,11 +149,13 @@ export function handleQuickAction(
       return buildHintReply(p, hints, deps.revealHint, options);
     case "goal":
       return { messages: [buildStageGuidance(p)] };
-    case "chat":
-      if (isChapter03Progress(p)) {
-        return { messages: [pickLine(CH3_LORE, loreIndex)], nextLoreIndex: loreIndex + 1 };
-      }
-      return { messages: [pickLine(COMPUTER_LORE, loreIndex)], nextLoreIndex: loreIndex + 1 };
+    case "chat": {
+      const base = isChapter03Progress(p)
+        ? pickLine(CH3_LORE, loreIndex)
+        : pickLine(COMPUTER_LORE, loreIndex);
+      // 闲聊类回复每 4 次（loreIndex % 4 === 3，递增前判断）追加一条暗号暗示
+      return { messages: [appendWalkthroughHint(base, loreIndex)], nextLoreIndex: loreIndex + 1 };
+    }
     default:
       return { messages: [buildStageGuidance(p)] };
   }
@@ -192,7 +195,7 @@ function handleCh3FreeInput(intent: AgentIntent, p: AgentProgress, loreIndex: nu
       return {
         intent,
         llmEligible: false,
-        messages: [pickLine(CH3_LORE, loreIndex)],
+        messages: [appendWalkthroughHint(pickLine(CH3_LORE, loreIndex), loreIndex)],
         nextLoreIndex: loreIndex + 1,
       };
     case "thanks":
@@ -213,7 +216,7 @@ function handleCh3FreeInput(intent: AgentIntent, p: AgentProgress, loreIndex: nu
       return {
         intent: "fallback",
         llmEligible: false,
-        messages: [pickLine(CH3_FALLBACK_LINES, loreIndex)],
+        messages: [appendWalkthroughHint(pickLine(CH3_FALLBACK_LINES, loreIndex), loreIndex)],
         nextLoreIndex: loreIndex + 1,
       };
   }
@@ -263,7 +266,7 @@ export function handleFreeInput(
       return {
         intent,
         llmEligible: true,
-        messages: [reply],
+        messages: [appendWalkthroughHint(reply, loreIndex)],
         nextLoreIndex: loreIndex + 1,
       };
     }
@@ -285,7 +288,7 @@ export function handleFreeInput(
       return {
         intent: "fallback",
         llmEligible: true,
-        messages: [pickLine(FALLBACK_LINES, loreIndex)],
+        messages: [appendWalkthroughHint(pickLine(FALLBACK_LINES, loreIndex), loreIndex)],
         nextLoreIndex: loreIndex + 1,
       };
   }

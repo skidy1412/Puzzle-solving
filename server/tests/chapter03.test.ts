@@ -1780,7 +1780,8 @@ describe("第三章红线与答案安全扫描", () => {
       expect(json.toLowerCase().split(needle).length - 1, `脱敏内容不应包含 ${needle}`).toBe(0);
     }
 
-    // 原始内容中：无连字符答案只存在于对应 puzzles[].answer
+    // 原始内容中：无连字符答案只存在于对应 puzzles[].answer（§21：walkthrough 为服务端专用，先排除后核对）
+    const rawChapter03WithoutWalkthrough = JSON.stringify({ ...chapter03, walkthrough: undefined });
     const rawNeedleCounts: Record<string, number> = {
       "980604": 1,
       "20020902": 1,
@@ -1790,8 +1791,14 @@ describe("第三章红线与答案安全扫描", () => {
       "20031018": 1,
     };
     for (const [needle, count] of Object.entries(rawNeedleCounts)) {
-      expect(rawChapter03Text.split(needle).length - 1, `原始内容 ${needle} 次数`).toBe(count);
+      expect(
+        rawChapter03WithoutWalkthrough.split(needle).length - 1,
+        `原始内容（不含 walkthrough）${needle} 次数`,
+      ).toBe(count);
     }
+    // walkthrough 含 pz3-boot / pz3-vss 的无连字符答案（仅服务端，脱敏后不下发）
+    expect(JSON.stringify(chapter03.walkthrough)).toContain("980604");
+    expect(JSON.stringify(chapter03.walkthrough)).toContain("20020902");
     expect(rawChapter03Text.split("1998").length - 1).toBe(0);
     // 原始内容里 NORTHBRIDGE CONSULTING LTD. 只在 pz3-diff answer
     expect(rawChapter03Text.split("NORTHBRIDGE CONSULTING LTD.").length - 1).toBe(1);

@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from "react";
-import { validatePuzzle } from "../api/client";
+import { resolveWalkthrough, validatePuzzle } from "../api/client";
 import type { Hint } from "../api/types";
 import { useGameStore } from "../state/gameStore";
 import { CatSprite } from "./CatSprite";
@@ -34,8 +34,16 @@ import {
   type PassphraseStoreDeps,
 } from "./passphrase";
 import { evaluateProactive, type ProactiveMessage } from "./proactive";
+import { appendWalkthroughHint, shouldAppendWalkthroughHint } from "./persona";
 import { toAgentProgress } from "./progress";
 import { resolveSilenceFreeInput } from "./silence";
+import {
+  WALKTHROUGH_ERROR_TEXT,
+  isWalkthroughCodeAttempt,
+  resolveWalkthroughCode,
+  type WalkthroughDecision,
+  type WalkthroughDeps,
+} from "./walkthrough";
 import {
   getAgentSessionGeneration,
   getAgentSessionTracker,
@@ -133,6 +141,12 @@ const passphraseStoreDeps: PassphraseStoreDeps = {
   getWrongAttempts: readStoreWrongAttempts,
   probe: probePassphraseFromStore,
   getProgress: readCurrentProgress,
+};
+
+/** 暗号攻略：调 POST /api/agent/walkthrough；成功返回 segment 时复用 gameStore.recordHintUsed（hintsUsed +1）。 */
+const walkthroughStoreDeps: WalkthroughDeps = {
+  resolve: (payload, signal) => resolveWalkthrough(payload, signal),
+  recordHintUsed: () => useGameStore.getState().recordHintUsed(),
 };
 
 /** 点击事件里的坐标/布局小工具：开始拖动时记录起点。 */
@@ -354,6 +368,25 @@ export function BlackCatAgent(): ReactElement | null {
         return;
       }
 
+      // 煤球暗号「今天是周一」（§21.4）：三章通用，必须排在沉默之后、第二章 2026 口令之前。
+      // 命中后只走攻略接口：不入口令/规则/LLM，不写 flags、不计 wrongAttempts；
+      // 只有成功返回 segment 才通过 recordHintUsed 计一次提示。
+      if (isWalkthroughCodeAttempt(trimmed)) {
+        busyRef.current = true;
+        setBusy(true);
+        let decision: WalkthroughDecision;
+        try {
+          decision = await resolveWalkthroughCode(trimmed, progress, walkthroughStoreDeps);
+        } catch {
+          decision = { handled: true, kind: "error", messages: [WALKTHROUGH_ERROR_TEXT] };
+        }
+        busyRef.current = false;
+        if (!mountedRef.current) return;
+        setBusy(false);
+        appendItems(decision.messages.map((text) => ({ role: "assistant" as const, content: text })));
+        return;
+      }
+
       // 第二章自由输入：先走 2026 口令交互（成功/失败/网络错误/非 2026 命中均由口令流程接管）
       if (isChapter02Progress(progress)) {
         busyRef.current = true;
@@ -379,17 +412,23 @@ export function BlackCatAgent(): ReactElement | null {
       }
 
       const latestProgress = readCurrentProgress();
+      const loreIndexBefore = loreIndexRef.current;
       const result = handleFreeInput(
         trimmed,
         latestProgress,
         hints,
         { revealHint: revealHintFromStore },
-        loreIndexRef.current,
+        loreIndexBefore,
         { newsTotal },
       );
       if (result.nextLoreIndex !== undefined) loreIndexRef.current = result.nextLoreIndex;
 
       const localTexts = result.messages;
+      // 本地 lore/fallback 回复已由引擎在 %4===3 时追加暗号暗示；若本次改用 LLM 回复，
+      // 用同一判定（递增前的 loreIndex）在最终回复上补一次，避免重复且保证开了 LLM 也能看到暗示。
+      const walkthroughHintDue =
+        shouldAppendWalkthroughHint(loreIndexBefore) &&
+        (result.intent === "lore" || result.intent === "fallback");
       if (!result.llmEligible) {
         appendItems(localTexts.map((text) => ({ role: "assistant" as const, content: text })));
         return;
@@ -413,7 +452,10 @@ export function BlackCatAgent(): ReactElement | null {
       if (!mountedRef.current) return;
       setBusy(false);
       // LLM 200 用在线回复；503/502/网络失败/超时（null）静默使用本地规则回复
-      const replyTexts = llmReply !== null ? [llmReply] : localTexts;
+      const replyTexts =
+        llmReply !== null
+          ? [walkthroughHintDue ? appendWalkthroughHint(llmReply, loreIndexBefore) : llmReply]
+          : localTexts;
       appendItems(replyTexts.map((text) => ({ role: "assistant" as const, content: text })));
     },
     [appendItems, hints, input, newsTotal],

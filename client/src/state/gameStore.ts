@@ -105,6 +105,8 @@ interface GameStore {
   validateDateLookup: (puzzleId: string, input: string) => Promise<DateLookupValidateResult>;
   recordWrongAttempt: () => void;
   revealHint: (hintId: string, totalSteps: number) => boolean;
+  /** §21.4：暗号攻略每返回一个环节记一次提示（当前章节 stats.hintsUsed +1，不改 hintLevels），立即保存；无 state/无当前章节返回 false。 */
+  recordHintUsed: () => boolean;
   setFlag: (key: string, value: unknown, opts?: { immediate?: boolean }) => void;
   setFlags: (partial: Record<string, unknown>, opts?: { immediate?: boolean }) => void;
   /** M3：向指定章节写 flags（章节结算/总结算标记等需要定位具体章节时使用）。 */
@@ -824,6 +826,19 @@ export const useGameStore = create<GameStore>()((set, get) => {
         flags: { ...cur.flags, hintLevels: withHintLevel(cur.flags, hintId, nextLevel) },
         stats: { ...stats, hintsUsed: stats.hintsUsed + 1 },
       };
+    });
+    set({ state: next });
+    void saveNowInternal();
+    return true;
+  },
+
+  recordHintUsed: () => {
+    const { state, chapterId } = get();
+    if (!state) return false;
+    if (!state.chapters[chapterId]) return false;
+    const next = updateChapterState(state, chapterId, (cur) => {
+      const stats = chapterStats(cur);
+      return { ...cur, stats: { ...stats, hintsUsed: stats.hintsUsed + 1 } };
     });
     set({ state: next });
     void saveNowInternal();

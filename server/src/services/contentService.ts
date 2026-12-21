@@ -1037,6 +1037,40 @@ export function validateChapterContent(
     }
   }
 
+  // walkthrough（§21，可选；服务端专用攻略答案与解析，脱敏时整体删除）
+  if (raw.walkthrough !== undefined) {
+    if (!Array.isArray(raw.walkthrough)) {
+      errors.push("walkthrough 必须是数组");
+    } else {
+      const walkthroughIds = new Set<string>();
+      raw.walkthrough.forEach((entry, index) => {
+        if (!isPlainObject(entry)) {
+          errors.push(`walkthrough[${index}] 必须是对象`);
+          return;
+        }
+        if (!isNonEmptyString(entry.id)) {
+          errors.push(`walkthrough[${index}].id 必须是非空字符串`);
+        } else if (walkthroughIds.has(entry.id)) {
+          errors.push(`walkthrough 中存在重复 id：${entry.id}`);
+        } else {
+          walkthroughIds.add(entry.id);
+        }
+        for (const key of ["title", "where", "answer"] as const) {
+          if (!isNonEmptyString(entry[key])) {
+            errors.push(`walkthrough[${index}].${key} 必须是非空字符串`);
+          }
+        }
+        if (
+          !Array.isArray(entry.explanation) ||
+          entry.explanation.length === 0 ||
+          !entry.explanation.every((line: unknown) => isNonEmptyString(line))
+        ) {
+          errors.push(`walkthrough[${index}].explanation 必须是非空字符串数组`);
+        }
+      });
+    }
+  }
+
   // clueEmail（可选）：存在时须为对象且 subject/text 为非空字符串；M2 可选 requiredFlag
   if (raw.clueEmail !== undefined) {
     if (!isPlainObject(raw.clueEmail)) {

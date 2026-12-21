@@ -125,6 +125,39 @@ export interface ApiErrorBody {
   };
 }
 
+// ---------- §21.1 煤球暗号攻略（POST /api/agent/walkthrough） ----------
+
+/** 攻略环节（服务端按章节 walkthrough 顺序返回下一条未完成环节）。 */
+export interface WalkthroughSegment {
+  id: string;
+  title: string;
+  where: string;
+  answer: string;
+  explanation: string[];
+}
+
+/** 玩家当前进度摘要（服务端据此判定各环节是否完成）。 */
+export interface WalkthroughProgress {
+  solvedPuzzles: string[];
+  flags: Record<string, unknown>;
+}
+
+export interface WalkthroughRequest {
+  chapterId: string;
+  code: string;
+  progress: WalkthroughProgress;
+}
+
+/** 成功响应：complete=true 时 segment 为 null；complete=false 时返回当前待解环节。 */
+export interface WalkthroughResponse {
+  matched: true;
+  chapterId: string;
+  complete: boolean;
+  segment: WalkthroughSegment | null;
+  total: number;
+  remaining: number;
+}
+
 // ---------- 章节内容 schema ----------
 
 export interface BootLine {

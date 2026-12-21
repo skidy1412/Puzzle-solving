@@ -2,6 +2,8 @@
  * 小黑猫（煤球）人设文案：原创、只埋线不明说。
  * 约束：不得直接说出揭底词（如“周工”“周一”“卧底”“国安”），
  * 不得包含任何谜题答案明文，不编造游戏内不存在的线索。
+ * 例外：WALKTHROUGH_HINT_LINES 按 ARCHITECTURE §21.4 的要求提到暗号“今天是周一”
+ * （暗号本身不是谜题答案，也不泄露任何答案明文）。
  */
 
 /** “聊聊这台电脑”按钮与自由输入闲聊的轮换台词（埋身份伏笔）。 */
@@ -124,4 +126,42 @@ export function pickLine(lines: string[], index: number): string {
   const safe = Number.isFinite(index) ? Math.floor(index) : 0;
   const normalized = ((safe % lines.length) + lines.length) % lines.length;
   return lines[normalized] ?? lines[0] ?? "";
+}
+
+/**
+ * 闲聊时偶尔暗示暗号「今天是周一」（ARCHITECTURE §21.4）。
+ * 只提到暗号和“会给出当前环节的答案与解析、记一次提示”，不含任何具体答案明文。
+ */
+export const WALKTHROUGH_HINT_LINES: string[] = [
+  "对了，喵。要是真卡住了，可以跟我说暗号“今天是周一”，我会把当前这一环的答案和解析摆出来。不过会记一次提示哦。",
+  "小声说一句，喵：哪天实在想不出，就说“今天是周一”。我会把当前环节的答案和解析给你，代价是记一次提示。",
+  "还有个小暗号，喵——说“今天是周一”，我就把这一环的答案和解析摊开给你看。每次都记一次提示哦。",
+];
+
+/** 每 N 次闲聊类回复中的第 N 次追加一条暗号暗示（loreIndex % 4 === 3）。 */
+export const WALKTHROUGH_HINT_EVERY = 4;
+
+/** 本次闲聊轮次（递增前的当前 loreIndex）是否应追加暗号暗示。 */
+export function shouldAppendWalkthroughHint(loreIndex: number): boolean {
+  if (!Number.isFinite(loreIndex)) return false;
+  const index = Math.floor(loreIndex);
+  return index >= 0 && index % WALKTHROUGH_HINT_EVERY === WALKTHROUGH_HINT_EVERY - 1;
+}
+
+/** 按轮次轮换选一条暗号暗示（每 4 轮换一条）。 */
+export function pickWalkthroughHint(loreIndex: number): string {
+  const index = Number.isFinite(loreIndex) ? Math.floor(loreIndex) : 0;
+  const cycle = Math.floor(Math.max(index, 0) / WALKTHROUGH_HINT_EVERY);
+  return pickLine(WALKTHROUGH_HINT_LINES, cycle);
+}
+
+/**
+ * 在闲聊回复末尾追加暗号暗示（换行拼接）。
+ * 不满足 %4===3 或空文本时原样返回；本地规则回复与 LLM 回复共用同一判定，调用方只加一次。
+ */
+export function appendWalkthroughHint(text: string, loreIndex: number): string {
+  if (!shouldAppendWalkthroughHint(loreIndex)) return text;
+  const hint = pickWalkthroughHint(loreIndex);
+  if (!hint) return text;
+  return text.length > 0 ? `${text}\n${hint}` : hint;
 }
