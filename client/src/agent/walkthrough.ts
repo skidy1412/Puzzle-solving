@@ -1,7 +1,7 @@
 /**
  * 煤球暗号「今天是周一」攻略查询（ARCHITECTURE §21.1 / §21.4）。
- * - 暗号触发：归一化（NFKC + trim）后包含“暗号/暗语”，或匹配 /今天是周[一二三四五六日天]/，
- *   或含“今天是周一”。不单独因“口令”二字触发（避免与第二章 2026 口令对话冲突）。
+ * - 暗号触发：归一化（NFKC + trim）后包含“暗号/暗语”，或去除空白（含全角空格）后的 compact 文本匹配
+ *   /今天是周[一二三四五六日天]/、或含“今天是周一”。不单独因“口令”二字触发（避免与第二章 2026 口令对话冲突）。
  * - 调用 POST /api/agent/walkthrough（resolveWalkthrough），只发送 chapterId / code / progress 白名单
  *   （solvedPuzzles 与 flags），不发送 notes/邮箱等任何其他数据。
  * - 成功且返回 segment：按 API 返回字段展示 title/where/answer/explanation，并调用注入的
@@ -18,7 +18,7 @@ import type {
 } from "../api/types";
 import type { AgentProgress } from "./types";
 
-/** 暗号输入识别：归一化后含“暗号/暗语”或匹配“今天是周X”。 */
+/** 暗号输入识别：归一化（并去除空白）后含“暗号/暗语”或匹配“今天是周X”。 */
 export const WALKTHROUGH_CODE_PATTERN = /今天是周[一二三四五六日天]/;
 export const WALKTHROUGH_CODE_WORDS: readonly string[] = ["暗号", "暗语"];
 
@@ -57,9 +57,10 @@ export function normalizeWalkthroughInput(raw: unknown): string {
 export function isWalkthroughCodeAttempt(raw: string): boolean {
   const text = normalizeWalkthroughInput(raw);
   if (text.length === 0) return false;
-  if (WALKTHROUGH_CODE_WORDS.some((word) => text.includes(word))) return true;
-  if (WALKTHROUGH_CODE_PATTERN.test(text)) return true;
-  if (text.includes("今天是周一")) return true;
+  const compact = text.replace(/\s+/g, "");
+  if (WALKTHROUGH_CODE_WORDS.some((word) => text.includes(word) || compact.includes(word))) return true;
+  if (WALKTHROUGH_CODE_PATTERN.test(compact)) return true;
+  if (compact.includes("今天是周一")) return true;
   return false;
 }
 
