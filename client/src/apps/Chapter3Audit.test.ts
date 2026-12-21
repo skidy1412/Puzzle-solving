@@ -188,3 +188,24 @@ describe("T-414 证据卡背面跨章回收（TextViewer 集成）", () => {
     expect(partial).not.toContain("二章批注");
   });
 });
+
+describe("T-456 触屏适配 SSR：audit.exe 可见执行按钮（§22.2）", () => {
+  it("桌面端（无触屏）不渲染执行按钮；触屏设备渲染【↵ 执行】提交按钮", () => {
+    const desktopHtml = renderToStaticMarkup(createElement(AuditExeWindow, { config: auditConfig }));
+    expect(desktopHtml).not.toContain("xp-auditcrt-submit");
+    try {
+      vi.stubGlobal("window", {
+        innerWidth: 844,
+        innerHeight: 390,
+        matchMedia: (query: string) => ({ matches: query === "(pointer: coarse)" }),
+      });
+      vi.stubGlobal("navigator", { maxTouchPoints: 5 });
+      const touchHtml = renderToStaticMarkup(createElement(AuditExeWindow, { config: auditConfig }));
+      expect(touchHtml).toContain("xp-auditcrt-submit");
+      expect(touchHtml).toContain('type="submit"');
+      expect(touchHtml).toContain("↵ 执行");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

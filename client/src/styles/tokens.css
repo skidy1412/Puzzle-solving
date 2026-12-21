@@ -26,4 +26,7 @@
   --xp-term-err: #ff7b7b;
   --xp-taskbar-h: 38px;
   --xp-titlebar-h: 24px;
+  /* 动态视口尺寸（T-455）：由外壳 hook 写入内联值；桌面端/未执行时回退 100vh/100vw */
+  --xp-vh: 100vh;
+  --xp-vw: 100vw;
 }

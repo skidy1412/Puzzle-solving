@@ -1356,3 +1356,225 @@
   font-size: 14px;
   color: #1c2540;
 }
+
+/* ============================================================
+   T-456 / ARCHITECTURE §22：第二章故障转场 / 回程 / 再进入 / 挂载 / DDoS 手机横屏与触屏适配
+   仅由 html.is-touch / html.is-mobile-landscape 命中；桌面端不变。
+   ============================================================ */
+
+.is-touch .xp-glitch-overlay {
+  height: var(--xp-vh, 100vh);
+}
+
+.is-mobile-landscape .xp-glitch-overlay.is-bsod {
+  justify-content: flex-start;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-glitch-bsod-lines {
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+.is-mobile-landscape .xp-glitch-bsod-cursor {
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+.is-mobile-landscape .xp-glitch-noise-text {
+  font-size: 17px;
+  letter-spacing: 2px;
+}
+
+/* 回程程序 / 再次前往 / 挂载镜像 */
+
+.is-touch .xp-return-overlay,
+.is-touch .xp-reenter-overlay {
+  height: var(--xp-vh, 100vh);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+
+.is-touch .xp-return-dialog {
+  max-width: calc(var(--xp-vw, 100vw) - 16px);
+  max-height: calc(var(--xp-vh, 100vh) - 16px);
+}
+
+.is-mobile-landscape .xp-return-dialog {
+  width: min(420px, calc(var(--xp-vw, 100vw) - 16px));
+}
+
+.is-mobile-landscape .xp-return-body {
+  max-height: calc(var(--xp-vh, 100vh) - 96px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-return-lines {
+  min-height: 36px;
+  gap: 2px;
+}
+
+.is-touch .xp-return-line {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.is-mobile-landscape .xp-reenter-card {
+  width: min(360px, calc(var(--xp-vw, 100vw) - 16px));
+  max-height: calc(var(--xp-vh, 100vh) - 16px);
+  padding: 12px 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 8px;
+}
+
+/* DDoS 攻击覆盖层（基础样式在 apps.css，此处按横屏小屏紧凑重排） */
+
+.is-touch .xp-ddos-overlay {
+  height: var(--xp-vh, 100vh);
+  max-height: var(--xp-vh, 100vh);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-ddos-input {
+  min-height: 40px;
+  font-size: 16px;
+}
+
+.is-touch .xp-ddos-submit {
+  min-height: 40px;
+  touch-action: manipulation;
+}
+
+.is-mobile-landscape .xp-ddos-overlay {
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  align-items: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-ddos-frame {
+  width: 100%;
+  gap: 6px;
+  margin: 0;
+}
+
+.is-mobile-landscape .xp-ddos-warning {
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+
+.is-mobile-landscape .xp-ddos-meta {
+  gap: 2px;
+  padding: 4px 8px;
+}
+
+.is-mobile-landscape .xp-ddos-line {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.is-mobile-landscape .xp-ddos-requests {
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-ddos-countdown {
+  gap: 3px;
+}
+
+.is-mobile-landscape .xp-ddos-countdown-head {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-ddos-seconds {
+  font-size: 18px;
+}
+
+.is-mobile-landscape .xp-ddos-countdown-bar {
+  height: 12px;
+}
+
+.is-mobile-landscape .xp-ddos-signal-panel {
+  padding: 6px 8px;
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-ddos-morse-stage {
+  gap: 10px;
+}
+
+.is-mobile-landscape .xp-ddos-signal {
+  width: 32px;
+  height: 32px;
+  border-width: 2px;
+}
+
+.is-mobile-landscape .xp-ddos-morse-label {
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.is-mobile-landscape .xp-ddos-morse-string {
+  font-size: 24px;
+  letter-spacing: 2px;
+  line-height: 1.2;
+}
+
+.is-mobile-landscape .xp-ddos-form {
+  gap: 4px;
+}
+
+.is-mobile-landscape .xp-ddos-input-row {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-ddos-input {
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.is-mobile-landscape .xp-ddos-input::placeholder {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-ddos-submit {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-ddos-error {
+  min-height: 16px;
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-ddos-foot {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.is-mobile-landscape .xp-ddos-halted-title {
+  font-size: 24px;
+  letter-spacing: 3px;
+}
+
+.is-mobile-landscape .xp-ddos-halted-sub {
+  font-size: 17px;
+}

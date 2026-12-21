@@ -1,6 +1,13 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from "react";
 import { PixelIcon } from "../components/PixelIcon";
 import { CloseGlyph, MaximizeGlyph, MinimizeGlyph, RestoreGlyph } from "../components/glyphs";
+import {
+  TOUCH_TASKBAR_HEIGHT,
+  clampWindowPosition,
+  getViewportSize,
+  isTouchDevice,
+  readDeviceSnapshot,
+} from "../lib/mobile";
 import { TASKBAR_HEIGHT, useUiStore, type WindowState } from "../state/uiStore";
 
 interface WindowFrameProps {
@@ -31,29 +38,48 @@ export function WindowFrame({ win, active, children }: WindowFrameProps): ReactE
     const origX = win.x;
     const origY = win.y;
     const width = win.width;
+    // T-455（§22.2）：触屏下使用动态视口（visualViewport）与触屏任务栏高度，桌面端保持 innerWidth/innerHeight。
+    const touch = isTouchDevice(readDeviceSnapshot());
+    const taskbarHeight = touch ? TOUCH_TASKBAR_HEIGHT : TASKBAR_HEIGHT;
 
     const onMove = (ev: PointerEvent): void => {
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
-      const desktopH = window.innerHeight - TASKBAR_HEIGHT;
-      const nextX = Math.min(
-        window.innerWidth - MIN_VISIBLE_X,
-        Math.max(-(width - MIN_VISIBLE_X), origX + dx),
-      );
-      const nextY = Math.min(
-        Math.max(0, desktopH - TITLEBAR_HEIGHT),
-        Math.max(0, origY + dy),
-      );
-      moveWindow(win.id, nextX, nextY);
+      const viewport = touch
+        ? getViewportSize()
+        : {
+            width: typeof window !== "undefined" ? window.innerWidth : 1024,
+            height: typeof window !== "undefined" ? window.innerHeight : 768,
+          };
+      const next = clampWindowPosition({
+        x: origX + dx,
+        y: origY + dy,
+        width,
+        viewport,
+        taskbarHeight,
+        minVisibleX: MIN_VISIBLE_X,
+        titlebarHeight: TITLEBAR_HEIGHT,
+      });
+      moveWindow(win.id, next.x, next.y);
+    };
+
+    const finish = (): void => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
     };
 
     const onUp = (): void => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
+      finish();
+    };
+
+    const onCancel = (): void => {
+      finish();
     };
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   };
 
   const style: CSSProperties = win.maximized

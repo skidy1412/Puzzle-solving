@@ -9,6 +9,10 @@ export const DEFAULT_BOOT_DELAY_MS = 300;
 export const BOOT_HINT_CONTINUE = "按 Enter 继续…";
 export const BOOT_HINT_LAST_LOGIN = "按 Enter 进入登录…";
 export const BOOT_HINT_LAST_DESKTOP = "按 Enter 返回桌面…";
+/** T-455（§22）：触屏设备上的开机画面提示（点击屏幕任意位置逐行推进，与 Enter 等价）。 */
+export const BOOT_HINT_TOUCH_CONTINUE = "点击屏幕继续…";
+export const BOOT_HINT_TOUCH_LAST_LOGIN = "点击屏幕进入登录…";
+export const BOOT_HINT_TOUCH_LAST_DESKTOP = "点击屏幕返回桌面…";
 
 export interface BootLineLike {
   text: string;
@@ -56,10 +60,18 @@ export function advanceBootProgress(progress: BootProgress): BootProgress {
   return { ...progress, completed: true };
 }
 
-/** 底部提示文字：未出现首行或已完成时不显示。 */
-export function getBootHint(progress: BootProgress, lastHint: string = BOOT_HINT_LAST_LOGIN): string | null {
+/**
+ * 底部提示文字：未出现首行或已完成时不显示。
+ * touchHint（T-455）：传入时表示触屏设备，末行显示 touchHint、中间行显示“点击屏幕继续…”。
+ */
+export function getBootHint(
+  progress: BootProgress,
+  lastHint: string = BOOT_HINT_LAST_LOGIN,
+  touchHint?: string,
+): string | null {
   if (progress.completed || progress.shown <= 0) return null;
-  return progress.shown >= progress.total ? lastHint : BOOT_HINT_CONTINUE;
+  if (progress.shown >= progress.total) return touchHint ?? lastHint;
+  return touchHint ? BOOT_HINT_TOUCH_CONTINUE : BOOT_HINT_CONTINUE;
 }
 
 export interface BootKeyEventLike {
@@ -81,5 +93,22 @@ export function isBootAdvanceKey(event: BootKeyEventLike): boolean {
   if (event.repeat === true) return false;
   if (event.isComposing === true || event.keyCode === 229) return false;
   if (event.ctrlKey === true || event.metaKey === true || event.altKey === true) return false;
+  return true;
+}
+
+export interface BootPointerEventLike {
+  pointerType?: string;
+  isPrimary?: boolean;
+  button?: number;
+}
+
+/**
+ * T-455（§22）：触屏上点击 BIOS 画面任意位置推进一行。
+ * 只接受主触点 touch/pen；鼠标（pointerType = mouse）仍被忽略，桌面行为不变。
+ */
+export function isBootAdvancePointer(event: BootPointerEventLike): boolean {
+  if (event.pointerType !== "touch" && event.pointerType !== "pen") return false;
+  if (event.isPrimary === false) return false;
+  if (typeof event.button === "number" && event.button !== 0) return false;
   return true;
 }

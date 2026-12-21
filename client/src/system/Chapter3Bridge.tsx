@@ -12,6 +12,7 @@ import type { BridgeChannel, BridgeConfig, Flags } from "../api/types";
 import {
   BRIDGE_REVISED_NOTICE,
   DEFAULT_BRIDGE_MISMATCH_ERROR,
+  applyBridgeTouchKey,
   bridgeRevisedFlags,
   classifyBridgeChannel,
   doesBridgeInputMatchSelection,
@@ -23,8 +24,10 @@ import {
   resolveBridgeOptionIds,
   resolveBridgePuzzleId,
   resolveBridgeSubmittedFlag,
+  resolveBridgeTouchKeys,
   toggleBridgeSelection,
 } from "../lib/chapter3Ending";
+import { isTouchDevice, readDeviceSnapshot } from "../lib/mobile";
 import { getStateEpoch, useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
 
@@ -55,6 +58,31 @@ function isStaleResponse(mounted: boolean, startChapterId: string, startEpoch: n
   return !mounted || useGameStore.getState().chapterId !== startChapterId || getStateEpoch() !== startEpoch;
 }
 
+export interface BridgeTouchKeypadProps {
+  keys: readonly string[];
+  disabled?: boolean;
+  onKey: (key: string) => void;
+}
+
+/** 触屏辅助键面板（T-456 / §22.2）：仅触屏设备渲染，点击追加/删改手抄输入，不自动提交。 */
+export function BridgeTouchKeypad({ keys, disabled = false, onKey }: BridgeTouchKeypadProps): ReactElement {
+  return (
+    <div className="xp-bridge-touchkeys" role="group" aria-label="触屏输入按键">
+      {keys.map((key) => (
+        <button
+          key={key}
+          type="button"
+          className="xp-bridge-touchkey"
+          disabled={disabled}
+          onClick={() => onKey(key)}
+        >
+          {key}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * 外发通道（pz3-bridge）全屏流程：
  * 复选结论（最多 maxSelect）→ 2026 只读终端手抄（阻止粘贴、格式校验）→ validate(pz3-bridge, 规范化组合)
@@ -77,6 +105,7 @@ export function BridgeFlow({
   const closeBridge = useUiStore((s) => s.closeBridge);
   const mountedRef = useMountedRef();
   const revise = mode === "revise";
+  const touchMode = isTouchDevice(readDeviceSnapshot());
 
   const submittedFlag = resolveBridgeSubmittedFlag(bridge);
   const choiceFlag = resolveBridgeChoiceFlag(bridge);
@@ -235,6 +264,7 @@ export function BridgeFlow({
 
   const renderTerminal = (): ReactElement => {
     const terminal = bridge.terminal ?? {};
+    const touchKeys = resolveBridgeTouchKeys(optionIds);
     return (
       <div className="xp-bridge-terminal">
         <div className="xp-bridge-term-bar">
@@ -259,7 +289,7 @@ export function BridgeFlow({
             onPaste={handlePaste}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
-            autoFocus
+            autoFocus={!touchMode}
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
@@ -271,6 +301,16 @@ export function BridgeFlow({
             {busy ? "…" : "提交"}
           </button>
         </form>
+        {touchMode && (
+          <BridgeTouchKeypad
+            keys={touchKeys}
+            disabled={busy}
+            onKey={(key) => {
+              setTerminalInput((prev) => applyBridgeTouchKey(prev, key, optionIds));
+              if (terminalError) setTerminalError(null);
+            }}
+          />
+        )}
         {terminalError && (
           <div className="xp-bridge-term-error" role="alert">
             {terminalError}

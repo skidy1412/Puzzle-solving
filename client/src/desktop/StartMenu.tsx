@@ -5,6 +5,7 @@ import { isChapterUnlocked, sortChapters } from "../lib/chapters";
 import { logoutToLogin, switchToChapter } from "../state/sessions";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore, type OpenWindowOptions } from "../state/uiStore";
+import { requestOpenAccountEmailDialog } from "./AccountEmailDialog";
 
 interface StartMenuProps {
   onClose: () => void;
@@ -96,8 +97,12 @@ export function StartMenu({ onClose, onRequestReset, onRequestSwitchAccount }: S
 
           <div
             className="xp-startmenu-submenu-wrap"
-            onMouseEnter={() => setChaptersOpen(true)}
-            onMouseLeave={() => setChaptersOpen(false)}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setChaptersOpen(true);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setChaptersOpen(false);
+            }}
           >
             <button
               type="button"
@@ -147,8 +152,12 @@ export function StartMenu({ onClose, onRequestReset, onRequestSwitchAccount }: S
 
           <div
             className="xp-startmenu-submenu-wrap"
-            onMouseEnter={() => setProgrammerOpen(true)}
-            onMouseLeave={() => setProgrammerOpen(false)}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setProgrammerOpen(true);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setProgrammerOpen(false);
+            }}
           >
             <button
               type="button"
@@ -199,6 +208,18 @@ export function StartMenu({ onClose, onRequestReset, onRequestSwitchAccount }: S
         >
           <PixelIcon name="gift" size={18} />
           <span>结算与排行榜</span>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className="xp-startmenu-item xp-startmenu-account-email"
+          onClick={() => {
+            onClose();
+            requestOpenAccountEmailDialog();
+          }}
+        >
+          <PixelIcon name="lock" size={18} />
+          <span>账号与邮箱</span>
         </button>
 
         <div className="xp-startmenu-sep" role="separator" />

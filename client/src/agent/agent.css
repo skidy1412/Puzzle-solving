@@ -494,6 +494,108 @@
   cursor: default;
 }
 
+/* ---------- 触屏 / 手机横屏小屏适配（桌面鼠标端不命中，外观与行为不变） ---------- */
+
+@media (pointer: coarse) {
+  .xp-agent-cat {
+    -webkit-touch-callout: none;
+  }
+
+  .xp-agent-bubble,
+  .xp-agent-close,
+  .xp-agent-quick-btn,
+  .xp-agent-input,
+  .xp-agent-send {
+    touch-action: manipulation;
+  }
+
+  .xp-agent-messages {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .xp-agent-bubble {
+    min-height: 36px;
+  }
+
+  .xp-agent-close {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+
+  .xp-agent-quick-btn {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .xp-agent-input {
+    height: 36px;
+    padding: 6px 8px;
+    /* iOS 聚焦时字号 <16px 会自动放大页面并改变 visualViewport */
+    font-size: 16px;
+  }
+
+  .xp-agent-send {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* 软键盘压缩态（可视高度 ≤200px）：隐藏快捷行，保证消息区与输入/发送不被键盘遮挡 */
+  .xp-agent-panel.is-keyboard-compact .xp-agent-quick {
+    display: none;
+  }
+}
+
+/* 手机横屏/小屏（含软键盘压缩后的 Android 布局视口）：压缩头部，把空间留给消息区与输入区 */
+@media (pointer: coarse) and (max-height: 520px), (pointer: coarse) and (max-width: 1000px) {
+  .xp-agent-panel-head {
+    min-height: 40px;
+    padding: 2px 4px;
+    margin-bottom: 3px;
+  }
+
+  .xp-agent-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+  }
+
+  .xp-agent-title strong {
+    font-size: 12px;
+  }
+
+  .xp-agent-title span {
+    font-size: 9px;
+  }
+
+  .xp-agent-empty {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .xp-agent-empty-cat {
+    width: 56px;
+    height: 56px;
+  }
+
+  .xp-agent-empty-cat .xp-cat-sprite {
+    width: 50px;
+    height: 50px;
+  }
+
+  .xp-agent-quick {
+    gap: 3px;
+    padding: 3px 0 2px;
+  }
+
+  .xp-agent-form {
+    gap: 3px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xp-cat-sprite.is-animated,
   .xp-agent-cat:hover .xp-cat-sprite.is-animated,

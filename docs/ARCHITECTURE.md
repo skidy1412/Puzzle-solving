@@ -1534,3 +1534,108 @@ CREATE TABLE IF NOT EXISTS leaderboard (
 - T-451 检测通过（P0 0 / P1 0 / P2 3，真实接口联调/限流/脱敏/计数/优先级/闲聊暗示均符合契约）。
 - T-452 修正：BUG-451-01（access-card 文案不再编造门禁记录备注）、BUG-451-02（cleanup 文案用桌面名 `名单.md`）、BUG-451-03（hint-passphrase 与 wt-passphrase explanation 不再整句重合）；并按用户确认修正既有排班表样例：`值班表.xls` 起始改为 **10-01 由林工当值**，样例 10-01～10-15 重排为 林工→小陈→赵明→周工→林工→小陈→赵明→周工→林工→小陈→赵明；严格推算 10-16 周工 → 10-17 林工 → 10-20 小陈 → **10-21 赵明** ✓（名单顺序、规则、答案“赵明/赵组长”、批注与 2026 新闻不变；hint-duty / wt-duty 同步）。
 - T-453 修正：客户端暗号触发先 NFKC+trim 再去空白（含全角空格）再判断，兼容“今 天 是 周 一”等写法；沿用“今天是周X（含周二）均视为暗号请求、由服务端回暗号不对”的既有行为（错暗号不计数、不写状态、不调 LLM/口令）。
+
+---
+
+## 22. 手机端适配（横屏优先 + 完整触屏交互，2026-12-21 用户需求）
+
+> 用户反馈：“适配一下手机端，手机打开将手机横屏展开的有点奇怪”。已确认：① **只修横屏**：手机横屏时窗口铺满可用区域（铺满宽高、不超出屏幕），桌面/窗口/图标/任务栏/弹窗/小游戏内部做紧凑适配、文字保持真实字号可读，像在手机上玩同一个桌面游戏；② 竖屏**不加**旋转提示，仅保证页面不崩、不出现横向溢出；③ 完整触屏适配（单击打开、长按菜单、拖拽、触摸拖动等）；④ 范围覆盖全部流程（登录/注册提醒、三章、黑客小游戏/入侵程序、结局层、结算排行榜、黑猫对话）。
+
+### 22.1 设备判定与全局外壳
+
+- 新增纯函数模块（如 `client/src/lib/mobile.ts`）：判定触屏设备（`(pointer: coarse)` 或 `navigator.maxTouchPoints > 0`）、手机横屏（触屏且 `width > height` 且 `height <= 600` 或 `width <= 1000`）、手机竖屏（触屏且 `height > width`）；SSR/无 window 安全。桌面端（鼠标/无触屏）判定为 false，行为必须完全不变。
+- 全局外壳（App 顶层或独立 hook/组件）：
+  - 维护视口 CSS 变量（如 `--xp-vh` / `--xp-vw`，基于 `window.visualViewport?.height ?? window.innerHeight` 与 `resize`/`orientationchange` 更新），供全屏覆盖层与弹窗使用 `100dvh` 等价高度；`client/index.html` viewport 增加 `viewport-fit=cover`、`interactive-widget=resizes-content`（不设置 user-scalable=no 禁止缩放）。
+  - 在 `document.documentElement` 上打 class（如 `is-touch`、`is-mobile-landscape`、`is-mobile-portrait`），供 CSS 精准命中；清理时恢复。
+  - 安全区：使用 `env(safe-area-inset-*)` 避免刘海/圆角遮挡任务栏、开始菜单、关闭按钮。
+  - **竖屏**：不加旋转提示/遮罩；页面仅需不横向溢出、主要弹窗/登录可滚动可用（次要目标）。
+- **手机横屏布局原则**：
+  1. 窗口不得超出视口：`uiStore.openAppWindow`/`openFile` 等在手机横屏下把窗口尺寸限制到桌面区域（宽高各留小边距）并自动最大化（或等效铺满）；`WindowFrame` 最大化即填满桌面区域（任务栏上方）；窗口还原/最小化/关闭/拖动照常可用；窗口拖动边界使用动态视口尺寸。
+  2. 所有全屏覆盖层（登录/注册提醒/黑客控制台/入侵程序/黑屏转场/DDoS/结局层/结算弹窗/通道终端/档案屏）适应横屏小高度（约 320–430px 高、640–930 宽）：不裁切关键按钮，主体内容区内部可滚动（`overflow: auto` + `-webkit-overflow-scrolling: touch`），不出现页面级横向滚动；字号保持 ≥12px 可读（不要整屏等比缩小到看不清）。
+  3. 内部多栏/多列布局在窄屏横向下仍要“横向显示完全”：可压缩侧栏/间距、列宽自适应或局部横向滚动（如 CSV 大表格只在表格容器内横向滚动），不得把按钮/输入框挤出屏幕外。
+  4. 触屏可点区域：主要按钮、标题栏按钮、图标、列表项、菜单项在触屏下最小约 34–36px 高；桌面图标保持适当间距。
+  5. 输入框聚焦时（`focusin`）确保输入框滚动到可视区域、不被虚拟键盘/窗口边缘遮挡（尽量做 `scrollIntoView({block:"center"})` 或等效；弹窗表单可滚动）。
+
+### 22.2 触屏交互
+
+- **桌面图标（DesktopIcon/Desktop）**：
+  - 触屏上：**单击（tap）即打开**（桌面鼠标仍保持双击打开；键盘 Enter 不变）；长按约 500ms 弹出右键菜单（属性/还原/取消删除/合并提示等，由既有 `onContextMenu` 逻辑复用）；保留选中态。
+  - **拖拽**：HTML5 Drag & Drop 在触屏不可用，需在触屏上用 Pointer Events 实现拖拽图标到目标图标（`elementFromPoint` 或目标 rect 命中 + dragOver 高亮）：支持 `handover.part1`↔`handover.part2` 合并、清理倒计时中把 `名单.md`/`card_0203.jpg` 拖到 `A: 软盘` 图标；松手调用既有 `handleIconDrop`；拖拽阈值约 8–10px，拖动中阻止页面滚动（`touch-action` 处理）；tap / 长按 / 拖拽三者不互相误触（移动超过阈值取消长按/点击）。
+- **文件资源管理器（FileExplorer）列表**：触屏上单击行即打开/进入（桌面鼠标仍单选、双击打开）；长按行弹出右键菜单；右键菜单触屏定位在手指/图标附近并自动适配视口。
+- **右键菜单（ContextMenu）**：Portal 渲染，宽度/高度按当前视口适配（含触屏小屏），菜单过长时可滚动，项高在触屏下 ≥36px；点击菜单外/Esc 关闭保持。
+- **窗口**：标题栏拖动使用 Pointer Events（触屏可用，`touch-action: none` 已存在）；触屏下标题栏按钮（最小化/最大化/关闭）加大可点区域；最大化后填满桌面区。
+- **悬停类线索与提示**：所有依赖 `:hover`/鼠标悬停才出现的信息必须在触屏可触发——如第三章档案屏涂黑处浮字改为/同时支持点击或长按切换显示（再次点击/点别处收起，不被裁剪）；图片/放大镜/对比/签名热点等已有 Pointer 逻辑需确认触屏可用且 `touch-action: none`、处理 `pointercancel`；不得存在只有鼠标能完成的谜题步骤。
+- **黑猫（agent）**：可触摸拖动；横屏小屏下面板/气泡不超出视口、可滚动，输入框聚焦时不被键盘遮挡（由 agent-engineer 处理 `client/src/agent/**`）。
+- **触屏限时放宽（2026-12-21 用户确认）**：仅触屏设备（`isTouchDevice`）上，黑客控制台（`HackerConsole`）与入侵程序（`HackIntrusionConsole`）的有效限时 = 配置 `timeLimitSec × 1.5`（如 20s→30s、30s→45s、45s→67.5s，向上取整到 0.5s 或整秒均可，但需用同一纯函数计算并测试）；扣时惩罚（3s/5s）保持不变；桌面端保持原配置值。deadline 计时继续按真实时间结算；测试需覆盖触屏/非触屏换算与超时判定。
+- **外发通道触屏辅助键（2026-12-21 用户确认）**：仅触屏设备上，第三章 `Chapter3Bridge` 的终端手抄输入框下方显示一排可点按键【A】【B】【C】【D】【+】【退格】【清空】，点击追加/删改输入（不支持粘贴，输入校验与格式错误提示不变）；桌面端不显示（或保持纯键盘手抄）。
+- **输入与键盘**：输入框/文本域在触屏上正常弹出键盘；终端/通道手抄等输入框聚焦可见；金额/日期等普通文本即可。iOS 聚焦 <16px input 会放大页面 → `@media (pointer: coarse)` 下输入控件 font-size ≥16px；聚焦时把输入框滚入窗口/弹窗可视区。**终端（Terminal）**：触屏下必须有可见的【↵ 执行】提交按钮（等价 Enter，busy 禁用），可选 ↑/↓ 历史按钮；密码模式点击/触摸整行聚焦隐藏输入框并给出提示；输出区 ASCII 表格/长行在手机横屏下保持对齐、仅在终端内部横向滚动（不撑破窗口/页面）；其余输入（DDOS、通道终端、登录、邮箱、搜索、CSV 等）确保有可见提交按钮。
+- **开机自检 BootScreen（2026-12-21 用户反馈补充）**：桌面端仍仅 Enter 逐行推进；**触屏设备上必须可触摸推进**——点击画面任意位置或显示可见的【点击继续 / 点击进入登录 / 点击返回桌面】按钮，每次只推进一行（不可一键跳过），提示文案在触屏上改为“点击屏幕继续…”类；外接键盘 Enter 仍可用。排查其它仅键盘 Enter 才能推进的环节（登录/DDOS/通道终端均为表单可提交，若无遗漏即可）。
+
+### 22.3 分工与范围
+
+- **T-455 frontend-engineer（核心外壳 + 桌面/窗口/常用应用/登录）**：`client/index.html`；`client/src/lib/mobile.ts`(+test)；全局外壳 hook/组件；`client/src/styles/{base,desktop,apps,shell,settlement(仅登录/注册提醒部分),tokens}.css`；`Desktop/DesktopIcon/WindowFrame/WindowManager/Taskbar/StartMenu/*Dialog/MergeOverlay`、`uiStore.ts`、`FileExplorer/TextViewer/ImageViewer/Terminal/MailClient/Browser/Notepad/WorksheetApp/ProgramWindow/WhiteCatApp/RepoView/WebSearchView`、`ContextMenu`、`Modal`、`AuthScreen/LoginScreen/ChenLoginScreen/BootScreen`、`CleanupWindow`、`lib` 中相关交互逻辑与测试。
+- **T-456 frontend-engineer（特殊全屏/结局/小游戏/结算，T-455 完成后）**：`client/src/styles/{hacker,chapter2,chapter3,settlement(其余部分)}.css`；`HackerConsole/HackIntrusionConsole/DdosAttackOverlay/GlitchTransition/ReturnTransition/ReenterTransition/MountImageOverlay/Chapter3Apps/Chapter3Audit/Chapter3Archive/Chapter3Bridge/Chapter3Finale/Chapter3EndingFlow/Chapter3CatCross/SettlementOverlays/FinalSettlementOverlay/ChapterSettlementOverlay/LeaderboardView/LeaderboardBoard/Wallpaper`；逐项触屏与横屏适配、悬停线索、自动适配。
+- **T-457 agent-engineer**：`client/src/agent/**`（`BlackCatAgent/agent.css/position` 等）横屏小屏与触屏适配、键盘避让。
+
+### 22.4 验收增量
+
+1. 桌面端（鼠标/无触屏）行为与外观不变（双击/右键/拖拽/悬停均保持）。
+2. 手机横屏（约 844×390、812×375、667×375 及平板横屏）：进入游戏无横向溢出；窗口铺满/不超屏；登录/注册提醒、三章桌面、文件/文本/图片、邮件、浏览器、终端、黑客控制台、入侵程序、导出记录/审批单/档案屏/通道、2026 结局桌面与搜索、结算/排行榜、黑猫对话均可操作并横向完整显示；关键按钮可点、文字可读。
+3. 触屏交互：桌面图标单击打开、长按菜单、拖拽合并与清理到软盘；文件列表单击打开/长按菜单；档案屏涂黑可点出浮字；放大镜可触摸拖动并点击确认；窗口可触摸拖动；输入框聚焦不被键盘遮挡。
+4. 手机竖屏不崩、无横向溢出（不加旋转遮罩）。
+5. 测试：新增纯函数/SSR 测试（设备判定、长按/拖动状态机、视口适配计算等）；`npm run typecheck`、`npm test`、`npm run build` 全通过。
+
+---
+
+## 23. 账号邮箱找回密码 + 注册自动登录确认（2026-12-21 用户需求）
+
+> 用户需求：“注册后自动登录，如果出现忘记密码，用邮箱进行验证重置”。已确认：① **注册选填邮箱**（未填邮箱的账号含旧账号忘记密码时无法自助重置；提供登录后“账号与邮箱”绑定/修改入口）；② **6 位邮箱验证码**；③ 重置成功后**自动登录**进入游戏。（现状确认：注册成功后已是自动登录进入游戏，本次保持该行为，注册表单新增选填邮箱字段。）
+
+### 23.1 数据与隐私
+
+- `accounts` 表新增可空列：`email TEXT`（trim 后原样，用于展示）、`email_lower TEXT`（小写用于比对）。启动时幂等迁移（`PRAGMA table_info(accounts)` 检查缺列再 `ALTER TABLE`；旧库/旧账号 email 为 NULL 保持兼容）。
+- 新表 `password_reset_codes`（每账号至多一条有效记录）：`username_lower TEXT PRIMARY KEY`、`code_salt TEXT`、`code_hash TEXT`、`expires_at INTEGER`（毫秒时间戳）、`attempts INTEGER NOT NULL DEFAULT 0`、`created_at INTEGER`。验证码只存哈希（随机盐 + SHA-256），不存明文；成功后删除记录。
+- **隐私**：账号邮箱仅存于 `accounts` 表用于找回密码与账号展示，**不得**返回在公开接口（排行榜/章节/结算/其他玩家）、存档 state、localStorage/sessionStorage、日志或 console 中；仅“本人 Bearer 鉴权”的 `GET /api/accounts/:playerId/email` 返回自己的邮箱。与既有“线索邮件不落库”约束互不影响。
+- 验证码邮件：通过既有 SMTP 服务发送（新增 `MailService` 通用发信方法，如 `sendPasswordResetCode(to, { username, code, expiresMinutes })`）；主题与正文中文、不含真实机构/品牌；不打印收件邮箱、验证码或正文。SMTP 未配置 → `503 MAIL_NOT_CONFIGURED`；发送失败 → `502 MAIL_SEND_FAILED`。
+
+### 23.2 接口契约
+
+所有响应不含明文验证码；不记录/打印验证码、邮箱、密码。
+
+1. **`POST /api/accounts/register`（扩展）**：请求体 `{ username, password, email? }`；`email` 可省略/空字符串（→ NULL）或合法邮箱（trim 后 ≤254 字符、基本格式 `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`）；非法邮箱 → `400 INVALID_EMAIL`（"邮箱格式不正确"）。成功响应不变 `201 { playerId, token, username }`。**注册成功即自动登录**（既有前端行为保持）。
+2. **`POST /api/accounts/password-reset/request`**：
+   - 请求体 `{ username, email }`；类型/格式不合法 → `400 INVALID_REQUEST` 或 `INVALID_EMAIL`。
+   - 先检查 SMTP：未配置 → `503 MAIL_NOT_CONFIGURED`（不依赖账号是否存在）。
+   - 查账号（`username_lower`）且 `email_lower === email.toLowerCase()`：
+     - 不匹配/无此账号/未绑定邮箱/同一账号 60 秒冷却内重复请求：**不发信、不报错**，统一返回 `200 { ok: true, message: "如果账号信息匹配，验证码已发送到绑定邮箱" }`（不泄露账号/邮箱是否存在；冷却内不刷新旧验证码）。
+     - 匹配且可发送：生成 6 位数字验证码（`crypto.randomInt`），10 分钟有效，UPSERT `password_reset_codes`（覆盖旧码、attempts=0），发送邮件；发送失败 → `502 MAIL_SEND_FAILED`；成功 → `200 { ok: true, message: "如果账号信息匹配，验证码已发送到绑定邮箱" }`。
+   - 限流：`accounts:password-reset-request` 5 次 / 10 分钟 / IP → `429 RATE_LIMITED`。
+3. **`POST /api/accounts/password-reset/confirm`**：
+   - 请求体 `{ username, code, newPassword }`；类型错误 → `400 INVALID_REQUEST`；密码规则同注册（6–64 字符）→ 非法 `400 INVALID_PASSWORD`；验证码非 6 位数字按错误码处理。
+   - 查 `password_reset_codes`（username_lower）：不存在 / 已过期（>10 分钟）/ 尝试次数 ≥5 / 哈希不匹配 → 若有记录则 attempts+1（达到 5 删除记录）；统一返回 `400 INVALID_CODE`（"验证码错误或已过期"），不区分原因。过期记录可删除。
+   - 校验通过：更新 `accounts.password_hash/password_salt`（新 scrypt 哈希+新随机盐）；删除验证码记录；**轮换该玩家 `players.token`**（旧会话失效）；返回 `200 { playerId, token, username }`（与 login 相同结构，供前端自动登录；token 为轮换后的新 token）。
+   - 限流：`accounts:password-reset-confirm` 10 次 / 10 分钟 / IP → `429 RATE_LIMITED`。
+4. **`GET /api/accounts/:playerId/email`**（Bearer 鉴权，同玩家接口）：返回 `200 { username, email: string | null }`；鉴权失败 401/404 语义同现有玩家接口。
+5. **`PUT /api/accounts/:playerId/email`**（Bearer 鉴权）：请求体 `{ email }`；格式非法 → `400 INVALID_EMAIL`；成功更新 email/email_lower，并删除该账号未使用的验证码记录（旧验证码作废），返回 `200 { ok: true, email }`。仅触屏/私密不外泄，不写日志。
+6. 限流桶扩展：`rateLimit.ts` 新增 2 个桶——`accounts:password-reset-request`（5 次/10 分钟/IP）与 `accounts:password-reset-confirm`（10 次/10 分钟/IP），app.ts 路由匹配与 `RATE_LIMIT_DISABLED`/`TRUST_PROXY` 行为一致；不削弱现有桶。
+
+### 23.3 前端
+
+- **注册页**：新增选填“邮箱（用于找回密码）”输入；非空时格式校验；提交时传给 `registerAccount(username, password, email?)`；成功仍自动登录进入游戏（现有流程不变）。不把邮箱写入 localStorage/state/console。
+- **忘记密码**：
+  - 登录页提供【忘记密码？】入口 → 进入找回密码面板（可返回登录）；两步：
+    1. 用户名 + 绑定邮箱 → 【发送验证码】→ 显示通用提示“如果账号信息匹配，验证码已发送到绑定邮箱”；重发按钮 60 秒倒计时；
+    2. 验证码（6 位数字，inputMode="numeric"）+ 新密码 + 确认新密码 → 【重置密码并登录】；
+  - 成功后用返回 session 自动登录并加载/恢复存档进入游戏（与登录成功流程一致：写本地凭证、清除表单内存密码）；失败按错误码提示（INVALID_CODE/INVALID_PASSWORD/INVALID_EMAIL/429/503/502/网络）；旧密码立即失效；连续错误/限流有清楚提示。
+  - 验证码只存在于表单内存；不写 localStorage/sessionStorage/console/state。
+  - 手机适配（§22）：输入框 16px 防缩放、按钮可点、聚焦可见、横屏不溢出（若 T-455 尚未落地需自行保证基本可用）。
+- **账号与邮箱（已登录）**：开始菜单新增【账号与邮箱】入口 → 弹窗显示当前用户名与已绑定邮箱（或“未绑定”）、输入框 + 【绑定/修改邮箱】按钮（调用 PUT，成功后刷新显示并提示；未绑定提示“绑定后可通过邮箱找回密码”）；不显示密码；不写入 state/存档。
+- **API/store**：`client/src/api/types.ts`、`client.ts` 增加上述接口函数与类型；gameStore `registerAccount(username, password, email?)` 扩展、新增 `confirmPasswordReset(username, code, newPassword)`（成功写本地凭证并 resume，返回 `AuthActionResult`）；`getAccountEmail/updateAccountEmail` 可由组件调用 API 辅助。
+- 测试：后端覆盖请求/确认全流程（成功、错码、过期、5 次作废、60s 冷却不重发、未匹配统一 200 不发信、无效邮箱、SMTP 未配置/失败、token 轮换、旧码作废、邮箱绑定/读取鉴权、限流、不泄露）；前端测试覆盖注册带邮箱参数、忘记密码校验/按钮/成功自动登录、账号邮箱弹窗、隐私不落盘；typecheck/test/build 全通过。
+
+### 23.4 验收增量
+
+1. 注册页可填选填邮箱，注册成功直接自动登录进入游戏；不填邮箱也能正常注册。
+2. 登录页【忘记密码？】→ 输用户名+绑定邮箱 → 收 6 位验证码邮件 → 输验证码+新密码 → 自动登录进入游戏；旧密码失效。
+3. 未绑定邮箱/信息不匹配仍返回通用提示；错码/过期提示“验证码错误或已过期”；未绑定邮箱的旧账号先登录后在【账号与邮箱】绑定邮箱即可使用找回。
+4. 邮箱只存 DB accounts 表，不出现在公开接口/存档/日志/localStorage/console。

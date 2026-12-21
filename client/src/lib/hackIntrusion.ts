@@ -1,4 +1,5 @@
 import type { HackConsoleConfig, HackConsoleStageConfig } from "../api/types";
+import { scaleTimeLimitForTouch } from "./mobile";
 import {
   HACKER_MATH_ALL_TYPES,
   checkMathAnswer,
@@ -294,6 +295,24 @@ export function resolveHackConsoleConfig(raw: HackConsoleConfig | null | undefin
 
 export function hackStageTimeLimitMs(stage: ResolvedHackStage): number {
   return Math.max(1000, Math.round(stage.timeLimitSec * 1000));
+}
+
+/**
+ * T-456 / §22.2：触屏设备上给每个关卡应用 1.5 倍有效限时（初始化、开始、重试、下一关、换题、
+ * 进度条比例与显示文案全部经由该配置读取）；扣时惩罚保持不变；非触屏原样返回同一配置对象。
+ */
+export function applyTouchTimeLimitToHackConfig(
+  config: ResolvedHackConsoleConfig,
+  touch: boolean,
+): ResolvedHackConsoleConfig {
+  if (touch !== true) return config;
+  return {
+    ...config,
+    stages: config.stages.map((stage) => ({
+      ...stage,
+      timeLimitSec: scaleTimeLimitForTouch(stage.timeLimitSec, true),
+    })),
+  };
 }
 
 export function hackPenaltyMs(wrongPenaltySec: number): number {

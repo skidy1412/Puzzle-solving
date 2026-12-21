@@ -7,6 +7,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { PlayerService } from "./playerService.js";
+import { EMAIL_PATTERN, MAX_EMAIL_LENGTH } from "./clueMailValidator.js";
 import { isPlainObject } from "./validateService.js";
 
 /** 用户名规则（trim 后）：2–20 个字母/数字/下划线（含中文） */
@@ -15,6 +16,31 @@ export const USERNAME_MIN_LENGTH = 2;
 export const USERNAME_MAX_LENGTH = 20;
 export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 64;
+export const INVALID_EMAIL_MESSAGE = "邮箱格式不正确";
+
+/** 校验必填邮箱字符串：trim 后非空、≤254 字符且匹配基本格式；合法返回 trim 后字符串，否则 null */
+export function parseRequiredEmail(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const email = raw.trim();
+  if (email.length === 0 || email.length > MAX_EMAIL_LENGTH) return null;
+  if (!EMAIL_PATTERN.test(email)) return null;
+  return email;
+}
+
+/**
+ * 校验注册用可选邮箱：undefined / 空字符串（trim 后为空）→ null；
+ * 非字符串或格式非法 → { ok: false }。
+ */
+export function parseOptionalEmail(
+  raw: unknown,
+): { ok: true; email: string | null; emailLower: string | null } | { ok: false } {
+  if (raw === undefined) return { ok: true, email: null, emailLower: null };
+  if (typeof raw !== "string") return { ok: false };
+  if (raw.trim().length === 0) return { ok: true, email: null, emailLower: null };
+  const email = parseRequiredEmail(raw);
+  if (email === null) return { ok: false };
+  return { ok: true, email, emailLower: email.toLowerCase() };
+}
 
 /** scrypt 派生密钥长度（字节） */
 export const SCRYPT_KEY_LENGTH = 64;
@@ -107,6 +133,7 @@ export type AccountErrorCode =
   | "INVALID_REQUEST"
   | "INVALID_USERNAME"
   | "INVALID_PASSWORD"
+  | "INVALID_EMAIL"
   | "USERNAME_TAKEN"
   | "INVALID_CREDENTIALS";
 
@@ -121,6 +148,16 @@ export interface AccountInfo {
   username: string;
 }
 
+export interface AccountEmailInfo {
+  username: string;
+  email: string | null;
+}
+
+export type UpdateEmailResult =
+  | { ok: true; email: string }
+  | { ok: false; code: "INVALID_EMAIL"; message: string }
+  | null;
+
 export type AccountResult =
   | { ok: true; session: AccountSession }
   | { ok: false; code: AccountErrorCode; message: string };
@@ -130,6 +167,13 @@ export interface AccountService {
   login(body: unknown): AccountResult;
   /** 按 playerId 查询账号（匿名玩家返回 null；仅返回显示名等非敏感信息） */
   getByPlayerId(playerId: string): AccountInfo | null;
+  /** 查询本人账号邮箱（匿名玩家返回 null；仅限鉴权后的本人路由使用） */
+  getEmail(playerId: string): AccountEmailInfo | null;
+  /**
+   * 更新本人账号邮箱（并作废该账号未使用验证码）；匿名玩家返回 null。
+   * 不记录/打印邮箱。
+   */
+  updateEmail(playerId: string, body: unknown): UpdateEmailResult;
 }
 
 interface AccountRow {
@@ -139,6 +183,8 @@ interface AccountRow {
   password_hash: string;
   password_salt: string;
   created_at: string;
+  email: string | null;
+  email_lower: string | null;
   [key: string]: unknown;
 }
 
@@ -170,13 +216,19 @@ export function createAccountService(
   const scryptParams = options.scryptParams ?? resolveScryptParams(process.env);
 
   const selectByLower = db.prepare(
-    "SELECT player_id, username, username_lower, password_hash, password_salt, created_at FROM accounts WHERE username_lower = ?",
+    "SELECT player_id, username, username_lower, password_hash, password_salt, created_at, email, email_lower FROM accounts WHERE username_lower = ?",
   );
   const selectByPlayerId = db.prepare(
-    "SELECT player_id, username, username_lower, password_hash, password_salt, created_at FROM accounts WHERE player_id = ?",
+    "SELECT player_id, username, username_lower, password_hash, password_salt, created_at, email, email_lower FROM accounts WHERE player_id = ?",
   );
   const insertAccount = db.prepare(
-    "INSERT INTO accounts (player_id, username, username_lower, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO accounts (player_id, username, username_lower, password_hash, password_salt, created_at, email, email_lower) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  );
+  const updateEmailByPlayerId = db.prepare(
+    "UPDATE accounts SET email = ?, email_lower = ? WHERE player_id = ?",
+  );
+  const deleteResetCodesByLower = db.prepare(
+    "DELETE FROM password_reset_codes WHERE username_lower = ?",
   );
 
   function findByLower(usernameLower: string): AccountRow | null {
@@ -205,6 +257,10 @@ export function createAccountService(
         message: `密码长度需为 ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} 个字符`,
       };
     }
+    const emailResult = parseOptionalEmail((body as Record<string, unknown>).email);
+    if (!emailResult.ok) {
+      return { ok: false, code: "INVALID_EMAIL", message: INVALID_EMAIL_MESSAGE };
+    }
     const usernameLower = username.toLowerCase();
     if (findByLower(usernameLower)) {
       return { ok: false, code: "USERNAME_TAKEN", message: "用户名已被使用" };
@@ -217,7 +273,16 @@ export function createAccountService(
     db.exec("BEGIN IMMEDIATE;");
     try {
       const { playerId, token } = playerService.createPlayer();
-      insertAccount.run(playerId, username, usernameLower, passwordHash, passwordSalt, createdAt);
+      insertAccount.run(
+        playerId,
+        username,
+        usernameLower,
+        passwordHash,
+        passwordSalt,
+        createdAt,
+        emailResult.email,
+        emailResult.emailLower,
+      );
       db.exec("COMMIT;");
       return { ok: true, session: { playerId, token, username } };
     } catch (error) {
@@ -266,5 +331,36 @@ export function createAccountService(
     return { playerId: row.player_id, username: row.username };
   }
 
-  return { register, login, getByPlayerId };
+  function getEmail(playerId: string): AccountEmailInfo | null {
+    const row = selectByPlayerId.get(playerId) as AccountRow | undefined;
+    if (!row) return null;
+    return { username: row.username, email: row.email ?? null };
+  }
+
+  function updateEmail(playerId: string, body: unknown): UpdateEmailResult {
+    const row = selectByPlayerId.get(playerId) as AccountRow | undefined;
+    if (!row) return null;
+    const rawEmail = isPlainObject(body) ? body.email : undefined;
+    const email = parseRequiredEmail(rawEmail);
+    if (email === null) {
+      return { ok: false, code: "INVALID_EMAIL", message: INVALID_EMAIL_MESSAGE };
+    }
+    db.exec("BEGIN IMMEDIATE;");
+    try {
+      updateEmailByPlayerId.run(email, email.toLowerCase(), playerId);
+      // 邮箱变更后旧验证码立即作废
+      deleteResetCodesByLower.run(row.username_lower);
+      db.exec("COMMIT;");
+      return { ok: true, email };
+    } catch (error) {
+      try {
+        db.exec("ROLLBACK;");
+      } catch {
+        // 忽略回滚异常
+      }
+      throw error;
+    }
+  }
+
+  return { register, login, getByPlayerId, getEmail, updateEmail };
 }

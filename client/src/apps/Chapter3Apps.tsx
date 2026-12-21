@@ -856,31 +856,40 @@ function PdfScanApp({ config, file }: { config: SignatureConfig; file: GameFile 
     const startY = event.clientY;
     const originX = lensPos.x;
     const originY = lensPos.y;
+    const pointerId = event.pointerId;
     let moved = false;
     setDragging(true);
     const onMove = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pointerId) return;
       if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 4) moved = true;
       const nx = originX + (ev.clientX - startX) / Math.max(1, rect.width);
       const ny = originY + (ev.clientY - startY) / Math.max(1, rect.height);
       setLensPos(clampMagnifierPosition(nx, ny));
+      // 触屏拖动放大镜时不滚动页面（配合 CSS touch-action: none）。
+      if (ev.cancelable) ev.preventDefault();
     };
     const cleanup = (): void => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", cleanup);
+      window.removeEventListener("pointercancel", onPointerCancel);
       dragCleanupRef.current = null;
       setDragging(false);
     };
     const onPointerUp = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pointerId) return;
       const wasClick = !moved;
       cleanup();
       // 点击放大镜（未拖动）：放大镜位于热点内时立即确认。
       if (wasClick) void confirmClick(toNormalizedPagePoint(ev.clientX, ev.clientY, rect));
     };
+    const onPointerCancel = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pointerId) return;
+      cleanup();
+    };
     dragCleanupRef.current = cleanup;
-    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointermove", onMove, { passive: false });
     window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", cleanup);
+    window.addEventListener("pointercancel", onPointerCancel);
   };
 
   if (!currentPage) {

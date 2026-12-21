@@ -23,6 +23,7 @@ import type { ClueMailLogService } from "./services/clueMailService.js";
 import type { ContentStore } from "./services/contentService.js";
 import type { LeaderboardService } from "./services/leaderboardService.js";
 import type { MailService } from "./services/mailService.js";
+import type { PasswordResetService } from "./services/passwordResetService.js";
 import type { PlayerService } from "./services/playerService.js";
 import type { SettlementService } from "./services/settlementService.js";
 
@@ -34,6 +35,8 @@ export interface AppOptions {
   mailService: MailService;
   /** M3 账号服务（可选：缺省时不挂载 /api/accounts，便于既有测试零改动） */
   accountService?: AccountService;
+  /** §23 邮箱验证码找回密码服务（可选：缺省时不挂载密码重置接口） */
+  passwordResetService?: PasswordResetService;
   /** M3 排行榜服务（可选：缺省时不挂载 /api/leaderboards） */
   leaderboardService?: LeaderboardService;
   /** M3 结算服务（可选：缺省时不挂载 POST /api/players/:playerId/settlement） */
@@ -108,7 +111,15 @@ function isAgentWalkthroughRoute(req: Request): boolean {
 }
 
 function isAccountRoute(req: Request): boolean {
-  return req.method === "POST" && /^\/api\/accounts\/(register|login)\/?$/.test(req.path);
+  if (
+    req.method === "POST" &&
+    /^\/api\/accounts\/(register|login|password-reset\/request|password-reset\/confirm)\/?$/.test(
+      req.path,
+    )
+  ) {
+    return true;
+  }
+  return (req.method === "PUT" || req.method === "GET") && /^\/api\/accounts\/[^/]+\/email\/?$/.test(req.path);
 }
 
 function isSettlementRoute(req: Request): boolean {
@@ -119,7 +130,7 @@ export function createApp(options: AppOptions): express.Express {
   const app = express();
   app.disable("x-powered-by");
 
-  // 应用级 IP 限流：仅对 5 个受限 POST 路由生效，挂在请求体解析与所有路由之前，
+  // 应用级 IP 限流：仅对受限 POST 路由生效，挂在请求体解析与所有路由之前，
   // 被限流的请求不进入业务逻辑。TRUST_PROXY=1 时信任 1 跳反向代理的 X-Forwarded-For。
   const rateLimitOptions = options.rateLimit ?? {};
   if (rateLimitOptions.trustProxy === true) {
@@ -149,7 +160,14 @@ export function createApp(options: AppOptions): express.Express {
     ),
   );
   if (options.accountService) {
-    app.use("/api/accounts", createAccountsRouter(options.accountService));
+    app.use(
+      "/api/accounts",
+      createAccountsRouter(
+        options.accountService,
+        options.playerService,
+        options.passwordResetService,
+      ),
+    );
   }
   if (options.leaderboardService) {
     app.use("/api/leaderboards", createLeaderboardsRouter(options.leaderboardService));

@@ -20,6 +20,7 @@ import {
   type AuditSessionState,
 } from "../lib/chapter3Audit";
 import { CAT_CARRIED_FLAG, resolveBridgeSubmittedFlag } from "../lib/chapter3Ending";
+import { isTouchDevice, readDeviceSnapshot } from "../lib/mobile";
 import { getStateEpoch, useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
 
@@ -85,6 +86,7 @@ export function AuditExeWindow({ config, windowId }: { config: AuditExeConfig; w
   const mountedRef = useMountedRef();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const historyRef = useRef<HTMLDivElement | null>(null);
+  const touchMode = isTouchDevice(readDeviceSnapshot());
 
   const [history, setHistory] = useState<TerminalLine[]>(() => buildInitialHistory(config));
   const [session, setSession] = useState<AuditSessionState>(EMPTY_AUDIT_SESSION);
@@ -230,6 +232,11 @@ export function AuditExeWindow({ config, windowId }: { config: AuditExeConfig; w
             aria-busy={busy}
             aria-label={`${promptText} 输入命令`}
           />
+          {touchMode && (
+            <button type="submit" className="xp-btn xp-btn-small xp-auditcrt-submit" disabled={busy}>
+              ↵ 执行
+            </button>
+          )}
         </form>
         <div className="xp-auditcrt-scanlines" aria-hidden="true" />
       </div>

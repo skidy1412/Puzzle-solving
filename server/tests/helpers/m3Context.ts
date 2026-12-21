@@ -28,6 +28,7 @@ import {
   parseSmtpConfig,
   type MailService,
 } from "../../src/services/mailService.js";
+import { createPasswordResetService } from "../../src/services/passwordResetService.js";
 import { createPlayerService, type PlayerService } from "../../src/services/playerService.js";
 import {
   createSettlementService,
@@ -81,6 +82,8 @@ export interface M3ContextOptions {
   rateLimit?: RateLimitOptions;
   /** 可注入邮件服务（限流测试中用于验证 clue-email 超限不进入发信逻辑） */
   mailService?: MailService;
+  /** 可注入时钟（毫秒），用于测试验证码冷却/过期 */
+  now?: () => number;
 }
 
 export async function createM3Context(
@@ -102,6 +105,10 @@ export async function createM3Context(
   const accountService = createAccountService(db, playerService, {
     scryptParams: options.scryptParams ?? FAST_SCRYPT_PARAMS,
   });
+  const passwordResetService = createPasswordResetService(db, playerService, mailService, {
+    scryptParams: options.scryptParams ?? FAST_SCRYPT_PARAMS,
+    now: options.now,
+  });
   const leaderboardService = createLeaderboardService(db);
   const settlementService = createSettlementService({
     playerService,
@@ -116,6 +123,7 @@ export async function createM3Context(
     clueMailLogService,
     mailService,
     accountService,
+    passwordResetService,
     leaderboardService,
     settlementService,
     rateLimit: options.rateLimit ?? { disabled: true },

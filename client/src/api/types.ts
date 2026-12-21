@@ -20,6 +20,24 @@ export interface AuthCredentials {
   username: string;
 }
 
+/** §23.2：找回密码-发送验证码响应（通用文案，不泄露账号是否存在）。 */
+export interface PasswordResetRequestResponse {
+  ok: true;
+  message: string;
+}
+
+/** §23.2：本人 Bearer 鉴权查询当前绑定邮箱（email 为 null 表示未绑定）。 */
+export interface AccountEmailResponse {
+  username: string;
+  email: string | null;
+}
+
+/** §23.2：绑定/修改邮箱成功响应。 */
+export interface UpdateAccountEmailResponse {
+  ok: true;
+  email: string;
+}
+
 /** M3（9.4.2）：结算明细中的章节行（称号字段为 achievementTitle；title/chapterTitle 为章节标题）。 */
 export interface SettlementChapterRow {
   chapterId: string;

@@ -16,6 +16,8 @@ export interface PlayerService {
   findById(playerId: string): PlayerRecord | null;
   getState(playerId: string): PlayerStateResult;
   saveState(playerId: string, state: Record<string, unknown>): { updatedAt: string };
+  /** 轮换 token（旧 token 立即失效）；玩家不存在返回 null */
+  rotateToken(playerId: string): string | null;
 }
 
 interface PlayerRow {
@@ -28,6 +30,7 @@ interface PlayerRow {
 export function createPlayerService(db: DatabaseSync): PlayerService {
   const insertPlayer = db.prepare("INSERT INTO players (id, token, created_at) VALUES (?, ?, ?)");
   const selectPlayer = db.prepare("SELECT id, token, created_at FROM players WHERE id = ?");
+  const updateToken = db.prepare("UPDATE players SET token = ? WHERE id = ?");
   const selectSave = db.prepare("SELECT state_json, updated_at FROM saves WHERE player_id = ?");
   // 整体覆盖写入，天然幂等：重复提交同一 state 不会产生重复行
   const upsertSave = db.prepare(`
@@ -78,6 +81,12 @@ export function createPlayerService(db: DatabaseSync): PlayerService {
       const updatedAt = new Date().toISOString();
       upsertSave.run(playerId, JSON.stringify(state), updatedAt);
       return { updatedAt };
+    },
+
+    rotateToken(playerId: string): string | null {
+      const token = randomBytes(32).toString("hex");
+      const result = updateToken.run(token, playerId);
+      return Number(result.changes) > 0 ? token : null;
     },
   };
 }

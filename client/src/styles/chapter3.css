@@ -3825,3 +3825,1086 @@
 .xp-pdf-network-error {
   flex: 0 0 auto;
 }
+
+/* ============================================================
+   T-456 / ARCHITECTURE §22：第三章特殊窗口 / 外发通道 / 档案屏 / 2026 结局层 手机横屏与触屏适配
+   仅由 html.is-touch / html.is-mobile-landscape 命中；桌面端外观与行为不变。
+   ============================================================ */
+
+/* ---------- 内置程序窗口公共（iomega / vss / diff-view / image-compare / drawer / cat-exe） ---------- */
+
+.is-mobile-landscape .xp-program {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 6px 8px;
+  gap: 5px;
+}
+
+.is-mobile-landscape .xp-program-form {
+  padding-top: 5px;
+  gap: 4px;
+}
+
+.is-touch .xp-program-prompt {
+  font-size: 12.5px;
+}
+
+.is-touch .xp-program-inputrow .xp-program-input {
+  flex: 1 1 140px;
+  min-height: 38px;
+  font-size: 16px;
+}
+
+.is-touch .xp-program-inputrow .xp-btn {
+  flex: 0 0 auto;
+}
+
+.is-touch .xp-iomega-list,
+.is-touch .xp-vss-files,
+.is-touch .xp-diff-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-iomega-list {
+  min-height: 64px;
+}
+
+.is-mobile-landscape .xp-vss-files {
+  max-height: 120px;
+}
+
+.is-mobile-landscape .xp-diffview {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.is-mobile-landscape .xp-photocompare {
+  min-height: 0;
+}
+
+.is-mobile-landscape .xp-photocompare-frame {
+  min-height: 120px;
+}
+
+.is-mobile-landscape .xp-catexe {
+  justify-content: flex-start;
+  gap: 6px;
+  padding-top: 10px;
+}
+
+.is-mobile-landscape .xp-catexe-art {
+  width: 96px;
+  padding: 4px 8px;
+}
+
+/* ---------- 导出记录.csv ---------- */
+
+.is-mobile-landscape .xp-csv {
+  overflow: hidden;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.is-mobile-landscape .xp-csv-infobar {
+  padding: 3px 6px;
+  gap: 2px 8px;
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-csv-propsbtn {
+  min-height: 34px;
+}
+
+.is-mobile-landscape .xp-csv-topbar {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.is-touch .xp-csv-views {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.is-touch .xp-csv-viewbtn {
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.is-touch .xp-csv-rowcount {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-csv-forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 5px 8px;
+}
+
+.is-mobile-landscape .xp-csv-form {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.is-mobile-landscape .xp-csv-forgery {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.is-touch .xp-csv-tablewrap {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-csv-tablewrap {
+  min-height: 96px;
+}
+
+.is-touch .xp-csv-table {
+  font-size: 12px;
+}
+
+.is-touch .xp-csv-table th,
+.is-touch .xp-csv-table td {
+  padding: 5px 6px;
+}
+
+.is-touch .xp-csv-sortbtn {
+  min-height: 34px;
+  padding: 4px 2px;
+}
+
+/* ---------- audit_2003.log ---------- */
+
+.is-mobile-landscape .xp-audit {
+  padding: 6px 8px;
+  gap: 4px;
+}
+
+.is-touch .xp-audit-tablewrap {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-touch .xp-audit-table th {
+  padding: 4px 6px;
+}
+
+.is-touch .xp-audit-table td {
+  padding: 8px 6px;
+}
+
+.is-touch .xp-audit-table tbody tr.is-clickable {
+  height: 36px;
+}
+
+.is-touch .xp-audit-sortbtn {
+  min-height: 34px;
+  padding: 4px 2px;
+  font-size: 12.5px;
+}
+
+/* ---------- 审批单_扫描.pdf ---------- */
+
+.is-mobile-landscape .xp-pdfscan {
+  padding: 6px 8px;
+  gap: 4px;
+}
+
+.is-mobile-landscape .xp-pdf-toolbar {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.is-touch .xp-pdf-pagebtn {
+  min-height: 34px;
+}
+
+.is-touch .xp-pdf-stage {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-pdf-stage {
+  min-height: 110px;
+  padding: 6px;
+}
+
+.is-mobile-landscape .xp-pdf-page {
+  width: min(440px, 100%);
+  touch-action: pan-y;
+}
+
+.is-touch .xp-pdf-lens {
+  touch-action: none;
+}
+
+.is-touch .xp-pdf-confirm-hint {
+  max-width: 44%;
+  padding: 3px 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+
+/* ---------- Outlook Express / scanpst.exe ---------- */
+
+.is-mobile-landscape .xp-outlook {
+  padding: 4px 6px;
+}
+
+.is-mobile-landscape .xp-outlook-body {
+  grid-template-columns: minmax(150px, 34%) minmax(0, 1fr);
+  gap: 4px;
+}
+
+.is-touch .xp-outlook-list,
+.is-touch .xp-outlook-read {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-touch .xp-outlook-item {
+  min-height: 36px;
+  padding: 5px 6px;
+}
+
+.is-touch .xp-outlook-item-time {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-outlook-read {
+  padding: 6px 8px;
+}
+
+.is-mobile-landscape .xp-scanpst {
+  padding: 8px;
+  gap: 6px;
+}
+
+/* ---------- audit.exe（CRT 命令行） ---------- */
+
+.is-mobile-landscape .xp-auditcrt-screen {
+  padding: 6px 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.is-touch .xp-auditcrt-history {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-touch .xp-auditcrt-prompt {
+  font-size: 13px;
+}
+
+.is-touch .xp-auditcrt-input {
+  min-height: 38px;
+  font-size: 16px;
+}
+
+.is-touch .xp-auditcrt-submit {
+  flex: 0 0 auto;
+  min-height: 36px;
+}
+
+.is-touch .xp-auditcrt-form {
+  gap: 6px;
+  padding-top: 4px;
+}
+
+/* ---------- 收尾层外壳 / 外发通道 ---------- */
+
+.is-touch .xp-finale-overlay {
+  height: var(--xp-vh, 100vh);
+  width: 100%;
+}
+
+.is-touch .xp-finale-bridge,
+.is-touch .xp-finale-archive {
+  box-sizing: border-box;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.is-touch .xp-bridge-shell {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-bridge-shell {
+  width: calc(100% - 12px);
+  max-width: 860px;
+  max-height: calc(var(--xp-vh, 100vh) - 12px);
+  padding: 14px 12px 12px;
+}
+
+.is-touch .xp-bridge-exit {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+.is-mobile-landscape .xp-bridge-exit {
+  top: 6px;
+  right: 8px;
+}
+
+.is-mobile-landscape .xp-bridge-header-line {
+  font-size: 12.5px;
+}
+
+.is-mobile-landscape .xp-bridge-header-line.is-title {
+  font-size: 18px;
+  padding-right: 86px;
+}
+
+.is-touch .xp-bridge-question {
+  margin: 10px 0 8px;
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-bridge-options {
+  gap: 6px;
+}
+
+.is-touch .xp-bridge-option {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-bridge-footer {
+  margin-top: 10px;
+}
+
+.is-touch .xp-bridge-count,
+.is-touch .xp-bridge-option-bytes,
+.is-touch .xp-bridge-channel-desc,
+.is-touch .xp-bridge-term-notice,
+.is-touch .xp-bridge-term-error,
+.is-touch .xp-bridge-receipt-title {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-bridge-terminal,
+.is-mobile-landscape .xp-bridge-receipt,
+.is-mobile-landscape .xp-bridge-channels,
+.is-mobile-landscape .xp-bridge-forum {
+  gap: 8px;
+}
+
+.is-mobile-landscape .xp-bridge-term-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+
+.is-touch .xp-bridge-term-form {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+}
+
+.is-touch .xp-bridge-term-prompt {
+  flex: 0 0 auto;
+  font-size: 13px;
+}
+
+.is-touch .xp-bridge-term-input {
+  flex: 1 1 120px;
+  min-height: 40px;
+  font-size: 16px;
+}
+
+.is-touch .xp-bridge-term-form .xp-btn {
+  flex: 0 0 auto;
+}
+
+/* 外发通道触屏辅助键（仅触屏渲染；点击追加/删改输入，不自动提交） */
+.xp-bridge-touchkeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.xp-bridge-touchkey {
+  min-width: 46px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid #35584a;
+  background: #0a1f16;
+  color: #d9ffe2;
+  font-family: var(--xp-mono);
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.xp-bridge-touchkey:active:not(:disabled) {
+  border-color: #5cf07f;
+  background: #123d24;
+}
+
+.xp-bridge-touchkey:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.is-mobile-landscape .xp-bridge-touchkey {
+  min-width: 42px;
+  min-height: 38px;
+}
+
+.is-mobile-landscape .xp-bridge-receipt-lines {
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-zhaoming-mail-body {
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.is-touch .xp-logout-caption {
+  bottom: max(16px, env(safe-area-inset-bottom));
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-logout-windows {
+  padding: 16px;
+  gap: 12px;
+}
+
+.is-mobile-landscape .xp-logout-win {
+  width: 100px;
+  height: 70px;
+}
+
+/* ---------- 档案屏 ---------- */
+
+.is-touch .xp-archive-paper {
+  transform: none;
+  animation: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-archive-paper {
+  width: calc(100% - 12px);
+  max-width: 660px;
+  max-height: calc(var(--xp-vh, 100vh) - 12px);
+  padding: 16px 18px 12px;
+}
+
+.is-mobile-landscape .xp-archive-caseno {
+  top: 8px;
+  right: 12px;
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-archive-form {
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.is-mobile-landscape .xp-archive-row {
+  min-height: 24px;
+}
+
+.is-touch .xp-archive-input {
+  min-height: 36px;
+  font-size: 16px;
+}
+
+.is-touch .xp-archive-quick {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.is-touch .xp-archive-quickbtn {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-archive-actions {
+  margin-top: 6px;
+}
+
+.is-touch .xp-archive-redact {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 触屏浮字：固定居中底部显示，不受纸页滚动容器裁剪 */
+.is-touch .xp-archive-hover {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 60;
+  max-width: calc(var(--xp-vw, 100vw) - 24px);
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: normal;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.is-touch .xp-archive-hover.is-name {
+  transform: translateX(-50%) rotate(-1.5deg);
+}
+
+.is-touch .xp-archive-hover.is-remark {
+  transform: translateX(-50%) rotate(0.8deg);
+}
+
+/* 触屏只认 is-revealed（点击/长按切换），压过 hover/focus 规则 */
+.is-touch .xp-archive-redact:hover .xp-archive-hover,
+.is-touch .xp-archive-redact:focus .xp-archive-hover,
+.is-touch .xp-archive-redact:focus-within .xp-archive-hover {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.is-touch .xp-archive-redact.is-revealed .xp-archive-hover,
+.is-touch .xp-archive-redact.is-revealed:hover .xp-archive-hover,
+.is-touch .xp-archive-redact.is-revealed:focus .xp-archive-hover,
+.is-touch .xp-archive-redact.is-revealed:focus-within .xp-archive-hover {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ---------- 2026 现代桌面 ---------- */
+
+.is-touch .xp-2026-icon {
+  min-height: 56px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.is-mobile-landscape .xp-2026-icons {
+  top: max(6px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
+  right: max(6px, env(safe-area-inset-right));
+  width: auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 4px;
+  max-height: calc(100% - 12px);
+}
+
+.is-mobile-landscape .xp-2026-icon {
+  width: 66px;
+  padding: 4px 2px;
+  gap: 3px;
+}
+
+.is-mobile-landscape .xp-modern-glyph {
+  width: 34px;
+  height: 30px;
+}
+
+.is-mobile-landscape .xp-2026-icon-cat {
+  width: 36px;
+  height: 30px;
+}
+
+.is-mobile-landscape .xp-2026-icon-label {
+  max-width: 64px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.is-touch .xp-2026-icon-sub {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-modern-win-bar {
+  height: 38px;
+  padding: 0 4px 0 10px;
+}
+
+.is-touch .xp-modern-win-close {
+  width: 38px;
+  height: 34px;
+  font-size: 20px;
+}
+
+.is-touch .xp-modern-btn {
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-modern-win--browser,
+.is-mobile-landscape .xp-modern-win--repo {
+  left: 4px;
+  top: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+}
+
+.is-mobile-landscape .xp-modern-win--computer,
+.is-mobile-landscape .xp-modern-win--documents,
+.is-mobile-landscape .xp-modern-win--recycle {
+  left: 8px;
+  top: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+}
+
+.is-mobile-landscape .xp-modern-win--cat {
+  left: auto;
+  right: 8px;
+  top: auto;
+  bottom: 8px;
+  width: min(260px, calc(100% - 16px));
+  min-height: 0;
+  max-height: calc(100% - 16px);
+}
+
+/* 收束后同时出现的邮件窗口与第二季引子窗口：左右分栏，互不完全遮挡 */
+.is-mobile-landscape .xp-modern-win--mail {
+  left: 4px;
+  top: 4px;
+  width: calc(50% - 6px);
+  height: calc(100% - 48px);
+}
+
+.is-mobile-landscape .xp-modern-win--hook {
+  left: auto;
+  right: 4px;
+  top: 4px;
+  width: calc(50% - 6px);
+  height: calc(100% - 48px);
+}
+
+/* 浏览器（搜索首页 / 结果 / 阅读页） */
+
+.is-mobile-landscape .xp-browser-tabs {
+  padding: 4px 8px 0;
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-browser-tab {
+  max-width: 150px;
+}
+
+.is-mobile-landscape .xp-browser-addressbar {
+  height: 26px;
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-browser-toolbar {
+  padding: 6px 8px;
+  gap: 6px;
+}
+
+.is-touch .xp-browser-toolbar .xp-modern-btn {
+  min-width: 36px;
+}
+
+.is-mobile-landscape .xp-browser-search-input {
+  height: 36px;
+  min-height: 36px;
+}
+
+.is-touch .xp-browser-content {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-browser-content {
+  padding: 8px 10px 12px;
+}
+
+.is-mobile-landscape .xp-browser-home {
+  padding-top: 8px;
+}
+
+.is-mobile-landscape .xp-browser-hot {
+  padding: 8px 10px;
+  gap: 8px;
+}
+
+.is-touch .xp-browser-hot-chip {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.is-touch .xp-browser-result {
+  min-height: 44px;
+  padding: 8px 10px;
+}
+
+.is-touch .xp-browser-result-meta {
+  font-size: 12px;
+}
+
+.is-touch .xp-browser-result-snippet {
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-newspaper {
+  padding: 10px 12px 16px;
+}
+
+.is-mobile-landscape .xp-newspaper-masthead {
+  font-size: 18px;
+}
+
+.is-mobile-landscape .xp-newspaper-title {
+  margin: 10px 0 6px;
+  font-size: 18px;
+}
+
+.is-mobile-landscape .xp-newspaper-body {
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.is-touch .xp-newspaper-url {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-newspaper-actions {
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+/* 仓库年度提交 */
+
+.is-mobile-landscape .xp-repo-2026 {
+  padding: 8px 10px 10px;
+  gap: 6px;
+}
+
+.is-touch .xp-repo-2026-list {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-repo-2026-line {
+  grid-template-columns: 130px 96px minmax(0, 1fr);
+  gap: 6px;
+}
+
+.is-touch .xp-repo-2026-detail {
+  margin-left: 0;
+  font-size: 12px;
+}
+
+.is-touch .xp-repo-2026-sub {
+  font-size: 12px;
+}
+
+/* 邮件窗口 / 第二季引子窗口 / 猫.exe 窗口 */
+
+.is-touch .xp-clueemail-app,
+.is-touch .xp-hook,
+.is-touch .xp-catwin {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-clueemail-app {
+  padding: 8px 10px 12px;
+  gap: 8px;
+}
+
+.is-mobile-landscape .xp-clueemail-card {
+  padding: 10px 12px;
+}
+
+.is-mobile-landscape .xp-clueemail-subject {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  font-size: 15px;
+}
+
+.is-mobile-landscape .xp-clueemail-text {
+  font-size: 13.5px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.is-touch .xp-clueemail-input {
+  min-height: 38px;
+  font-size: 16px;
+}
+
+.is-mobile-landscape .xp-clueemail-form,
+.is-mobile-landscape .xp-clueemail-sent {
+  margin-top: 10px;
+  padding-top: 10px;
+  gap: 8px;
+}
+
+.is-mobile-landscape .xp-hook {
+  padding: 8px 10px 12px;
+  gap: 10px;
+}
+
+.is-mobile-landscape .xp-hook-doc {
+  padding: 10px 12px;
+}
+
+.is-mobile-landscape .xp-hook-doc-title {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.is-mobile-landscape .xp-hook-doc-company {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-hook-doc-lines {
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.is-mobile-landscape .xp-hook-stamp {
+  right: 8px;
+  bottom: 8px;
+  width: 40px;
+  height: 40px;
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-hook-cat {
+  width: 64px;
+}
+
+.is-touch .xp-hook-catline {
+  font-size: 14px;
+}
+
+.is-touch .xp-hook-replayhint {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-catwin {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  gap: 8px;
+}
+
+.is-mobile-landscape .xp-catwin-art {
+  width: 80px;
+}
+
+/* Claude 小窗与折叠胶囊（位置避让邮件/引子窗口的关闭按钮与底部操作） */
+
+.is-mobile-landscape .xp-2026-claude-window {
+  right: 6px;
+  bottom: 6px;
+  width: min(300px, calc(50% - 12px));
+  max-height: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+}
+
+.is-mobile-landscape .xp-2026-claude-titlebar {
+  min-height: 36px;
+  padding: 4px 4px 4px 10px;
+}
+
+.is-mobile-landscape .xp-2026-claude-lines {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 10px 10px;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-2026-claude-collapsed {
+  right: 6px;
+  bottom: 6px;
+  gap: 4px;
+  max-width: calc(100% - 12px);
+}
+
+.is-touch .xp-2026-claude-launcher {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-2026-claude-bubble {
+  max-width: min(300px, calc(50vw - 16px));
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+/* 任务栏 / 开始菜单 */
+
+.is-mobile-landscape .xp-2026-taskbar {
+  gap: 4px;
+  padding: 0 max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+  font-size: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.is-mobile-landscape .xp-2026-taskbar::-webkit-scrollbar {
+  display: none;
+}
+
+.is-touch .xp-2026-start {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+
+.is-mobile-landscape .xp-2026-taskitems {
+  flex: 1 1 120px;
+  min-width: 80px;
+  gap: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-2026-taskitem {
+  flex: 0 0 auto;
+  height: 36px;
+  min-height: 36px;
+  max-width: 120px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-2026-tray {
+  gap: 4px;
+}
+
+.is-touch .xp-2026-tray-btn {
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.is-touch .xp-2026-sent-tag {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-2026-clock {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-2026-startmenu {
+  left: 6px;
+  bottom: 48px;
+  min-width: 150px;
+  max-width: calc(var(--xp-vw, 100vw) - 12px);
+  max-height: calc(var(--xp-vh, 100vh) - 56px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-touch .xp-2026-startmenu-item {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* 结局末屏 / 收束黑屏 / 猫.exe 跨屏 */
+
+.is-touch .xp-ending-final {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-ending-final {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 14px 16px;
+}
+
+.is-mobile-landscape .xp-ending-chair {
+  transform: scale(0.55);
+  height: 88px;
+  margin: -24px 0 -30px;
+}
+
+.is-mobile-landscape .xp-ending-cat {
+  width: 60px;
+  margin-top: -14px;
+}
+
+.is-mobile-landscape .xp-ending-emptychair {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.is-mobile-landscape .xp-ending-cat-line {
+  font-size: 17px;
+}
+
+.is-mobile-landscape .xp-ending-cat-note {
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-ending-achievements {
+  padding: 8px 10px;
+}
+
+.is-touch .xp-ending-cat-exe {
+  min-height: 36px;
+  touch-action: manipulation;
+}
+
+.is-mobile-landscape .xp-ending-actions {
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.is-mobile-landscape .xp-closing-screen {
+  font-size: 16px;
+  padding: 12px;
+  gap: 10px;
+  text-align: center;
+}
+
+.is-touch .xp-catcross {
+  height: var(--xp-vh, 100vh);
+}
+
+.is-touch .xp-catcross-skip {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.is-touch .xp-catcross-done {
+  bottom: max(18px, env(safe-area-inset-bottom));
+}

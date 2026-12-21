@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { navigateHistory, type HistoryDirection } from "../lib/terminalEngine";
 import { useGameStore } from "../state/gameStore";
 import { useTerminalSession } from "../state/terminalSession";
 import type { AppProps } from "./types";
@@ -33,44 +34,60 @@ export function Terminal({ active }: AppProps): ReactElement {
 
   const promptLabel = mode === "shell" ? "C:\\>" : mode === "mysql" ? "mysql> " : "Enter password: ";
 
+  const submitValue = (raw: string): void => {
+    if (busy) return;
+    setInput("");
+    setHistoryIndex(null);
+    void submit(raw);
+  };
+
+  /** 触屏历史按钮与键盘 ↑/↓ 共用（navigateHistory 纯函数）。 */
+  const applyHistory = (direction: HistoryDirection): void => {
+    if (mode === "password") return;
+    const result = navigateHistory(history, historyIndex, direction);
+    if (result.input === null) return;
+    setHistoryIndex(result.historyIndex);
+    setInput(result.input);
+  };
+
+  const handleExecuteClick = (): void => {
+    if (busy) return;
+    submitValue(input);
+    inputRef.current?.focus();
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    // 输入法组合中的 Enter 不提交（中文输入法选词确认）
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter") {
       event.preventDefault();
-      if (busy) return;
-      const raw = input;
-      setInput("");
-      setHistoryIndex(null);
-      void submit(raw);
+      submitValue(input);
       return;
     }
     if (event.key === "ArrowUp" && mode !== "password") {
       event.preventDefault();
-      if (history.length === 0) return;
-      const nextIndex = historyIndex === null ? history.length - 1 : Math.max(0, historyIndex - 1);
-      setHistoryIndex(nextIndex);
-      setInput(history[nextIndex] ?? "");
+      applyHistory("up");
       return;
     }
     if (event.key === "ArrowDown" && mode !== "password") {
       event.preventDefault();
-      if (historyIndex === null) return;
-      const nextIndex = historyIndex + 1;
-      if (nextIndex >= history.length) {
-        setHistoryIndex(null);
-        setInput("");
-      } else {
-        setHistoryIndex(nextIndex);
-        setInput(history[nextIndex] ?? "");
-      }
+      applyHistory("down");
     }
   };
+
+  const canHistoryUp = mode !== "password" && !busy && history.length > 0;
+  const canHistoryDown = mode !== "password" && !busy && historyIndex !== null;
 
   return (
     <div
       className="xp-terminal"
       ref={rootRef}
-      onMouseDown={() => {
-        if (!busy) inputRef.current?.focus();
+      onPointerDown={(event) => {
+        if (busy) return;
+        const target = event.target as HTMLElement | null;
+        if (target && target.closest("button")) return;
+        // 触屏与鼠标统一用 pointerdown：密码模式下点击整行也能聚焦隐藏输入框
+        inputRef.current?.focus();
       }}
     >
       <div className="xp-terminal-output">
@@ -94,6 +111,7 @@ export function Terminal({ active }: AppProps): ReactElement {
               <span className="xp-term-stars" data-testid="password-mask">
                 {"*".repeat(input.length)}
               </span>
+              <span className="xp-term-touch-hint">点击本行输入密码，回车或点「↵ 执行」确认</span>
               <input
                 ref={inputRef}
                 className="xp-term-input xp-term-input-hidden"
@@ -101,6 +119,8 @@ export function Terminal({ active }: AppProps): ReactElement {
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={handleKeyDown}
+                enterKeyHint="send"
+                inputMode="text"
                 autoCapitalize="off"
                 autoCorrect="off"
                 autoComplete="off"
@@ -116,6 +136,8 @@ export function Terminal({ active }: AppProps): ReactElement {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
+              enterKeyHint="send"
+              inputMode="text"
               autoCapitalize="off"
               autoCorrect="off"
               autoComplete="off"
@@ -123,6 +145,41 @@ export function Terminal({ active }: AppProps): ReactElement {
               aria-label="终端输入"
             />
           )}
+          <div className="xp-term-controls" role="group" aria-label="终端输入操作">
+            <button
+              type="button"
+              className="xp-term-ctrl-btn"
+              aria-label="上一条历史命令"
+              disabled={!canHistoryUp}
+              onClick={() => {
+                applyHistory("up");
+                inputRef.current?.focus();
+              }}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="xp-term-ctrl-btn"
+              aria-label="下一条历史命令"
+              disabled={!canHistoryDown}
+              onClick={() => {
+                applyHistory("down");
+                inputRef.current?.focus();
+              }}
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              className="xp-btn xp-btn-small xp-term-execbtn"
+              aria-label="执行当前命令"
+              disabled={busy}
+              onClick={handleExecuteClick}
+            >
+              ↵ 执行
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, type ReactElement } from "react";
 import { createPortal } from "react-dom";
+import { computeContextMenuLayout, getViewportSize, isTouchDevice, readDeviceSnapshot } from "../lib/mobile";
 
 export interface ContextMenuItem {
   label: string;
@@ -14,11 +15,7 @@ interface ContextMenuProps {
   onClose: () => void;
 }
 
-const MENU_WIDTH = 148;
-const MENU_ITEM_HEIGHT = 26;
-const VIEWPORT_MARGIN = 6;
-
-/** 复古右键菜单（Portal 渲染，点击菜单外或按 Esc 关闭）。 */
+/** 复古右键菜单（Portal 渲染，点击菜单外或按 Esc 关闭）；T-455：按视口适配、触屏项高 ≥36px、过长可滚动。 */
 export function ContextMenu({ x, y, items, onClose }: ContextMenuProps): ReactElement {
   useEffect(() => {
     const handleClose = (): void => onClose();
@@ -37,17 +34,26 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps): ReactEl
     };
   }, [onClose]);
 
-  const viewportW = typeof window !== "undefined" ? window.innerWidth : 1024;
-  const viewportH = typeof window !== "undefined" ? window.innerHeight : 768;
-  const menuH = items.length * MENU_ITEM_HEIGHT + 8;
-  const left = Math.max(VIEWPORT_MARGIN, Math.min(x, viewportW - MENU_WIDTH - VIEWPORT_MARGIN));
-  const top = Math.max(VIEWPORT_MARGIN, Math.min(y, viewportH - menuH - VIEWPORT_MARGIN));
+  const touch = isTouchDevice(readDeviceSnapshot());
+  const viewport = touch
+    ? getViewportSize()
+    : {
+        width: typeof window !== "undefined" ? window.innerWidth : 1024,
+        height: typeof window !== "undefined" ? window.innerHeight : 768,
+      };
+  const layout = computeContextMenuLayout({ x, y, itemCount: items.length, viewport, touch });
 
   return createPortal(
     <div
       className="xp-context-menu"
       role="menu"
-      style={{ left, top, width: MENU_WIDTH }}
+      style={{
+        left: layout.left,
+        top: layout.top,
+        width: layout.width,
+        maxHeight: layout.maxHeight,
+        overflowY: "auto",
+      }}
       onPointerDown={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.preventDefault()}
     >
@@ -57,6 +63,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps): ReactEl
           type="button"
           role="menuitem"
           className="xp-context-menu-item"
+          style={{ height: layout.itemHeight }}
           disabled={item.disabled}
           onClick={() => {
             onClose();

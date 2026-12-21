@@ -1,14 +1,28 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+} from "react";
 import type { EndingArchiveConfig } from "../api/types";
 import {
   DEFAULT_ARCHIVE_FLAG,
   classifyArchiveLine,
   resolveArchiveName,
   splitArchiveLineValue,
+  toggleArchiveReveal,
+  type ArchiveRedactKey,
 } from "../lib/chapter3Ending";
+import { isTouchDevice, isTouchPointer, readDeviceSnapshot } from "../lib/mobile";
 import { useGameStore } from "../state/gameStore";
 
 const POWER_OFF_MS = 1000;
+/** 触屏长按切换浮字的判定时长与位移阈值（与 §22.2 长按一致）。 */
+const REDACT_LONG_PRESS_MS = 500;
+const REDACT_MOVE_CANCEL_PX = 9;
 
 function trimmed(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -26,9 +40,15 @@ export function ArchiveScreen({ archive }: { archive?: EndingArchiveConfig }): R
   const mountedRef = useRef(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const touchMode = isTouchDevice(readDeviceSnapshot());
+
   const [nameInput, setNameInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [poweringOff, setPoweringOff] = useState(false);
+  const [revealed, setRevealed] = useState<ArchiveRedactKey | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressFiredRef = useRef(false);
+  const pressStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const archiveFlag = trimmed(archive?.flag) || DEFAULT_ARCHIVE_FLAG;
   const lines = Array.isArray(archive?.lines) ? archive.lines.filter((line): line is string => typeof line === "string") : [];
@@ -46,8 +66,76 @@ export function ArchiveScreen({ archive }: { archive?: EndingArchiveConfig }): R
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
+      if (longPressTimerRef.current !== null) {
+        clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+      }
     };
   }, []);
+
+  // ---------- 触屏：涂黑处点击/长按切换浮字（桌面端仍仅 hover/focus，行为不变） ----------
+  const clearRedactLongPress = (): void => {
+    if (longPressTimerRef.current !== null) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handleRedactPointerDown =
+    (key: ArchiveRedactKey) =>
+    (event: ReactPointerEvent<HTMLSpanElement>): void => {
+      if (!touchMode || !isTouchPointer(event.pointerType)) return;
+      longPressFiredRef.current = false;
+      pressStartRef.current = { x: event.clientX, y: event.clientY };
+      clearRedactLongPress();
+      longPressTimerRef.current = setTimeout(() => {
+        longPressTimerRef.current = null;
+        longPressFiredRef.current = true;
+        setRevealed((prev) => toggleArchiveReveal(prev, key));
+      }, REDACT_LONG_PRESS_MS);
+    };
+
+  const handleRedactPointerMove = (event: ReactPointerEvent<HTMLSpanElement>): void => {
+    if (!touchMode || longPressTimerRef.current === null) return;
+    const start = pressStartRef.current;
+    if (!start) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > REDACT_MOVE_CANCEL_PX) {
+      clearRedactLongPress();
+    }
+  };
+
+  const handleRedactPointerEnd = (): void => {
+    clearRedactLongPress();
+    pressStartRef.current = null;
+  };
+
+  const handleRedactClick =
+    (key: ArchiveRedactKey) =>
+    (event: ReactMouseEvent<HTMLSpanElement>): void => {
+      if (!touchMode) return;
+      event.stopPropagation();
+      if (longPressFiredRef.current) {
+        longPressFiredRef.current = false;
+        return;
+      }
+      setRevealed((prev) => toggleArchiveReveal(prev, key));
+    };
+
+  // 点别处（纸页空白、表单、按钮等）收起浮字。
+  const handlePaperClick = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (!touchMode || revealed === null) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest(".xp-archive-redact")) return;
+    setRevealed(null);
+  };
+
+  // 点击纸页外的暗色背景同样收起浮字。
+  const handleOverlayClick = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (!touchMode || revealed === null) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest(".xp-archive-paper")) return;
+    setRevealed(null);
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -73,8 +161,9 @@ export function ArchiveScreen({ archive }: { archive?: EndingArchiveConfig }): R
       role="dialog"
       aria-modal="true"
       aria-label="归档页"
+      onClick={handleOverlayClick}
     >
-      <div className="xp-archive-paper">
+      <div className="xp-archive-paper" onClick={handlePaperClick}>
         {caseNo && (
           <div className="xp-archive-caseno" aria-label={`案件编号 ${caseNo}`}>
             {caseNo}
@@ -115,9 +204,21 @@ export function ArchiveScreen({ archive }: { archive?: EndingArchiveConfig }): R
                 <div key={index} className={`xp-archive-row is-redacted is-${kind}`}>
                   <span className="xp-archive-label">{label}</span>
                   <span
-                    className={`xp-archive-redact ${kind === "name" ? "is-handwritten" : "is-pen"}`}
+                    className={`xp-archive-redact ${kind === "name" ? "is-handwritten" : "is-pen"}${
+                      revealed === kind ? " is-revealed" : ""
+                    }`}
                     tabIndex={0}
                     aria-label={`${label}${value}${hoverText ? `（${hoverText}）` : ""}`}
+                    aria-expanded={touchMode ? revealed === kind : undefined}
+                    onPointerDown={handleRedactPointerDown(kind)}
+                    onPointerMove={handleRedactPointerMove}
+                    onPointerUp={handleRedactPointerEnd}
+                    onPointerCancel={handleRedactPointerEnd}
+                    onPointerLeave={handleRedactPointerEnd}
+                    onClick={handleRedactClick(kind)}
+                    onContextMenu={(event) => {
+                      if (touchMode) event.preventDefault();
+                    }}
                   >
                     <span className="xp-archive-redact-value" aria-hidden="true">
                       {value || "　　"}

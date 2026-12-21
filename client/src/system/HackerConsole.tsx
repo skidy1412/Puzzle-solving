@@ -11,6 +11,7 @@ import type { Flags } from "../api/types";
 import {
   MOUNT_DURATION_MS,
   advanceMathQuestion,
+  applyTouchTimeLimitToHackerConfig,
   clickFirewallNode,
   clickScanNode,
   createHackerGame,
@@ -33,6 +34,7 @@ import {
   type HackerGameState,
   type ResolvedHackerConfig,
 } from "../lib/hacker";
+import { isTouchDevice, readDeviceSnapshot } from "../lib/mobile";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
 
@@ -143,7 +145,13 @@ export function HackerConsole(): ReactElement | null {
   const setFlags = useGameStore((s) => s.setFlags);
   const closeHackerConsole = useUiStore((s) => s.closeHackerConsole);
 
-  const config = useMemo(() => resolveHackerConfig(content?.hackerConsole), [content?.hackerConsole]);
+  const touchMode = isTouchDevice(readDeviceSnapshot());
+  const baseConfig = useMemo(() => resolveHackerConfig(content?.hackerConsole), [content?.hackerConsole]);
+  // T-456 / §22.2：触屏设备有效限时 = 配置限时 × 1.5（桌面端保持原配置；全部阶段/重试/换题/进度条共用该配置）。
+  const config = useMemo(
+    () => applyTouchTimeLimitToHackerConfig(baseConfig, touchMode),
+    [baseConfig, touchMode],
+  );
   const completed = flags[config.flag] === true;
 
   const [game, setGame] = useState<HackerGameState>(() => createHackerGame(config));

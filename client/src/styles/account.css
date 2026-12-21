@@ -1,0 +1,228 @@
+/* ============================================================
+   T-459（§23）：注册选填邮箱 / 找回密码 / 账号与邮箱弹窗
+   仅使用本文件新增类；复用 base.css 的 .xp-input/.xp-btn 与
+   settlement.css 的 .xp-auth-* 基础样式（不修改 settlement.css）。
+   ============================================================ */
+
+/* ---------- AuthScreen：注册邮箱 / 忘记密码面板 ---------- */
+
+.xp-auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.xp-auth-forgot-link {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  color: #0033cc;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.xp-auth-forgot-link:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: 2px;
+}
+
+.xp-auth-forgot-link:disabled {
+  color: var(--xp-disabled-text);
+  cursor: default;
+  text-decoration: none;
+}
+
+.xp-auth-forgot-panel .xp-auth-actions {
+  flex-wrap: wrap;
+}
+
+.xp-auth-forgot-actions .xp-btn {
+  white-space: normal;
+  text-align: center;
+}
+
+.xp-auth-notice {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border: 1px solid #7aa7d9;
+  background: #eef6ff;
+  color: #103a6e;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.xp-auth-resend-hint {
+  margin: 6px 0 0;
+  color: #555;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.xp-auth-code-input {
+  letter-spacing: 2px;
+  font-family: var(--xp-mono);
+}
+
+/* ---------- 账号与邮箱弹窗 ---------- */
+
+.xp-account-email {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xp-account-email-desc {
+  margin: 0 0 10px;
+  color: #333;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.xp-account-email-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px;
+  background: #ececec;
+  box-shadow:
+    inset 1px 1px 0 var(--xp-shadow),
+    inset -1px -1px 0 var(--xp-light);
+}
+
+.xp-account-email-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.xp-account-email-row dt {
+  flex: 0 0 92px;
+  color: #444;
+  font-size: 12px;
+}
+
+.xp-account-email-row dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.xp-account-email-hint {
+  margin: 0 0 8px;
+  color: #555;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.xp-account-email-load-error {
+  margin: 0 0 8px;
+  color: var(--xp-danger);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.xp-account-email-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xp-account-email-input {
+  margin-top: 2px;
+}
+
+.xp-account-email-error {
+  min-height: 18px;
+}
+
+.xp-account-email-actions {
+  margin-top: 4px;
+}
+
+/* ---------- 触屏 / 手机横屏（§22 / T-455 约定类） ---------- */
+
+.is-touch .xp-auth-forgot-link {
+  min-height: 36px;
+  padding: 8px 0;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.is-touch .xp-auth-notice {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+
+.is-touch .xp-auth-resend-hint {
+  font-size: 12px;
+}
+
+.is-touch .xp-auth-forgot-actions {
+  gap: 8px;
+}
+
+.is-touch .xp-account-email-row {
+  align-items: flex-start;
+}
+
+.is-touch .xp-account-email-row dt {
+  flex-basis: 96px;
+  font-size: 13px;
+}
+
+.is-touch .xp-account-email-row dd {
+  font-size: 14px;
+}
+
+.is-touch .xp-account-email-desc,
+.is-touch .xp-account-email-hint,
+.is-touch .xp-account-email-load-error {
+  font-size: 12px;
+}
+
+.is-touch .xp-account-email-label,
+.is-touch .xp-account-email .xp-auth-label {
+  font-size: 13px;
+}
+
+.is-touch .xp-account-email-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.is-mobile-landscape .xp-auth-forgot-panel .xp-auth-field {
+  margin-bottom: 5px;
+}
+
+.is-mobile-landscape .xp-auth-forgot-panel .xp-auth-intro {
+  margin-bottom: 5px;
+  line-height: 1.45;
+}
+
+.is-mobile-landscape .xp-auth-forgot-panel .xp-auth-hint {
+  line-height: 1.35;
+}
+
+.is-mobile-landscape .xp-account-email-desc {
+  margin-bottom: 6px;
+  line-height: 1.45;
+}
+
+.is-mobile-landscape .xp-account-email-info {
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+}
+
+.is-mobile-landscape .xp-account-email-actions {
+  margin-top: 6px;
+}

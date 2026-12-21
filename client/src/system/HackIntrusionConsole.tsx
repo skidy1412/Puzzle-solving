@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import {
   activeHackStage,
   advanceHackMathQuestion,
+  applyTouchTimeLimitToHackConfig,
   advanceHackStage,
   clearHackProcessFeedback,
   clickHackProcess,
@@ -27,6 +28,7 @@ import {
   type ResolvedProcessStage,
   type ResolvedSequenceStage,
 } from "../lib/hackIntrusion";
+import { isTouchDevice, readDeviceSnapshot } from "../lib/mobile";
 import { finishHackIntrusion } from "../state/hackIntrusionFlow";
 import { useGameStore } from "../state/gameStore";
 import { useUiStore } from "../state/uiStore";
@@ -145,7 +147,10 @@ export function HackIntrusionConsole({ initialState }: HackIntrusionConsoleProps
   const hackIntrusion = useUiStore((s) => s.hackIntrusion);
   const closeHackIntrusion = useUiStore((s) => s.closeHackIntrusion);
 
-  const config = useMemo(() => resolveHackConsoleConfig(content?.hackConsole), [content?.hackConsole]);
+  const touchMode = isTouchDevice(readDeviceSnapshot());
+  const baseConfig = useMemo(() => resolveHackConsoleConfig(content?.hackConsole), [content?.hackConsole]);
+  // T-456 / §22.2：触屏设备每关有效限时 = 配置限时 × 1.5（桌面端保持原配置；全部关卡共用该配置）。
+  const config = useMemo(() => applyTouchTimeLimitToHackConfig(baseConfig, touchMode), [baseConfig, touchMode]);
 
   const [game, setGame] = useState<HackIntrusionState>(() => initialState ?? createHackIntrusion(config));
   const [litIndex, setLitIndex] = useState(-1);

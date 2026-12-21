@@ -511,3 +511,69 @@ export function recordEndingSeen(tier: string, storage?: EndingStorageLike | nul
   }
   return next;
 }
+
+// ---------- T-456 / ARCHITECTURE §22.2：外发通道触屏辅助键与档案屏涂黑切换 ----------
+
+/** 触屏辅助键的固定动作键（字母键由选项 id 推导，缺省 A–D）。 */
+export const BRIDGE_TOUCH_ACTION_KEYS = ["+", "退格", "清空"] as const;
+export const DEFAULT_BRIDGE_TOUCH_LETTERS = ["A", "B", "C", "D"] as const;
+/** 触屏辅助键输入最大长度（防止连点无限增长；不改变既有的校验规则）。 */
+export const BRIDGE_TOUCH_INPUT_MAX_LEN = 12;
+
+/** 由选项 id 解析可点的字母键（A–Z 单字母、去重保序）；缺省回退 A–D。 */
+export function resolveBridgeTouchLetters(optionIds?: string[] | null): string[] {
+  const out: string[] = [];
+  if (Array.isArray(optionIds)) {
+    for (const raw of optionIds) {
+      const id = trimmed(raw).toUpperCase();
+      if (/^[A-Z]$/.test(id) && !out.includes(id)) out.push(id);
+    }
+  }
+  return out.length > 0 ? out : [...DEFAULT_BRIDGE_TOUCH_LETTERS];
+}
+
+/** 触屏辅助键完整按键顺序：【A】【B】【C】【D】【+】【退格】【清空】（字母依内容选项 id）。 */
+export function resolveBridgeTouchKeys(optionIds?: string[] | null): string[] {
+  return [...resolveBridgeTouchLetters(optionIds), ...BRIDGE_TOUCH_ACTION_KEYS];
+}
+
+/**
+ * 应用一次触屏辅助键：字母追加到末尾、`+` 追加、`退格` 删除末尾字符、`清空` 清空；
+ * 非法键/超长/不合法字母保持原值。不自动提交、不绕过粘贴限制与格式校验。
+ */
+export function applyBridgeTouchKey(
+  current: string,
+  key: string,
+  optionIds?: string[] | null,
+  maxLength: number = BRIDGE_TOUCH_INPUT_MAX_LEN,
+): string {
+  const value = typeof current === "string" ? current : "";
+  if (typeof key !== "string") return value;
+  if (key === "清空") return "";
+  if (key === "退格") {
+    const chars = Array.from(value);
+    chars.pop();
+    return chars.join("");
+  }
+  const limit =
+    typeof maxLength === "number" && Number.isFinite(maxLength) && maxLength > 0
+      ? Math.floor(maxLength)
+      : BRIDGE_TOUCH_INPUT_MAX_LEN;
+  if (Array.from(value).length >= limit) return value;
+  if (key === "+") return `${value}+`;
+  const upper = key.trim().toUpperCase();
+  if (!/^[A-Z]$/.test(upper)) return value;
+  if (!resolveBridgeTouchLetters(optionIds).includes(upper)) return value;
+  return `${value}${upper}`;
+}
+
+/** 档案屏涂黑处浮字键：姓名 / 备注。 */
+export type ArchiveRedactKey = "name" | "remark";
+
+/** 触屏点击/长按涂黑处切换浮字：再次点击同一处或点别处收起。 */
+export function toggleArchiveReveal(
+  current: ArchiveRedactKey | null,
+  key: ArchiveRedactKey,
+): ArchiveRedactKey | null {
+  return current === key ? null : key;
+}

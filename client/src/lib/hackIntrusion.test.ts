@@ -14,6 +14,7 @@ import {
   activeHackStage,
   advanceHackMathQuestion,
   advanceHackStage,
+  applyTouchTimeLimitToHackConfig,
   clearHackProcessFeedback,
   clickHackProcess,
   createHackIntrusion,
@@ -750,5 +751,88 @@ describe("总流程：三关顺序 / 全部通过 / 重试", () => {
     expect(hackSecondsLeft(20000)).toBe(20);
     expect(hackSecondsLeft(19999)).toBe(20);
     expect(hackSecondsLeft(Number.NaN)).toBe(0);
+  });
+});
+
+describe("触屏限时放宽 50%（T-456 / §22.2）", () => {
+  function touchBase(): ResolvedHackConsoleConfig {
+    return resolveHackConsoleConfig(
+      rawConfig({
+        stages: [
+          { id: "process", timeLimitSec: 20, processCount: 4, anomalyCount: 2, wrongPenaltySec: 3 },
+          { id: "sequence", timeLimitSec: 30, rounds: 2, startLength: 2, wrongPenaltySec: 3 },
+          { id: "math", timeLimitSec: 45, questionCount: 2, wrongPenaltySec: 5 },
+        ] as HackConsoleConfig["stages"],
+      }),
+    );
+  }
+
+  it("非触屏原样返回同一配置对象（桌面端不变）", () => {
+    const base = touchBase();
+    expect(applyTouchTimeLimitToHackConfig(base, false)).toBe(base);
+    expect(base.stages.map((stage) => stage.timeLimitSec)).toEqual([20, 30, 45]);
+  });
+
+  it("触屏：每关限时 × 1.5（20→30、30→45、45→67.5），扣时惩罚不变", () => {
+    const touch = applyTouchTimeLimitToHackConfig(touchBase(), true);
+    expect(touch.stages.map((stage) => stage.timeLimitSec)).toEqual([30, 45, 67.5]);
+    expect(touch.stages.map((stage) => stage.wrongPenaltySec)).toEqual([3, 3, 5]);
+  });
+
+  it("初始化/开始/下一关/重试/数学换题均使用有效限时；超时按 1.5 倍边界", () => {
+    const touch = applyTouchTimeLimitToHackConfig(touchBase(), true);
+    const created = createHackIntrusion(touch);
+    expect(created.timeLeftMs).toBe(30_000);
+    let st = startHackIntrusion(created, touch, makeRng(201));
+    expect(st.phase).toBe("process");
+    expect(st.timeLeftMs).toBe(30_000);
+    // 20 秒后不超时；到 30 秒边界才超时
+    st = tickHackIntrusion(st, 20_000);
+    expect(st.failure).toBeNull();
+    st = tickHackIntrusion(st, 10_000);
+    expect(st.failure).toBe("process-timeout");
+    const retried = retryHackStage(st, touch, makeRng(202));
+    expect(retried.timeLeftMs).toBe(30_000);
+    // 误点正常进程仍扣 3 秒（惩罚不变）
+    const processStage = touch.stages[0] as ResolvedProcessStage;
+    const normal = retried.processes.find((item) => !item.anomaly)!;
+    const wrongClick = clickHackProcess(retried, normal.id, processStage);
+    expect(wrongClick.timeLeftMs).toBe(27_000);
+    // 进入下一关：sequence 45 秒
+    let cur = retried;
+    for (const item of cur.processes.filter((p) => p.anomaly)) cur = clickHackProcess(cur, item.id, processStage);
+    expect(cur.stageCleared).toBe(true);
+    cur = advanceHackStage(cur, touch, makeRng(203));
+    expect(cur.phase).toBe("sequence");
+    expect(cur.timeLeftMs).toBe(45_000);
+    // 序列关错一次扣 3 秒
+    const seqStage = touch.stages[1] as ResolvedSequenceStage;
+    cur = finishHackSequenceDisplay(cur);
+    const round = currentHackSequence(cur);
+    const wrongChar = Array.from(seqStage.alphabet).find((ch) => ch.toUpperCase() !== round[0]!.toUpperCase())!;
+    const seqWrong = inputHackSequenceChar(cur, wrongChar, seqStage);
+    expect(seqWrong.timeLeftMs).toBe(42_000);
+    // 进入数学关：67.5 秒；答错扣 5 秒；答对换题重置为 67.5 秒
+    let mathState: HackIntrusionState = {
+      ...cur,
+      sequenceFeedback: "correct",
+      stageCleared: true,
+    };
+    mathState = advanceHackStage(mathState, touch, makeRng(204));
+    expect(mathState.phase).toBe("math");
+    expect(mathState.timeLeftMs).toBe(67_500);
+    const mathStage = touch.stages[2] as ResolvedMathStage;
+    const q = mathState.mathQuestions[0]!;
+    const wrongAns = "zz"; // 非数字/非十六进制：必然判错
+    const mathWrong = submitHackMathAnswer(setHackMathInput(mathState, wrongAns), mathStage);
+    expect(mathWrong.timeLeftMs).toBe(62_500);
+    const mathRight = submitHackMathAnswer(setHackMathInput(mathState, q.answer), mathStage);
+    const nextQ = advanceHackMathQuestion(mathRight, mathStage);
+    if (!nextQ.stageCleared) expect(nextQ.timeLeftMs).toBe(67_500);
+    // 超时判定：数学关 67.5 秒边界
+    const almost = tickHackIntrusion(mathState, 67_400);
+    expect(almost.failure).toBeNull();
+    const timeout = tickHackIntrusion(almost, 100);
+    expect(timeout.failure).toBe("math-timeout");
   });
 });

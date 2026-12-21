@@ -154,22 +154,36 @@ function expectRateLimited(
 }
 
 describe("限流纯逻辑：规则 / 路由匹配 / env 解析 / 滑动窗口", () => {
-  it("默认规则与规格一致：注册 5/10min、登录 10/10min、clue-email 3/10min、agent chat/walkthrough 20/min", () => {
+  it("默认规则与规格一致：注册 5/10min、登录 10/10min、重置请求 5/10min、重置确认 10/10min、clue-email 3/10min、agent chat/walkthrough 20/min", () => {
     expect(DEFAULT_RATE_LIMIT_RULES).toEqual({
       "accounts:register": { limit: 5, windowMs: 10 * 60 * 1000 },
       "accounts:login": { limit: 10, windowMs: 10 * 60 * 1000 },
+      "accounts:password-reset-request": { limit: 5, windowMs: 10 * 60 * 1000 },
+      "accounts:password-reset-confirm": { limit: 10, windowMs: 10 * 60 * 1000 },
       "players:clue-email": { limit: 3, windowMs: 10 * 60 * 1000 },
       "agent:chat": { limit: 20, windowMs: 60 * 1000 },
       "agent:walkthrough": { limit: 20, windowMs: 60 * 1000 },
     });
   });
 
-  it("resolveRateLimitBucket 仅匹配 5 个受限 POST 路由（忽略大小写与单个末尾斜杠）", () => {
+  it("resolveRateLimitBucket 仅匹配受限 POST 路由（忽略大小写与单个末尾斜杠）", () => {
     expect(resolveRateLimitBucket("POST", "/api/accounts/register")).toBe("accounts:register");
     expect(resolveRateLimitBucket("POST", "/api/accounts/register/")).toBe("accounts:register");
     expect(resolveRateLimitBucket("post", "/API/Accounts/Register")).toBe("accounts:register");
     expect(resolveRateLimitBucket("POST", "/api/accounts/login")).toBe("accounts:login");
     expect(resolveRateLimitBucket("POST", "/api/accounts/login/")).toBe("accounts:login");
+    expect(resolveRateLimitBucket("POST", "/api/accounts/password-reset/request")).toBe(
+      "accounts:password-reset-request",
+    );
+    expect(resolveRateLimitBucket("POST", "/api/accounts/password-reset/request/")).toBe(
+      "accounts:password-reset-request",
+    );
+    expect(resolveRateLimitBucket("POST", "/api/accounts/password-reset/confirm")).toBe(
+      "accounts:password-reset-confirm",
+    );
+    expect(resolveRateLimitBucket("POST", "/api/accounts/password-reset/confirm/")).toBe(
+      "accounts:password-reset-confirm",
+    );
     expect(resolveRateLimitBucket("POST", "/api/players/p-1/clue-email")).toBe("players:clue-email");
     expect(resolveRateLimitBucket("POST", "/api/players/p-1/clue-email/")).toBe(
       "players:clue-email",
@@ -181,6 +195,9 @@ describe("限流纯逻辑：规则 / 路由匹配 / env 解析 / 滑动窗口", 
 
     // 非受限方法/路由
     expect(resolveRateLimitBucket("GET", "/api/accounts/login")).toBeNull();
+    expect(resolveRateLimitBucket("GET", "/api/accounts/p-1/email")).toBeNull();
+    expect(resolveRateLimitBucket("PUT", "/api/accounts/p-1/email")).toBeNull();
+    expect(resolveRateLimitBucket("GET", "/api/accounts/password-reset/request")).toBeNull();
     expect(resolveRateLimitBucket("GET", "/api/agent/walkthrough")).toBeNull();
     expect(resolveRateLimitBucket("PUT", "/api/players/p-1/state")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/players")).toBeNull();
@@ -188,6 +205,7 @@ describe("限流纯逻辑：规则 / 路由匹配 / env 解析 / 滑动窗口", 
     expect(resolveRateLimitBucket("POST", "/api/players/p-1/clue-email/extra")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/accounts/register/extra")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/accounts/unknown")).toBeNull();
+    expect(resolveRateLimitBucket("POST", "/api/accounts/password-reset/request/extra")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/agent/chat/extra")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/agent/walkthrough/extra")).toBeNull();
     expect(resolveRateLimitBucket("POST", "/api/health")).toBeNull();

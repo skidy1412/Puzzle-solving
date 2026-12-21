@@ -12,6 +12,7 @@ import { evaluateCleanupDrop, requiredCleanupFileIds } from "../lib/cleanup";
 import { getDesktopEntries } from "../lib/files";
 import { findPendingGlitch } from "../lib/glitch";
 import { evaluateMergeDrop, isMergeDone, mergeSuccessFlag } from "../lib/merge";
+import { isTouchDevice, pickDropTarget, readDeviceSnapshot, type DropRect } from "../lib/mobile";
 import {
   getJumpPcAction,
   getJumpPcCloseLabel,
@@ -36,6 +37,7 @@ import { useGameStore } from "../state/gameStore";
 import { resetAllProgress, resetCurrentChapter, switchToAuth } from "../state/sessions";
 import { useUiStore } from "../state/uiStore";
 import { AdPopup } from "./AdPopup";
+import { AccountEmailDialog, subscribeAccountEmailDialogOpen } from "./AccountEmailDialog";
 import { ArchiveDialog } from "./ArchiveDialog";
 import { ConfirmResetDialog } from "./ConfirmResetDialog";
 import { ConfirmSwitchAccountDialog } from "./ConfirmSwitchAccountDialog";
@@ -99,7 +101,11 @@ export function Desktop(): ReactElement {
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [jumpPcInfoOpen, setJumpPcInfoOpen] = useState(false);
+  const [accountEmailOpen, setAccountEmailOpen] = useState(false);
   const twistAutoRef = useRef(false);
+
+  // §23.3：开始菜单【账号与邮箱】点击请求（StartMenu 位于 Taskbar 内，通过订阅转发到此处打开弹窗）
+  useEffect(() => subscribeAccountEmailDialogOpen(() => setAccountEmailOpen(true)), []);
 
   const account =
     content && chapter?.currentAccountId
@@ -301,6 +307,52 @@ export function Desktop(): ReactElement {
     }
   };
 
+  /**
+   * T-455（§22.2）：触屏拖拽落点判定——按桌面图标当前 DOM 矩形命中（外扩 8px 方便手指），
+   * 仅把当前规则允许的落点（其他文件图标 / 清理倒计时中的 A: 软盘）作为候选。
+   */
+  const findTouchDropTarget = (sourceId: string, x: number, y: number): string | null => {
+    const sourceIsCleanupFile = cleanupRunning && cleanupRequired.includes(sourceId);
+    const candidateIds = new Set<string>();
+    for (const entry of entries) {
+      if (entry.id === sourceId) continue;
+      const isFileTarget = entry.kind === "file";
+      const isCleanupTarget =
+        sourceIsCleanupFile && entry.kind === "special" && entry.special === cleanupTargetId;
+      if (isFileTarget || isCleanupTarget) candidateIds.add(entry.id);
+    }
+    if (candidateIds.size === 0 || typeof document === "undefined") return null;
+    const rects: DropRect[] = [];
+    const nodes = document.querySelectorAll<HTMLElement>(".xp-desktop-icons [data-desktop-icon-id]");
+    nodes.forEach((node) => {
+      const id = node.dataset.desktopIconId;
+      if (!id || !candidateIds.has(id)) return;
+      const rect = node.getBoundingClientRect();
+      rects.push({ id, left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+    });
+    return pickDropTarget(x, y, rects, sourceId, 8);
+  };
+
+  const handleTouchDragStart = (id: string): void => {
+    handleDragStart(id);
+  };
+
+  const handleTouchDragMove = (id: string, x: number, y: number): void => {
+    const target = findTouchDropTarget(id, x, y);
+    setDragOverId((current) => (current === target ? current : target));
+  };
+
+  const handleTouchDragEnd = (sourceId: string, x: number, y: number): void => {
+    const target = findTouchDropTarget(sourceId, x, y);
+    if (target) {
+      handleIconDrop(target, sourceId);
+    } else {
+      handleDragEnd();
+    }
+  };
+
+  const touchMode = isTouchDevice(readDeviceSnapshot());
+
   /** 合并进度到 100%：写 flags[merge.flag]=true（立即保存），roster.md 由 showIf 自动出现。 */
   const handleMergeProgressDone = (): void => {
     const flag = mergeSuccessFlag(content.merge);
@@ -350,6 +402,7 @@ export function Desktop(): ReactElement {
                 draggable={canDrag}
                 collected={collected}
                 dragOver={dragOverId === entry.id && canDropTarget}
+                touchMode={touchMode}
                 onSelect={setSelectedIconId}
                 onOpen={(id) => {
                   setSelectedIconId(null);
@@ -362,6 +415,15 @@ export function Desktop(): ReactElement {
                   const target = entries.find((item) => item.id === id);
                   if (target) setIconMenu({ x: event.clientX, y: event.clientY, entry: target });
                 }}
+                onLongPress={(id, x, y) => {
+                  setSelectedIconId(id);
+                  const target = entries.find((item) => item.id === id);
+                  if (target) setIconMenu({ x, y, entry: target });
+                }}
+                onTouchDragStart={canDrag ? handleTouchDragStart : undefined}
+                onTouchDragMove={canDrag ? handleTouchDragMove : undefined}
+                onTouchDragEnd={canDrag ? handleTouchDragEnd : undefined}
+                onTouchDragCancel={canDrag ? handleDragEnd : undefined}
                 onDragStart={canDrag ? handleDragStart : undefined}
                 onDragOver={canDropTarget ? setDragOverId : undefined}
                 onDragLeave={(id) => {
@@ -396,6 +458,7 @@ export function Desktop(): ReactElement {
       {/* M2 v0.3（10.3）：章末清理倒计时浮窗（非阻塞）+ 超时重试弹窗 */}
       <CleanupWindow />
       {adPopupOpen && <AdPopup onClose={closeAdPopup} />}
+      {accountEmailOpen && <AccountEmailDialog onClose={() => setAccountEmailOpen(false)} />}
       {lockPrompt && <LockPromptDialog file={lockPrompt} onClose={closeLockPrompt} />}
       {propertiesFile && <FilePropertiesDialog file={propertiesFile} onClose={closeProperties} />}
       {archivePrompt && <ArchiveDialog file={archivePrompt} onClose={closeArchivePrompt} />}

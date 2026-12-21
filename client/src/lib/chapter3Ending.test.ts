@@ -22,6 +22,7 @@ import {
   NEWS_SEARCHED_FLAG,
   bridgeRevisedFlags,
   bridgeSelectionCanonical,
+  applyBridgeTouchKey,
   canReviseBridge,
   classifyArchiveLine,
   classifyBridgeChannel,
@@ -43,12 +44,14 @@ import {
   resolveBridgeOptionIds,
   resolveBridgePuzzleId,
   resolveBridgeSubmittedFlag,
+  resolveBridgeTouchKeys,
   resolveEndingTier,
   resolveEndingTierIds,
   resolveNewsBody,
   resolveNewsTitle,
   resolveScoreThresholds,
   splitArchiveLineValue,
+  toggleArchiveReveal,
   toggleBridgeSelection,
   withNewsSearched,
   type EndingStorageLike,
@@ -520,5 +523,48 @@ describe("flag 名解析与常量", () => {
     expect(COMMIT_SEEN_FLAG).toBe("commitSeen");
     expect(ENDING_SEEN_FLAG).toBe("endingSeen");
     expect(CLOSING_SEEN_FLAG).toBe("closingSeen");
+  });
+});
+
+describe("触屏辅助键与档案屏涂黑切换（T-456 / §22.2）", () => {
+  it("resolveBridgeTouchKeys：依选项 id 生成字母键并追加 + / 退格 / 清空；缺省 A–D", () => {
+    expect(resolveBridgeTouchKeys(["A", "B", "C", "D"])).toEqual(["A", "B", "C", "D", "+", "退格", "清空"]);
+    expect(resolveBridgeTouchKeys(null)).toEqual(["A", "B", "C", "D", "+", "退格", "清空"]);
+    expect(resolveBridgeTouchKeys(["b", "A", "B", "AB", ""])).toEqual(["B", "A", "+", "退格", "清空"]);
+  });
+
+  it("applyBridgeTouchKey：点击追加字母与 +、退格删除末尾、清空归零，不自动提交", () => {
+    let value = "";
+    value = applyBridgeTouchKey(value, "A");
+    expect(value).toBe("A");
+    value = applyBridgeTouchKey(value, "+");
+    expect(value).toBe("A+");
+    value = applyBridgeTouchKey(value, "B");
+    expect(value).toBe("A+B");
+    // 结果可被既有校验解析（不改校验规则）
+    const parsed = normalizeBridgeInput(value);
+    expect(parsed).toEqual({ ok: true, canonical: "A+B" });
+    value = applyBridgeTouchKey(value, "退格");
+    expect(value).toBe("A+");
+    value = applyBridgeTouchKey(value, "清空");
+    expect(value).toBe("");
+  });
+
+  it("applyBridgeTouchKey：非法键/不在选项内/超长保持原值", () => {
+    expect(applyBridgeTouchKey("A", "Z")).toBe("A");
+    expect(applyBridgeTouchKey("A", "Z", ["A", "B", "C", "D"])).toBe("A");
+    expect(applyBridgeTouchKey("A", "x")).toBe("A");
+    expect(applyBridgeTouchKey("A", "其他")).toBe("A");
+    expect(applyBridgeTouchKey("", "退格")).toBe("");
+    expect(applyBridgeTouchKey("A+B", "C", ["A", "B", "C", "D"], 3)).toBe("A+B");
+    // 不自动提交：仅追加，不产生校验结果
+    expect(typeof applyBridgeTouchKey("A", "+")).toBe("string");
+  });
+
+  it("toggleArchiveReveal：点击同一处收起、点击另一处切换、点别处（传 null）收起", () => {
+    expect(toggleArchiveReveal(null, "name")).toBe("name");
+    expect(toggleArchiveReveal("name", "name")).toBeNull();
+    expect(toggleArchiveReveal("name", "remark")).toBe("remark");
+    expect(toggleArchiveReveal("remark", "remark")).toBeNull();
   });
 });

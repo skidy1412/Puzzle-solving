@@ -217,3 +217,20 @@ describe("T-444 启动首屏注册提醒（§20）", () => {
     expect(html).not.toContain("xp-auth-reminder");
   });
 });
+
+describe("T-459 §23.3 auth 阶段注册页选填邮箱", () => {
+  it("auth 阶段（已看过提醒）注册页渲染选填邮箱输入", () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === AUTH_REMINDER_STORAGE_KEY ? "1" : null),
+        setItem: () => undefined,
+        removeItem: () => undefined,
+      },
+    });
+    setGame("auth", ch1Content);
+    const html = renderToStaticMarkup(createElement(App));
+    expect(html).toContain("邮箱（用于找回密码）");
+    expect(html).toContain('id="xp-auth-email"');
+    expect(html).toContain('type="email"');
+  });
+});

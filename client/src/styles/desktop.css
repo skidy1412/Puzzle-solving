@@ -686,3 +686,223 @@
 .xp-reset-option .xp-btn {
   flex: 0 0 auto;
 }
+
+/* ============================================================
+   T-455 / ARCHITECTURE §22：手机端桌面、任务栏、窗口、开始菜单
+   ============================================================ */
+
+.is-touch .xp-desktop {
+  height: var(--xp-vh, 100vh);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.is-touch .xp-taskbar {
+  flex: 0 0 calc(var(--xp-taskbar-h) + env(safe-area-inset-bottom));
+  height: calc(var(--xp-taskbar-h) + env(safe-area-inset-bottom));
+  padding: 3px 4px calc(3px + env(safe-area-inset-bottom));
+}
+
+.is-touch .xp-start-button {
+  height: 36px;
+  padding: 0 12px 0 8px;
+}
+
+.is-touch .xp-task-button {
+  height: 36px;
+}
+
+.is-touch .xp-tray-wrap {
+  height: 36px;
+}
+
+.is-touch .xp-tray-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.is-touch .xp-tray-clock {
+  min-width: 48px;
+}
+
+.is-touch .xp-volpanel {
+  bottom: calc(100% + 4px);
+  width: 236px;
+  padding: 10px 12px;
+}
+
+.is-touch .xp-volpanel-mute {
+  min-height: 36px;
+}
+
+/* 桌面图标：触屏手势（tap / 长按 / 拖拽）与横屏紧凑间距 */
+.is-touch .xp-desktop-icon {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.is-mobile-landscape .xp-desktop-icons {
+  top: 4px;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  gap: 2px;
+  max-width: none;
+}
+
+.is-mobile-landscape .xp-desktop-icon {
+  width: 82px;
+  padding: 3px 2px;
+  gap: 2px;
+}
+
+.is-mobile-landscape .xp-desktop-icon-glyph svg {
+  width: 34px;
+  height: 34px;
+}
+
+.is-mobile-landscape .xp-desktop-icon-label {
+  max-width: 80px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.is-touch .xp-desktop-icon-badge {
+  font-size: 11px;
+}
+
+/* 窗口：最大化填满桌面区域（任务栏上方），非最大化也不超出桌面区域 */
+.is-mobile-landscape .xp-window:not(.is-maximized) {
+  max-width: calc(100% - 8px);
+  max-height: calc(100% - 8px);
+}
+
+.is-mobile-landscape .xp-window.is-maximized {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+.is-touch .xp-window > .xp-titlebar {
+  min-height: var(--xp-titlebar-h);
+}
+
+/* 任务栏横屏紧凑 */
+.is-mobile-landscape .xp-taskbar-scene {
+  max-width: 120px;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 6px;
+}
+
+.is-mobile-landscape .xp-taskbar-windows {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.is-mobile-landscape .xp-taskbar-windows::-webkit-scrollbar {
+  display: none;
+}
+
+.is-mobile-landscape .xp-task-button {
+  flex: 0 1 150px;
+  min-width: 64px;
+}
+
+/* 开始菜单：触屏下子菜单改为文档流展开，整体可滚动 */
+.is-touch .xp-startmenu {
+  bottom: calc(100% + 4px);
+  max-width: calc(var(--xp-vw, 100vw) - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);
+  max-height: calc(var(--xp-vh, 100vh) - var(--xp-taskbar-h) - env(safe-area-inset-bottom) - 12px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-touch .xp-startmenu-item {
+  min-height: 34px;
+  padding: 5px 8px;
+}
+
+.is-touch .xp-startmenu-submenu-wrap {
+  position: static;
+}
+
+.is-touch .xp-startmenu-submenu {
+  position: static;
+  width: 100%;
+  margin: 2px 0 4px;
+  box-shadow: none;
+}
+
+.is-touch .xp-startmenu-chapter-lock {
+  font-size: 12px;
+}
+
+/* 中奖弹窗 / 重置确认 / 轻提示 */
+.is-mobile-landscape .xp-ad-top {
+  gap: 10px;
+}
+
+.is-mobile-landscape .xp-ad-headline {
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-ad-actions {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-reset-option {
+  padding: 6px;
+  gap: 8px;
+}
+
+.is-touch .xp-notice-toast {
+  bottom: calc(var(--xp-taskbar-h) + env(safe-area-inset-bottom) + 8px);
+  max-width: calc(var(--xp-vw, 100vw) - 24px);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.is-touch .xp-save-toast {
+  right: max(8px, env(safe-area-inset-right));
+  bottom: calc(var(--xp-taskbar-h) + env(safe-area-inset-bottom) + 8px);
+  max-width: calc(var(--xp-vw, 100vw) - 16px);
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-desktop-return-2026 {
+  min-height: 36px;
+}
+
+/* 清理倒计时浮窗：避开安全区，横屏不遮挡左侧桌面图标 */
+.is-touch .xp-cleanup-window {
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  width: 280px;
+  max-width: calc(var(--xp-vw, 100vw) - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px);
+}
+
+.is-mobile-landscape .xp-cleanup-window {
+  width: 260px;
+}
+
+.is-mobile-landscape .xp-cleanup-body {
+  padding: 7px 8px 8px;
+}
+
+/* 合并动画覆盖层 */
+.is-touch .xp-merge-overlay {
+  height: var(--xp-vh, 100vh);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}

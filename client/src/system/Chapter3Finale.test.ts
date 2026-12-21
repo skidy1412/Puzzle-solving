@@ -86,10 +86,11 @@ vi.mock("../state/uiStore", () => ({
 }));
 
 import { ArchiveScreen } from "./Chapter3Archive";
-import { BridgeFlow } from "./Chapter3Bridge";
+import { BridgeFlow, BridgeTouchKeypad } from "./Chapter3Bridge";
 import { CatCrossOverlay } from "./Chapter3CatCross";
 import { EndingFlow, RepoView } from "./Chapter3EndingFlow";
 import { Chapter3Finale } from "./Chapter3Finale";
+import { resolveBridgeTouchKeys } from "../lib/chapter3Ending";
 import { buildCommitEntries, resolveEndingPageDisplay, searchEndingPages } from "../lib/endingSearch";
 import { getAccountFiles } from "../lib/files";
 
@@ -729,5 +730,66 @@ describe("T-417 BUG-416-02 猫.exe showIf 内容过滤与结局层直取", () =>
     const flags: Flags = { testArchiveFlag: "named", claudeSeen: true, commitSeen: true };
     const html = render(createElement(EndingFlow, { content: gatedContent, ending, bridge, flags }));
     expect(html).toContain("猫.exe");
+  });
+});
+
+describe("T-456 触屏适配 SSR（§22：触屏单击打开 / 外发通道辅助键 / 档案屏浮字结构）", () => {
+  function stubTouchEnvironment(): void {
+    vi.stubGlobal("window", {
+      innerWidth: 844,
+      innerHeight: 390,
+      visualViewport: { width: 844, height: 390 },
+      matchMedia: (query: string) => ({ matches: query === "(pointer: coarse)" }),
+    });
+    vi.stubGlobal("navigator", { maxTouchPoints: 5 });
+  }
+
+  it("EndingFlow 触屏：图标文案改为点击打开（桌面端仍双击）", () => {
+    try {
+      stubTouchEnvironment();
+      const flags: Flags = {
+        testArchiveFlag: "named",
+        claudeSeen: true,
+        commitSeen: true,
+        closingSeen: true,
+        clueEmailSent: true,
+      };
+      const html = render(createElement(EndingFlow, { content, ending, bridge, flags }));
+      expect(html).toContain("点击打开");
+      expect(html).not.toContain("双击打开");
+      expect(html).toContain("猫.exe（点击打开）");
+      expect(html).toContain("邮件（点击打开）");
+      expect(html).toContain("xp-2026-cat-exe");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    // 恢复桌面端渲染：仍为双击打开
+    const desktopHtml = render(createElement(EndingFlow, { content, ending, bridge, flags: { testArchiveFlag: "named", claudeSeen: true } }));
+    expect(desktopHtml).toContain("双击打开");
+  });
+
+  it("BridgeTouchKeypad：渲染 A/B/C/D/+/退格/清空 七个可点按钮（type=button，不自动提交）", () => {
+    const keys = resolveBridgeTouchKeys(["A", "B", "C", "D"]);
+    const html = render(createElement(BridgeTouchKeypad, { keys, onKey: () => undefined }));
+    expect(html).toContain("xp-bridge-touchkeys");
+    for (const key of ["A", "B", "C", "D", "+", "退格", "清空"]) {
+      expect(html).toContain(`>${key}</button>`);
+    }
+    expect((html.match(/type="button"/g) ?? []).length).toBe(7);
+    // 禁用态（提交中）仍只渲染按钮，不含提交动作
+    const disabledHtml = render(createElement(BridgeTouchKeypad, { keys, disabled: true, onKey: () => undefined }));
+    expect((disabledHtml.match(/disabled=""/g) ?? []).length).toBe(7);
+  });
+
+  it("ArchiveScreen 触屏：涂黑处带 aria-expanded 初始为 false，不具备 is-revealed", () => {
+    try {
+      stubTouchEnvironment();
+      const html = render(createElement(ArchiveScreen, { archive: ending.archive }));
+      expect(html).toContain("xp-archive-redact");
+      expect(html).toContain('aria-expanded="false"');
+      expect(html).not.toContain("is-revealed");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

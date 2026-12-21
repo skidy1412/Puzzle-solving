@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   mysqlAccessDenied,
+  navigateHistory,
   parseShellCommand,
   unknownCommandMessage,
 } from "./terminalEngine";
@@ -47,5 +48,24 @@ describe("提示文案", () => {
     expect(mysqlAccessDenied("")).toBe(
       "ERROR 1045 (28000): Access denied for user ''@'localhost' (using password: YES)",
     );
+  });
+});
+
+describe("T-455 终端历史导航（键盘与触屏按钮共用）", () => {
+  it("up：无历史不变；首次跳到最新；继续上移并在最早的命令处停住", () => {
+    expect(navigateHistory([], null, "up")).toEqual({ historyIndex: null, input: null });
+    expect(navigateHistory(["help", "cls"], null, "up")).toEqual({ historyIndex: 1, input: "cls" });
+    expect(navigateHistory(["help", "cls"], 1, "up")).toEqual({ historyIndex: 0, input: "help" });
+    expect(navigateHistory(["help", "cls"], 0, "up")).toEqual({ historyIndex: 0, input: "help" });
+  });
+
+  it("down：未在浏览时不变；下移到最新之后清空输入并回到当前输入", () => {
+    expect(navigateHistory(["help", "cls"], null, "down")).toEqual({ historyIndex: null, input: null });
+    expect(navigateHistory(["help", "cls"], 0, "down")).toEqual({ historyIndex: 1, input: "cls" });
+    expect(navigateHistory(["help", "cls"], 1, "down")).toEqual({ historyIndex: null, input: "" });
+  });
+
+  it("空字符串历史项也能安全返回空文本而不返回 null", () => {
+    expect(navigateHistory([""], null, "up")).toEqual({ historyIndex: 0, input: "" });
   });
 });

@@ -12,6 +12,14 @@ import { WORK_LOGS_READ_FLAG, getOpenedWorkLogDate, withWorkLogRead } from "../l
 import { canRunReturnProgram, isReturnProgramFile } from "../lib/returnFlow";
 import { resolveHackConsoleConfig } from "../lib/hackIntrusion";
 import { resolveWhiteCatOpenMode } from "../lib/whiteCat";
+import {
+  TOUCH_TASKBAR_HEIGHT,
+  computeMobileWindowRect,
+  getViewportSize,
+  isMobileLandscape,
+  isTouchDevice,
+  readDeviceSnapshot,
+} from "../lib/mobile";
 import { currentFlags, useGameStore } from "./gameStore";
 
 /**
@@ -280,19 +288,61 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     const dedupeKey = options.dedupeKey ?? `${options.app}:singleton`;
     const existing = windows.find((win) => win.dedupeKey === dedupeKey);
     if (existing) {
+      // T-455（§22.1）：手机横屏下复用已有窗口时同样铺满桌面区域（不把已最大化窗口切回还原态）
+      if (isMobileLandscape(readDeviceSnapshot()) && !existing.maximized) {
+        set({
+          windows: windows.map((win) =>
+            win.id === existing.id ? { ...win, maximized: true, minimized: false, z: nextZ } : win,
+          ),
+          nextZ: nextZ + 1,
+          activeWindowId: existing.id,
+        });
+        return;
+      }
       get().restoreWindow(existing.id);
       return;
     }
 
-    const viewportW = typeof window !== "undefined" ? window.innerWidth : 1280;
-    const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
-    const desktopH = Math.max(360, viewportH - TASKBAR_HEIGHT);
     const defaults = DEFAULT_SIZE_BY_APP[options.app];
-    const width = Math.min(options.width ?? defaults.width, Math.max(320, viewportW - 24));
-    const height = Math.min(options.height ?? defaults.height, Math.max(260, desktopH - 16));
-    const offset = windows.length % 6;
-    const x = Math.max(8, Math.min(viewportW - width - 8, 56 + offset * 28));
-    const y = Math.max(8, Math.min(desktopH - height - 8, 28 + offset * 24));
+    const snapshot = readDeviceSnapshot();
+    let x: number;
+    let y: number;
+    let width: number;
+    let height: number;
+    let maximized = false;
+
+    if (isMobileLandscape(snapshot)) {
+      // T-455（§22.1）：手机横屏下窗口自动铺满/最大化桌面区域，且不超出视口。
+      const viewport = getViewportSize();
+      const rect = computeMobileWindowRect(viewport, TOUCH_TASKBAR_HEIGHT, {
+        width: options.width ?? defaults.width,
+        height: options.height ?? defaults.height,
+      });
+      x = rect.x;
+      y = rect.y;
+      width = rect.width;
+      height = rect.height;
+      maximized = rect.maximized;
+    } else if (isTouchDevice(snapshot)) {
+      // 触屏竖屏：不自动最大化，但保证窗口（含还原矩形）不超出视口，避免横向溢出。
+      const viewportW = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
+      const desktopH = Math.max(1, viewportH - TOUCH_TASKBAR_HEIGHT);
+      width = Math.min(options.width ?? defaults.width, Math.max(1, viewportW - 16));
+      height = Math.min(options.height ?? defaults.height, Math.max(1, desktopH - 8));
+      const offset = windows.length % 6;
+      x = Math.max(8, Math.min(viewportW - width - 8, 16 + offset * 16));
+      y = Math.max(4, Math.min(desktopH - height - 4, 16 + offset * 16));
+    } else {
+      const viewportW = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
+      const desktopH = Math.max(360, viewportH - TASKBAR_HEIGHT);
+      width = Math.min(options.width ?? defaults.width, Math.max(320, viewportW - 24));
+      height = Math.min(options.height ?? defaults.height, Math.max(260, desktopH - 16));
+      const offset = windows.length % 6;
+      x = Math.max(8, Math.min(viewportW - width - 8, 56 + offset * 28));
+      y = Math.max(8, Math.min(desktopH - height - 8, 28 + offset * 24));
+    }
 
     windowSeq += 1;
     const id = `win-${windowSeq}`;
@@ -306,7 +356,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
       width,
       height,
       minimized: false,
-      maximized: false,
+      maximized,
       z: nextZ,
       dedupeKey,
       payload: options.payload ?? {},
@@ -467,16 +517,33 @@ export const useUiStore = create<UiStore>()((set, get) => ({
           : resolveWhiteCatOpenMode(content?.whiteCat, currentFlags());
     const { windows, nextZ } = get();
     const existing = windows.find((win) => win.dedupeKey === "white-cat");
+    const mobileLandscape = isMobileLandscape(readDeviceSnapshot());
     if (existing) {
       if (existing.payload.whiteCatMode === effectiveMode) {
         // 同模式：仅恢复/置顶，不重写 payload，避免重复启动播放
+        if (mobileLandscape && !existing.maximized) {
+          set({
+            windows: windows.map((win) =>
+              win.id === existing.id ? { ...win, maximized: true, minimized: false, z: nextZ } : win,
+            ),
+            nextZ: nextZ + 1,
+            activeWindowId: existing.id,
+          });
+          return;
+        }
         get().restoreWindow(existing.id);
         return;
       }
       set({
         windows: windows.map((win) =>
           win.id === existing.id
-            ? { ...win, minimized: false, z: nextZ, payload: { ...win.payload, whiteCatMode: effectiveMode } }
+            ? {
+                ...win,
+                minimized: false,
+                maximized: mobileLandscape ? true : win.maximized,
+                z: nextZ,
+                payload: { ...win.payload, whiteCatMode: effectiveMode },
+              }
             : win,
         ),
         nextZ: nextZ + 1,

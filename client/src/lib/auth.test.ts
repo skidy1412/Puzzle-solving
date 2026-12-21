@@ -3,10 +3,15 @@ import {
   ANONYMOUS_USERNAME,
   AUTH_ERROR_TEXT,
   AUTH_RULES_TEXT,
+  EMAIL_MAX_LENGTH,
+  RESET_CODE_PATTERN,
   authErrorMessage,
   resolveDisplayUsername,
+  validateEmail,
+  validateOptionalEmail,
   validatePassword,
   validatePasswordConfirm,
+  validateResetCode,
   validateUsername,
 } from "./auth";
 
@@ -87,5 +92,58 @@ describe("resolveDisplayUsername", () => {
     expect(resolveDisplayUsername(undefined)).toBe(ANONYMOUS_USERNAME);
     expect(resolveDisplayUsername(null)).toBe(ANONYMOUS_USERNAME);
     expect(resolveDisplayUsername("   ")).toBe(ANONYMOUS_USERNAME);
+  });
+});
+
+describe("T-459 §23 邮箱与验证码校验 / 错误文案", () => {
+  it("validateOptionalEmail：空串/空白视为未填写（返回空串）；合法邮箱 trim 后返回", () => {
+    expect(validateOptionalEmail(undefined)).toEqual({ ok: true, email: "" });
+    expect(validateOptionalEmail(null)).toEqual({ ok: true, email: "" });
+    expect(validateOptionalEmail("")).toEqual({ ok: true, email: "" });
+    expect(validateOptionalEmail("   ")).toEqual({ ok: true, email: "" });
+    expect(validateOptionalEmail("  alice@example.com  ")).toEqual({ ok: true, email: "alice@example.com" });
+    expect(validateOptionalEmail("a.b+tag@sub.example.cn")).toEqual({ ok: true, email: "a.b+tag@sub.example.cn" });
+  });
+
+  it("validateOptionalEmail：格式非法或超过 254 字符返回中文提示", () => {
+    for (const bad of ["abc", "a@b", "a@b.", "@example.com", "a b@example.com", "a@@b.com"]) {
+      const result = validateOptionalEmail(bad);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toBe("邮箱格式不正确");
+    }
+    const tooLong = `${"a".repeat(EMAIL_MAX_LENGTH)}@x.com`;
+    expect(validateOptionalEmail(tooLong).ok).toBe(false);
+  });
+
+  it("validateEmail：必填，空串同样提示“邮箱格式不正确”", () => {
+    expect(validateEmail("alice@example.com")).toEqual({ ok: true, email: "alice@example.com" });
+    const empty = validateEmail("   ");
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.error).toBe("邮箱格式不正确");
+    const bad = validateEmail("not-an-email");
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.error).toBe("邮箱格式不正确");
+  });
+
+  it("validateResetCode：仅 6 位数字通过（允许前后空白）", () => {
+    expect(RESET_CODE_PATTERN.test("000123")).toBe(true);
+    expect(validateResetCode("123456")).toEqual({ ok: true });
+    expect(validateResetCode(" 654321 ")).toEqual({ ok: true });
+    for (const bad of ["", "12345", "1234567", "12a456", "abcdef", "12 456"]) {
+      const result = validateResetCode(bad);
+      expect(result.ok).toBe(false);
+      if (result.ok === false) expect(result.error).toBe(AUTH_RULES_TEXT.resetCode);
+    }
+  });
+
+  it("authErrorMessage：邮箱/验证码/邮件服务/鉴权错误映射为中文文案", () => {
+    expect(authErrorMessage("INVALID_EMAIL", 400)).toBe("邮箱格式不正确");
+    expect(authErrorMessage("INVALID_CODE", 400)).toBe("验证码错误或已过期");
+    expect(authErrorMessage("MAIL_NOT_CONFIGURED", 503)).toBe("邮件服务未配置，暂时无法通过邮箱找回密码");
+    expect(authErrorMessage("MAIL_SEND_FAILED", 502)).toBe("验证码发送失败，请稍后再试");
+    expect(authErrorMessage("ACCOUNT_NOT_FOUND", 404)).toBe("账号不存在");
+    expect(authErrorMessage("PLAYER_NOT_FOUND", 404)).toBe("账号不存在");
+    expect(authErrorMessage("UNAUTHORIZED", 401)).toBe("登录状态已失效，请重新登录");
+    expect(authErrorMessage("RATE_LIMITED", 429)).toBe("请求过于频繁，请稍后再试");
   });
 });

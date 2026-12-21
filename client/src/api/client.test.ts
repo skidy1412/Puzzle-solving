@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
+  confirmPasswordReset,
+  getAccountEmail,
   getLeaderboards,
   loginAccount,
   registerAccount,
+  requestPasswordReset,
   resolveWalkthrough,
   sendClueEmail,
   submitSettlement,
+  updateAccountEmail,
 } from "./client";
 import type { WalkthroughRequest, WalkthroughResponse } from "./types";
 
@@ -256,5 +260,168 @@ describe("resolveWalkthrough（§21.1 煤球暗号攻略 POST /api/agent/walkthr
       status: 0,
       code: "NETWORK_ERROR",
     });
+  });
+});
+
+describe("T-459 §23.2 邮箱找回密码 / 账号邮箱接口", () => {
+  function mockFetchError(status: number, body: unknown): void {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status,
+        text: async () => JSON.stringify(body),
+      }),
+    );
+  }
+
+  it("registerAccount 带 email：请求体包含 trim 后的 email，无 Authorization", async () => {
+    const fetchMock = mockFetchOk({ playerId: "p1", token: "t1", username: "Alice" });
+    await registerAccount("Alice", "secret123", "  alice@example.com  ");
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/accounts/register");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(JSON.parse(init.body)).toEqual({
+      username: "Alice",
+      password: "secret123",
+      email: "alice@example.com",
+    });
+  });
+
+  it("registerAccount 空/空白 email：请求体不携带 email 字段（兼容旧调用）", async () => {
+    const fetchMock = mockFetchOk({ playerId: "p1", token: "t1", username: "Alice" });
+    await registerAccount("Alice", "secret123", "");
+    await registerAccount("Alice", "secret123", "   ");
+    await registerAccount("Alice", "secret123");
+    for (const call of fetchMock.mock.calls) {
+      expect(JSON.parse(call[1].body)).toEqual({ username: "Alice", password: "secret123" });
+    }
+  });
+
+  it("requestPasswordReset：POST /api/accounts/password-reset/request，body { username, email }，无 Authorization", async () => {
+    const fetchMock = mockFetchOk({ ok: true, message: "如果账号信息匹配，验证码已发送到绑定邮箱" });
+    const res = await requestPasswordReset("Alice", "alice@example.com");
+    expect(res).toEqual({ ok: true, message: "如果账号信息匹配，验证码已发送到绑定邮箱" });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/accounts/password-reset/request");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(init.headers["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(init.body)).toEqual({ username: "Alice", email: "alice@example.com" });
+  });
+
+  it("requestPasswordReset 错误：503 MAIL_NOT_CONFIGURED / 502 MAIL_SEND_FAILED / 429 RATE_LIMITED / 400 INVALID_EMAIL 保留 status 与 code", async () => {
+    const cases: Array<[number, string]> = [
+      [503, "MAIL_NOT_CONFIGURED"],
+      [502, "MAIL_SEND_FAILED"],
+      [429, "RATE_LIMITED"],
+      [400, "INVALID_EMAIL"],
+    ];
+    for (const [status, code] of cases) {
+      mockFetchError(status, { error: { code, message: "错误" } });
+      await expect(requestPasswordReset("Alice", "alice@example.com")).rejects.toMatchObject({
+        name: "ApiError",
+        status,
+        code,
+      });
+    }
+  });
+
+  it("confirmPasswordReset：POST /api/accounts/password-reset/confirm，body { username, code, newPassword }，返回新凭证", async () => {
+    const fetchMock = mockFetchOk({ playerId: "p1", token: "new-token", username: "Alice" });
+    const res = await confirmPasswordReset("Alice", "123456", "newpass1");
+    expect(res).toEqual({ playerId: "p1", token: "new-token", username: "Alice" });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/accounts/password-reset/confirm");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(JSON.parse(init.body)).toEqual({ username: "Alice", code: "123456", newPassword: "newpass1" });
+  });
+
+  it("confirmPasswordReset 错误：400 INVALID_CODE / 400 INVALID_PASSWORD / 429 映射为 ApiError", async () => {
+    mockFetchError(400, { error: { code: "INVALID_CODE", message: "验证码错误或已过期" } });
+    await expect(confirmPasswordReset("Alice", "000000", "newpass1")).rejects.toMatchObject({
+      status: 400,
+      code: "INVALID_CODE",
+    });
+    mockFetchError(400, { error: { code: "INVALID_PASSWORD", message: "密码长度需为 6-64 个字符" } });
+    await expect(confirmPasswordReset("Alice", "123456", "123")).rejects.toMatchObject({
+      status: 400,
+      code: "INVALID_PASSWORD",
+    });
+    mockFetchError(429, { error: { code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" } });
+    await expect(confirmPasswordReset("Alice", "123456", "newpass1")).rejects.toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+    });
+  });
+
+  it("getAccountEmail：GET /api/accounts/:playerId/email，Bearer 鉴权，playerId URL 编码；返回 email 可为 null", async () => {
+    const fetchMock = mockFetchOk({ username: "Alice", email: null });
+    const res = await getAccountEmail("p/1", "token-1");
+    expect(res).toEqual({ username: "Alice", email: null });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/accounts/p%2F1/email");
+    expect(init.method).toBe("GET");
+    expect(init.headers.Authorization).toBe("Bearer token-1");
+    expect(init.body).toBeUndefined();
+
+    // 带邮箱返回
+    mockFetchOk({ username: "Alice", email: "alice@example.com" });
+    await expect(getAccountEmail("p1", "token-1")).resolves.toEqual({
+      username: "Alice",
+      email: "alice@example.com",
+    });
+  });
+
+  it("getAccountEmail 错误：401 UNAUTHORIZED / 404 ACCOUNT_NOT_FOUND", async () => {
+    mockFetchError(401, { error: { code: "UNAUTHORIZED", message: "身份凭证无效" } });
+    await expect(getAccountEmail("p1", "bad")).rejects.toMatchObject({ status: 401, code: "UNAUTHORIZED" });
+
+    mockFetchError(404, { error: { code: "ACCOUNT_NOT_FOUND", message: "账号不存在" } });
+    await expect(getAccountEmail("anon", "tok")).rejects.toMatchObject({
+      status: 404,
+      code: "ACCOUNT_NOT_FOUND",
+    });
+  });
+
+  it("updateAccountEmail：PUT /api/accounts/:playerId/email，Bearer 鉴权，body { email }", async () => {
+    const fetchMock = mockFetchOk({ ok: true, email: "alice@example.com" });
+    const res = await updateAccountEmail("p/1", "token-1", "alice@example.com");
+    expect(res).toEqual({ ok: true, email: "alice@example.com" });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/accounts/p%2F1/email");
+    expect(init.method).toBe("PUT");
+    expect(init.headers.Authorization).toBe("Bearer token-1");
+    expect(init.headers["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(init.body)).toEqual({ email: "alice@example.com" });
+  });
+
+  it("updateAccountEmail 错误：400 INVALID_EMAIL / 401 UNAUTHORIZED / 429 RATE_LIMITED", async () => {
+    mockFetchError(400, { error: { code: "INVALID_EMAIL", message: "邮箱格式不正确" } });
+    await expect(updateAccountEmail("p1", "t1", "bad")).rejects.toMatchObject({
+      status: 400,
+      code: "INVALID_EMAIL",
+    });
+    mockFetchError(401, { error: { code: "UNAUTHORIZED", message: "缺少或无效的身份凭证" } });
+    await expect(updateAccountEmail("p1", "", "alice@example.com")).rejects.toMatchObject({
+      status: 401,
+      code: "UNAUTHORIZED",
+    });
+    mockFetchError(429, { error: { code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" } });
+    await expect(updateAccountEmail("p1", "t1", "alice@example.com")).rejects.toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+    });
+  });
+
+  it("网络不可达：新接口抛出 NETWORK_ERROR（status 0）", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    await expect(requestPasswordReset("Alice", "alice@example.com")).rejects.toMatchObject({
+      status: 0,
+      code: "NETWORK_ERROR",
+    });
+    await expect(getAccountEmail("p1", "t1")).rejects.toMatchObject({ status: 0, code: "NETWORK_ERROR" });
   });
 });

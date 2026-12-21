@@ -413,3 +413,137 @@ input[type="range"] {
 input[type="checkbox"] {
   accent-color: #000080;
 }
+
+/* ============================================================
+   T-455 / ARCHITECTURE §22：手机端适配（通用控件、弹窗、安全区）
+   仅由 html.is-touch / html.is-mobile-landscape / html.is-mobile-portrait 命中；
+   桌面端（无触屏）不加这些 class，外观与行为完全不变。
+   ============================================================ */
+
+html.is-touch {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --xp-titlebar-h: 38px;
+  --xp-taskbar-h: 44px;
+}
+
+/* 触屏可点区域：主要按钮 ≥36px，小按钮 ≥34px */
+.is-touch button,
+.is-touch .xp-btn {
+  touch-action: manipulation;
+}
+
+.is-touch .xp-btn {
+  min-height: 36px;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.is-touch .xp-btn-small {
+  min-height: 34px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.is-touch .xp-btn:active:not(:disabled),
+.is-touch .xp-btn.is-pressed {
+  padding-top: 4px;
+  padding-bottom: 2px;
+}
+
+.is-touch .xp-linkbtn {
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.is-touch input[type="checkbox"],
+.is-touch input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+}
+
+.is-touch input[type="range"] {
+  min-height: 28px;
+}
+
+/* 标题栏按钮触屏加大（24px 标题栏变量已提升到 38px） */
+.is-touch .xp-titlebar-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.is-touch .xp-titlebar-title {
+  font-size: 13px;
+}
+
+/* 弹窗：动态视口高度、内部滚动、安全区避让 */
+.is-touch .xp-modal-backdrop {
+  height: var(--xp-vh, 100vh);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+
+.is-touch .xp-dialog {
+  max-width: calc(var(--xp-vw, 100vw) - 16px);
+  max-height: calc(var(--xp-vh, 100vh) - 16px);
+}
+
+.is-touch .xp-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-dialog-body {
+  padding: 10px 12px;
+}
+
+.is-touch .xp-modal-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.is-mobile-landscape .xp-modal-actions {
+  margin-top: 10px;
+}
+
+.is-mobile-landscape .xp-dialog-body .xp-field {
+  margin-bottom: 6px;
+}
+
+/* iOS Safari：聚焦字号 <16px 的输入框会自动放大页面 → 粗指针/触屏下统一 16px */
+@media (pointer: coarse) {
+  html.is-touch input,
+  html.is-touch textarea,
+  html.is-touch select,
+  html.is-touch .xp-input,
+  html.is-touch .xp-textarea,
+  html.is-touch .xp-notepad-text,
+  html.is-touch .xp-term-input {
+    font-size: 16px;
+  }
+}
+
+.is-touch input,
+.is-touch textarea,
+.is-touch select,
+.is-touch .xp-input,
+.is-touch .xp-textarea {
+  min-height: 36px;
+}
+
+.is-touch .xp-textarea {
+  min-height: 72px;
+}
+
+/* 竖屏：不加旋转提示，仅保证不横向溢出 */
+.is-mobile-portrait .xp-dialog {
+  max-width: calc(var(--xp-vw, 100vw) - 12px);
+}
+
+.is-mobile-portrait .xp-login-screen {
+  overflow-x: hidden;
+}

@@ -2420,3 +2420,635 @@
   font-weight: bold;
   user-select: none;
 }
+
+/* ============================================================
+   T-455 / ARCHITECTURE §22：常用应用（文件/文本/图片/终端/邮件/浏览器/仓库/搜索/值班表/白猫/程序）与对话框
+   ============================================================ */
+
+/* ---------- 文件管理器 ---------- */
+.is-touch .xp-explorer-toolbar {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+}
+
+.is-touch .xp-explorer-address {
+  flex: 1 1 110px;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+
+.is-touch .xp-explorer-header,
+.is-touch .xp-explorer-row {
+  grid-template-columns: minmax(100px, 1fr) 56px 58px;
+  gap: 6px;
+  padding: 0 6px;
+}
+
+.is-touch .xp-explorer-row {
+  height: 36px;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+}
+
+.is-touch .xp-explorer-header {
+  flex-basis: 26px;
+  height: 26px;
+}
+
+.is-touch .xp-explorer-rows {
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-explorer-lock {
+  font-size: 12px;
+}
+
+.is-touch .xp-explorer-status {
+  padding: 3px 8px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-explorer-dateform {
+  padding: 4px 6px;
+  gap: 4px;
+}
+
+.is-touch .xp-explorer-date-input {
+  width: 108px;
+  height: 36px;
+}
+
+.is-touch .xp-explorer-datebtn {
+  height: 36px;
+  min-height: 36px;
+}
+
+.is-touch .xp-explorer-ghostbtn {
+  min-height: 34px;
+}
+
+.is-touch .xp-ghost-dates {
+  gap: 6px;
+}
+
+.is-touch .xp-ghost-date {
+  min-height: 40px;
+}
+
+.is-mobile-portrait .xp-ghost-dates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- 文本查看器 ---------- */
+.is-touch .xp-textviewer-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.is-touch .xp-textviewer-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-touch .xp-textviewer-content {
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-mobile-landscape .xp-textviewer-content {
+  padding: 8px 10px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.is-mobile-landscape .xp-textviewer-ghost-reveal,
+.is-mobile-landscape .xp-textviewer-sys-events {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* ---------- 图片查看器 ---------- */
+.is-touch .xp-imageviewer-toolbar {
+  padding: 4px 6px;
+  gap: 4px;
+}
+
+.is-touch .xp-imageviewer-controls {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.is-touch .xp-imageviewer-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-touch .xp-imageviewer-stage {
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-mobile-landscape .xp-imageviewer-footer {
+  max-height: 56px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* ---------- 终端 ---------- */
+.is-touch .xp-terminal {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-mobile-landscape .xp-terminal {
+  padding: 6px 8px 10px;
+}
+
+/* 触屏下 ASCII 表格/长行保持等宽对齐，仅在终端输出区内部横向滚动 */
+.is-touch .xp-terminal-output {
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-term-line {
+  white-space: pre;
+  word-break: normal;
+  width: max-content;
+  min-width: 100%;
+}
+
+.is-touch .xp-terminal-inputrow {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-height: 30px;
+}
+
+.is-touch .xp-terminal-inputrow .xp-term-input {
+  min-width: 60px;
+}
+
+.is-touch .xp-term-prompt {
+  flex: 0 0 auto;
+}
+
+.xp-term-controls {
+  display: none;
+}
+
+.is-touch .xp-term-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.xp-term-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--xp-face);
+  color: #000;
+  font-size: 14px;
+  line-height: 1.2;
+  box-shadow:
+    inset -1px -1px 0 var(--xp-darkest),
+    inset 1px 1px 0 var(--xp-light),
+    inset -2px -2px 0 var(--xp-shadow),
+    inset 2px 2px 0 var(--xp-face-light);
+}
+
+.xp-term-ctrl-btn:disabled {
+  color: var(--xp-disabled-text);
+}
+
+.xp-term-touch-hint {
+  display: none;
+}
+
+.is-touch .xp-term-touch-hint {
+  display: inline;
+  min-width: 0;
+  flex: 1 1 90px;
+  font-family: var(--xp-font);
+  font-size: 12px;
+  color: #9fb3c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 虚拟邮件客户端 ---------- */
+.is-touch .xp-mail-login {
+  padding: 8px;
+  align-items: flex-start;
+}
+
+.is-touch .xp-mail-login-card {
+  padding: 10px 12px;
+  margin: auto 0;
+}
+
+.is-touch .xp-mail-topbar {
+  padding: 4px 8px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-mail-main {
+  grid-template-columns: 84px 176px minmax(0, 1fr);
+}
+
+.is-touch .xp-mail-folders {
+  padding: 4px;
+}
+
+.is-touch .xp-mail-folder {
+  padding: 6px;
+  min-height: 36px;
+}
+
+.is-touch .xp-mail-item {
+  min-height: 36px;
+}
+
+.is-touch .xp-mail-list,
+.is-touch .xp-mail-reader-pane,
+.is-touch .xp-mail-folders {
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-mail-quickentry-btn {
+  min-height: 36px;
+}
+
+.is-touch .xp-mail-count,
+.is-touch .xp-mail-item-time,
+.is-touch .xp-mail-draft-tag {
+  font-size: 12px;
+}
+
+.is-touch .xp-mail-reply-actions {
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-mail-realbox {
+  max-height: 140px;
+}
+
+.is-touch .xp-mail-realinput {
+  min-width: 160px;
+}
+
+.is-mobile-landscape .xp-mail-reader {
+  padding: 8px 10px 12px;
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-mail-body {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- 模拟浏览器 / CodeHub ---------- */
+.is-touch .xp-browser-toolbar {
+  padding: 4px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-browser-addressform {
+  flex: 1 1 160px;
+}
+
+.is-touch .xp-browser-viewport {
+  margin: 0 4px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-mobile-landscape .xp-codehub-header {
+  padding: 6px 10px;
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-codehub-body {
+  padding: 8px 10px 14px;
+  gap: 8px;
+}
+
+.is-touch .xp-codehub-login {
+  padding: 8px;
+  align-items: flex-start;
+}
+
+.is-touch .xp-codehub-login-card {
+  padding: 12px 14px;
+  margin: auto 0;
+}
+
+.is-touch .xp-repo-card {
+  min-height: 44px;
+}
+
+.is-mobile-landscape .xp-browser-start,
+.is-mobile-landscape .xp-browser-error {
+  padding: 14px;
+}
+
+.is-touch .xp-repo-files {
+  height: 260px;
+  min-height: 200px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-mobile-landscape .xp-file-tree {
+  min-width: 140px;
+}
+
+.is-touch .xp-commit-row {
+  min-height: 36px;
+}
+
+.is-touch .xp-repo-tab {
+  min-height: 36px;
+}
+
+.is-touch .xp-issue-row,
+.is-touch .xp-tree-row {
+  min-height: 36px;
+}
+
+.is-touch .xp-code-scroll,
+.is-touch .xp-commit-diff,
+.is-touch .xp-issue-row,
+.is-touch .xp-commit-row {
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-issue-author,
+.is-touch .xp-issue-time,
+.is-touch .xp-issue-attachment-label,
+.is-touch .xp-repo-badge,
+.is-touch .xp-repo-tag,
+.is-touch .xp-branch-pill,
+.is-touch .xp-commit-change-head,
+.is-touch .xp-commit-tag {
+  font-size: 12px;
+}
+
+/* ---------- 2026 旧闻检索（WebSearchView，样式定义在 chapter2.css） ---------- */
+.is-touch .xp-websearch-toolbar {
+  flex-wrap: wrap;
+  padding: 4px 6px;
+  gap: 6px;
+}
+
+.is-touch .xp-websearch-viewport {
+  margin: 0 4px 4px;
+}
+
+.is-touch .xp-websearch-home {
+  padding: 12px;
+}
+
+.is-touch .xp-websearch-form {
+  max-width: 100%;
+}
+
+.is-touch .xp-websearch-results,
+.is-touch .xp-websearch-clipping,
+.is-touch .xp-websearch-article-page {
+  padding: 8px 10px 12px;
+}
+
+.is-touch .xp-websearch-result {
+  min-height: 44px;
+  padding: 8px 10px;
+}
+
+.is-touch .xp-websearch-result-meta,
+.is-touch .xp-websearch-result-url,
+.is-touch .xp-websearch-article-url,
+.is-touch .xp-websearch-sourcehint {
+  font-size: 12px;
+}
+
+.is-touch .xp-websearch-article-actions {
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-websearch-source {
+  max-height: calc(var(--xp-vh, 100vh) - 160px);
+  padding: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- 值班表窗口（WorksheetApp） ---------- */
+.is-touch .xp-worksheet-bar {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 4px 8px;
+}
+
+.is-touch .xp-worksheet-desc {
+  font-size: 12px;
+}
+
+.is-touch .xp-worksheet-scroll {
+  padding: 6px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-worksheet-content {
+  font-size: 12px;
+}
+
+.is-touch .xp-worksheet-form {
+  padding: 6px 8px;
+  gap: 4px;
+}
+
+.is-touch .xp-worksheet-annotation {
+  margin-top: 8px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+}
+
+/* ---------- 白猫窗口（WhiteCatApp） ---------- */
+.is-touch .xp-whitecat-app {
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-mobile-landscape .xp-white-cat-stage {
+  min-height: 100px;
+}
+
+.is-mobile-landscape .xp-white-cat-svg {
+  width: 104px;
+  height: 104px;
+}
+
+.is-touch .xp-whitecat-panel {
+  padding: 8px 10px 10px;
+  gap: 8px;
+}
+
+.is-touch .xp-whitecat-text {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* ---------- 第三章内置程序窗口（ProgramWindow，样式定义在 chapter3.css） ---------- */
+.is-touch .xp-program {
+  padding: 8px;
+  gap: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-program-inputrow {
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-program-form {
+  gap: 4px;
+  margin-top: 2px;
+  padding-top: 6px;
+}
+
+.is-touch .xp-iomega-list {
+  font-size: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-iomega-row {
+  grid-template-columns: minmax(0, 1fr) 56px 72px;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.is-touch .xp-iomega-name,
+.is-touch .xp-vss-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.is-touch .xp-vss-row {
+  min-height: 36px;
+  padding: 6px 8px;
+}
+
+.is-touch .xp-vss-actions,
+.is-touch .xp-iomega-actions {
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-vss-commits-list {
+  font-size: 12px;
+}
+
+.is-touch .xp-diff-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-mobile-landscape .xp-diffview {
+  min-height: 0;
+}
+
+.is-mobile-landscape .xp-photocompare {
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-photocompare-pair {
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-photocompare-frame {
+  min-height: 110px;
+  padding: 4px;
+}
+
+/* ---------- 对话框：压缩包 / 编码转换 / 加密文件 / 属性 / 重置确认 ---------- */
+.is-touch .xp-archive-body,
+.is-touch .xp-encoding-body {
+  gap: 6px;
+}
+
+.is-touch .xp-encoding-tabs {
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-encoding-tab {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.is-touch .xp-encoding-preview {
+  padding: 6px 8px;
+  min-height: 48px;
+}
+
+.is-touch .xp-encoding-preview-name {
+  font-size: 15px;
+}
+
+.is-touch .xp-encoding-desc,
+.is-touch .xp-archive-desc {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.is-touch .xp-archive-hint {
+  font-size: 12px;
+  padding: 5px 6px;
+}
+
+.is-touch .xp-lock-hint {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.is-touch .xp-props {
+  gap: 6px;
+}
+
+.is-touch .xp-props-row {
+  grid-template-columns: 68px minmax(0, 1fr);
+  font-size: 12px;
+}
+
+/* ---------- 右键菜单 ---------- */
+.is-touch .xp-context-menu {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-context-menu-item {
+  padding: 0 14px;
+  font-size: 13px;
+  touch-action: manipulation;
+}
+
+/* ---------- 其他触屏小控件 ---------- */
+.is-touch .xp-field-label {
+  font-size: 12px;
+}
+
+.is-touch .xp-app-empty {
+  padding: 16px 12px;
+  font-size: 12.5px;
+}

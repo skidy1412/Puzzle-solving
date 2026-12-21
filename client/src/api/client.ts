@@ -1,4 +1,5 @@
 import type {
+  AccountEmailResponse,
   ApiErrorBody,
   AuthCredentials,
   ChapterContent,
@@ -7,11 +8,13 @@ import type {
   ClueEmailResponse,
   HealthResponse,
   LeaderboardsResponse,
+  PasswordResetRequestResponse,
   PlayerCredentials,
   PlayerState,
   PutStateResponse,
   SettlementResponse,
   StateResponse,
+  UpdateAccountEmailResponse,
   ValidateResponse,
   WalkthroughRequest,
   WalkthroughResponse,
@@ -150,11 +153,16 @@ export function sendClueEmail(
 
 // ---------- M3（契约 9.5）：账号、结算与排行榜 ----------
 
-/** 注册账号：POST /api/accounts/register。请求体含用户名与密码，密码不落盘/不打印。 */
-export function registerAccount(username: string, password: string): Promise<AuthCredentials> {
+/**
+ * 注册账号：POST /api/accounts/register。请求体含用户名与密码，密码不落盘/不打印。
+ * §23.2：email 选填；不传/trim 后为空时请求体不带 email，非空时传 trim 后的邮箱。
+ */
+export function registerAccount(username: string, password: string, email?: string): Promise<AuthCredentials> {
+  const normalizedEmail = typeof email === "string" ? email.trim() : "";
+  const body = normalizedEmail ? { username, password, email: normalizedEmail } : { username, password };
   return request<AuthCredentials>("/accounts/register", {
     method: "POST",
-    body: { username, password },
+    body,
   });
 }
 
@@ -163,6 +171,53 @@ export function loginAccount(username: string, password: string): Promise<AuthCr
   return request<AuthCredentials>("/accounts/login", {
     method: "POST",
     body: { username, password },
+  });
+}
+
+/**
+ * 找回密码 Step 1：POST /api/accounts/password-reset/request（§23.2）。
+ * 请求体 { username, email }；成功统一返回通用文案，不写本地存储/日志。
+ */
+export function requestPasswordReset(
+  username: string,
+  email: string,
+): Promise<PasswordResetRequestResponse> {
+  return request<PasswordResetRequestResponse>("/accounts/password-reset/request", {
+    method: "POST",
+    body: { username, email },
+  });
+}
+
+/**
+ * 找回密码 Step 2：POST /api/accounts/password-reset/confirm（§23.2）。
+ * 请求体 { username, code, newPassword }；成功返回与登录相同结构的凭证（新 token，供自动登录）。
+ */
+export function confirmPasswordReset(
+  username: string,
+  code: string,
+  newPassword: string,
+): Promise<AuthCredentials> {
+  return request<AuthCredentials>("/accounts/password-reset/confirm", {
+    method: "POST",
+    body: { username, code, newPassword },
+  });
+}
+
+/** 查询本人当前绑定邮箱：GET /api/accounts/:playerId/email（Bearer 鉴权，§23.2）。 */
+export function getAccountEmail(playerId: string, token: string): Promise<AccountEmailResponse> {
+  return request<AccountEmailResponse>(`/accounts/${encodeURIComponent(playerId)}/email`, { token });
+}
+
+/** 绑定/修改本人邮箱：PUT /api/accounts/:playerId/email（Bearer 鉴权，§23.2）。 */
+export function updateAccountEmail(
+  playerId: string,
+  token: string,
+  email: string,
+): Promise<UpdateAccountEmailResponse> {
+  return request<UpdateAccountEmailResponse>(`/accounts/${encodeURIComponent(playerId)}/email`, {
+    method: "PUT",
+    token,
+    body: { email },
   });
 }
 

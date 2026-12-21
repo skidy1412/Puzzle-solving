@@ -91,7 +91,25 @@ function migrateClueMailLog(db: DatabaseSync): void {
   }
 }
 
-/** 打开数据库并确保目录与表存在（含 clue_mail_log 结构迁移） */
+/**
+ * 确保 accounts 表存在 email / email_lower 两列（§23.1）。
+ * 旧库通过 PRAGMA table_info 检查缺列后幂等 ALTER TABLE 补齐；旧账号 email 为 NULL 保持兼容。
+ */
+function migrateAccountsEmailColumns(db: DatabaseSync): void {
+  const columns = db.prepare("PRAGMA table_info(accounts)").all() as unknown as TableInfoRow[];
+  if (columns.length === 0) return;
+  const names = new Set(
+    columns.map((column) => (typeof column.name === "string" ? column.name : "")),
+  );
+  if (!names.has("email")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN email TEXT;");
+  }
+  if (!names.has("email_lower")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN email_lower TEXT;");
+  }
+}
+
+/** 打开数据库并确保目录与表存在（含 clue_mail_log 结构迁移、accounts 邮箱列迁移） */
 export function openDatabase(dbPath: string = resolveDbPath()): DatabaseSync {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
@@ -119,6 +137,7 @@ export function openDatabase(dbPath: string = resolveDbPath()): DatabaseSync {
     );
 
     -- M3：账号（用户名 + scrypt 密码哈希；旧匿名玩家无 accounts 行，保持兼容）
+    -- §23：email / email_lower 可空（旧库由 migrateAccountsEmailColumns 幂等补列）
     CREATE TABLE IF NOT EXISTS accounts (
       player_id TEXT PRIMARY KEY,
       username TEXT NOT NULL,
@@ -126,7 +145,19 @@ export function openDatabase(dbPath: string = resolveDbPath()): DatabaseSync {
       password_hash TEXT NOT NULL,
       password_salt TEXT NOT NULL,
       created_at TEXT NOT NULL,
+      email TEXT,
+      email_lower TEXT,
       FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+    );
+
+    -- §23：密码重置验证码（每账号至多一条；仅存随机盐 + SHA-256 哈希，不存明文）
+    CREATE TABLE IF NOT EXISTS password_reset_codes (
+      username_lower TEXT PRIMARY KEY,
+      code_salt TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
     );
 
     -- M3：通关排行榜（每玩家一行，重复提交覆盖更新）
@@ -144,5 +175,6 @@ export function openDatabase(dbPath: string = resolveDbPath()): DatabaseSync {
     );
   `);
   migrateClueMailLog(db);
+  migrateAccountsEmailColumns(db);
   return db;
 }

@@ -2,12 +2,14 @@
  * 应用级 IP 限流（纯内存滑动窗口，单进程）。
  *
  * 规则（默认开启，按“客户端 IP + 路由桶”计数）：
- *  - POST /api/accounts/register              5 次 / 10 分钟
- *  - POST /api/accounts/login                 10 次 / 10 分钟
- *  - POST /api/players/:playerId/clue-email   3 次 / 10 分钟
- *  - POST /api/agent/chat                     20 次 / 分钟
- *  - POST /api/agent/walkthrough              20 次 / 分钟（§21）
- * 仅上述 5 个 POST 路由生效；GET/其他路由/静态素材不限。
+ *  - POST /api/accounts/register                     5 次 / 10 分钟
+ *  - POST /api/accounts/login                        10 次 / 10 分钟
+ *  - POST /api/players/:playerId/clue-email          3 次 / 10 分钟
+ *  - POST /api/agent/chat                            20 次 / 分钟
+ *  - POST /api/agent/walkthrough                     20 次 / 分钟（§21）
+ *  - POST /api/accounts/password-reset/request       5 次 / 10 分钟（§23）
+ *  - POST /api/accounts/password-reset/confirm       10 次 / 10 分钟（§23）
+ * 仅上述 POST 路由生效；GET/PUT 邮箱、其他路由、静态素材不限。
  *
  * 超限：HTTP 429，JSON `{ error: { code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" } }`，
  * 带 `Retry-After`（整数秒，向上取整 ≥ 1）与 `RateLimit-Limit/Remaining/Reset` 头。
@@ -25,6 +27,8 @@ import type { NextFunction, Request, RequestHandler, Response } from "express";
 export type RateLimitBucket =
   | "accounts:register"
   | "accounts:login"
+  | "accounts:password-reset-request"
+  | "accounts:password-reset-confirm"
   | "players:clue-email"
   | "agent:chat"
   | "agent:walkthrough";
@@ -41,6 +45,8 @@ export type RateLimitRules = Record<RateLimitBucket, RateLimitRule>;
 export const DEFAULT_RATE_LIMIT_RULES: Readonly<RateLimitRules> = Object.freeze({
   "accounts:register": Object.freeze({ limit: 5, windowMs: 10 * 60 * 1000 }),
   "accounts:login": Object.freeze({ limit: 10, windowMs: 10 * 60 * 1000 }),
+  "accounts:password-reset-request": Object.freeze({ limit: 5, windowMs: 10 * 60 * 1000 }),
+  "accounts:password-reset-confirm": Object.freeze({ limit: 10, windowMs: 10 * 60 * 1000 }),
   "players:clue-email": Object.freeze({ limit: 3, windowMs: 10 * 60 * 1000 }),
   "agent:chat": Object.freeze({ limit: 20, windowMs: 60 * 1000 }),
   "agent:walkthrough": Object.freeze({ limit: 20, windowMs: 60 * 1000 }),
@@ -286,6 +292,14 @@ export function createRateLimitOptionsFromEnv(env: NodeJS.ProcessEnv): RateLimit
 const ROUTE_BUCKETS: ReadonlyArray<{ bucket: RateLimitBucket; pattern: RegExp }> = [
   { bucket: "accounts:register", pattern: /^\/api\/accounts\/register\/?$/i },
   { bucket: "accounts:login", pattern: /^\/api\/accounts\/login\/?$/i },
+  {
+    bucket: "accounts:password-reset-request",
+    pattern: /^\/api\/accounts\/password-reset\/request\/?$/i,
+  },
+  {
+    bucket: "accounts:password-reset-confirm",
+    pattern: /^\/api\/accounts\/password-reset\/confirm\/?$/i,
+  },
   { bucket: "players:clue-email", pattern: /^\/api\/players\/[^/]+\/clue-email\/?$/i },
   { bucket: "agent:chat", pattern: /^\/api\/agent\/chat\/?$/i },
   { bucket: "agent:walkthrough", pattern: /^\/api\/agent\/walkthrough\/?$/i },
@@ -337,7 +351,7 @@ function defaultOnLimit(event: RateLimitEvent): void {
 }
 
 /**
- * 限流中间件：仅拦截受限的 5 个 POST 路由；未超限时透传，超限时设置响应头并交由统一错误处理返回 429。
+ * 限流中间件：仅拦截受限 POST 路由；未超限时透传，超限时设置响应头并交由统一错误处理返回 429。
  */
 export function createRateLimitMiddleware(
   limiter: RateLimiter,

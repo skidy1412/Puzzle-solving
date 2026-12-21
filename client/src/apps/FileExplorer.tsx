@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import type { GameFile } from "../api/types";
 import { ContextMenu, type ContextMenuItem } from "../components/ContextMenu";
 import { Modal } from "../components/Modal";
 import { PixelIcon, iconForFile } from "../components/PixelIcon";
+import { useTouchGesture } from "../hooks/useTouchGesture";
 import { isPhotoCompareAvailable } from "../lib/chapter3";
 import {
   DATE_LOOKUP_NETWORK_TEXT,
@@ -54,6 +55,70 @@ export function canExplorerGoUp(
   isFloppyRoot: boolean,
 ): boolean {
   return Boolean(currentFolder) || isRecycleRoot || isFloppyRoot;
+}
+
+interface ExplorerRowProps {
+  file: GameFile;
+  selected: boolean;
+  onSelectRow: (file: GameFile) => void;
+  onOpenRow: (file: GameFile) => void;
+  onOpenMenuAt: (file: GameFile, x: number, y: number) => void;
+}
+
+/**
+ * 文件列表行（T-455 / §22.2）：
+ * - 桌面鼠标：单击选中、双击打开、右键菜单（行为不变）；
+ * - 触屏：单击即打开/进入，长按约 500ms 弹出右键菜单（触点定位）。
+ */
+function ExplorerRow({ file, selected, onSelectRow, onOpenRow, onOpenMenuAt }: ExplorerRowProps): ReactElement {
+  const gesture = useTouchGesture({
+    sourceId: file.id,
+    canDrag: false,
+    handlers: {
+      onTap: () => onOpenRow(file),
+      onLongPress: (x, y) => onOpenMenuAt(file, x, y),
+    },
+  });
+
+  return (
+    <div
+      role="row"
+      tabIndex={0}
+      className={`xp-explorer-row ${selected ? "is-selected" : ""}`}
+      onPointerDown={(event) => gesture.onPointerDown(event)}
+      onClick={() => {
+        if (gesture.consumeClickSuppression()) return;
+        onSelectRow(file);
+      }}
+      onDoubleClick={() => {
+        if (gesture.isTouchRecent()) return;
+        onOpenRow(file);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (gesture.shouldSuppressContextMenu()) return;
+        onOpenMenuAt(file, event.clientX, event.clientY);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          onOpenRow(file);
+        }
+      }}
+      title="双击打开；右键查看属性"
+    >
+      <span className="xp-explorer-col-name">
+        <PixelIcon name={iconForFile(file)} size={16} />
+        <span className="xp-explorer-filename">
+          {file.name}
+          {file.lock && <span className="xp-explorer-lock">（加密）</span>}
+        </span>
+      </span>
+      <span className="xp-explorer-col-type">{fileTypeLabel(file.type)}</span>
+      <span className="xp-explorer-col-size">{fileSizeLabel(file)}</span>
+    </div>
+  );
 }
 
 /** 复古文件管理器：只能浏览当前登录系统账户的文件，可进入文件夹/返回上级/打开文件/查看属性。 */
@@ -326,11 +391,9 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
 
   const selected = entries.find((file) => file.id === selectedId) ?? null;
 
-  const openMenu = (event: MouseEvent, file: GameFile): void => {
-    event.preventDefault();
-    event.stopPropagation();
+  const openMenuAt = (file: GameFile, x: number, y: number): void => {
     setSelectedId(file.id);
-    setMenu({ x: event.clientX, y: event.clientY, file });
+    setMenu({ x, y, file });
   };
 
   return (
@@ -414,32 +477,14 @@ export function FileExplorer({ payload }: AppProps): ReactElement {
         <div className="xp-explorer-rows">
           {entries.length === 0 && <div className="xp-explorer-empty">此文件夹为空。</div>}
           {entries.map((file) => (
-            <div
+            <ExplorerRow
               key={file.id}
-              role="row"
-              tabIndex={0}
-              className={`xp-explorer-row ${selectedId === file.id ? "is-selected" : ""}`}
-              onClick={() => setSelectedId(file.id)}
-              onDoubleClick={() => openEntry(file)}
-              onContextMenu={(event) => openMenu(event, file)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  openEntry(file);
-                }
-              }}
-              title="双击打开；右键查看属性"
-            >
-              <span className="xp-explorer-col-name">
-                <PixelIcon name={iconForFile(file)} size={16} />
-                <span className="xp-explorer-filename">
-                  {file.name}
-                  {file.lock && <span className="xp-explorer-lock">（加密）</span>}
-                </span>
-              </span>
-              <span className="xp-explorer-col-type">{fileTypeLabel(file.type)}</span>
-              <span className="xp-explorer-col-size">{fileSizeLabel(file)}</span>
-            </div>
+              file={file}
+              selected={selectedId === file.id}
+              onSelectRow={(target) => setSelectedId(target.id)}
+              onOpenRow={openEntry}
+              onOpenMenuAt={openMenuAt}
+            />
           ))}
         </div>
       </div>

@@ -33,11 +33,20 @@ export interface ClueEmailContent {
   text: string;
 }
 
+/** 密码重置验证码邮件内容（§23.1） */
+export interface PasswordResetMailContent {
+  username: string;
+  code: string;
+  expiresMinutes: number;
+}
+
 export interface MailService {
   /** SMTP 是否已配置（SMTP_USER 与 SMTP_PASS 均非空） */
   isConfigured(): boolean;
   /** 发送线索邮件；未配置抛 MailNotConfiguredError，发送失败抛 MailSendError（不含原始错误） */
   sendClueEmail(to: string, content: ClueEmailContent): Promise<void>;
+  /** 发送密码重置验证码邮件；错误语义同 sendClueEmail */
+  sendPasswordResetCode(to: string, content: PasswordResetMailContent): Promise<void>;
 }
 
 export class MailNotConfiguredError extends Error {
@@ -114,6 +123,24 @@ function createNodemailerTransporter(config: SmtpConfig): MailTransporter {
   };
 }
 
+/** 生成密码重置验证码邮件主题与正文（中文、不含真实机构/品牌；不含收件邮箱） */
+export function buildPasswordResetCodeMail(
+  content: PasswordResetMailContent,
+): { subject: string; text: string } {
+  const subject = "密码找回验证码";
+  const text = [
+    `你好，${content.username}：`,
+    "",
+    "你正在申请重置账号密码。本次验证码为：",
+    "",
+    `    ${content.code}`,
+    "",
+    `验证码 ${content.expiresMinutes} 分钟内有效，请勿转发给他人。`,
+    "如果这不是你本人的操作，请忽略本邮件，你的密码不会被修改。",
+  ].join("\n");
+  return { subject, text };
+}
+
 /**
  * 创建邮件服务。
  * @param config SMTP 配置；null 表示未配置
@@ -125,27 +152,36 @@ export function createMailService(
 ): MailService {
   let transporter: MailTransporter | null = transporterOverride ?? null;
 
+  async function send(to: string, subject: string, text: string): Promise<void> {
+    if (!config) throw new MailNotConfiguredError();
+    if (!transporter) {
+      transporter = createNodemailerTransporter(config);
+    }
+    try {
+      await transporter.sendMail({
+        from: config.from,
+        to,
+        subject,
+        text,
+      });
+    } catch {
+      // 丢弃 SMTP 原始错误（可能包含服务器响应/邮箱/账号信息），只抛出通用错误
+      throw new MailSendError();
+    }
+  }
+
   return {
     isConfigured(): boolean {
       return config !== null;
     },
 
     async sendClueEmail(to: string, content: ClueEmailContent): Promise<void> {
-      if (!config) throw new MailNotConfiguredError();
-      if (!transporter) {
-        transporter = createNodemailerTransporter(config);
-      }
-      try {
-        await transporter.sendMail({
-          from: config.from,
-          to,
-          subject: content.subject,
-          text: content.text,
-        });
-      } catch {
-        // 丢弃 SMTP 原始错误（可能包含服务器响应/邮箱/账号信息），只抛出通用错误
-        throw new MailSendError();
-      }
+      await send(to, content.subject, content.text);
+    },
+
+    async sendPasswordResetCode(to: string, content: PasswordResetMailContent): Promise<void> {
+      const mail = buildPasswordResetCodeMail(content);
+      await send(to, mail.subject, mail.text);
     },
   };
 }

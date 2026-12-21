@@ -14,7 +14,7 @@ import type {
 } from "../api/types";
 import { syncBgmSettings } from "../audio/bgm";
 import { clearAutoShownAd } from "../lib/adMarker";
-import { authErrorMessage } from "../lib/auth";
+import { authErrorMessage, validateOptionalEmail } from "../lib/auth";
 import { canSwitchChapter, findAutoLoginAccount, resolveBootstrapChapterId, sortChapters } from "../lib/chapters";
 import { BOOT_FIRST_TRY_FLAG, computeBootFirstTry } from "../lib/chapter3";
 import { getHintLevel, withHintLevel } from "../lib/flags";
@@ -78,9 +78,11 @@ interface GameStore {
 
   bootstrap: () => Promise<void>;
   /** M3：注册账号（成功后写入本地凭证并继续加载存档）。 */
-  registerAccount: (username: string, password: string) => Promise<AuthActionResult>;
+  registerAccount: (username: string, password: string, email?: string) => Promise<AuthActionResult>;
   /** M3：登录账号（成功后写入本地凭证并恢复云端存档）。 */
   loginAccount: (username: string, password: string) => Promise<AuthActionResult>;
+  /** §23.3：邮箱验证码重置密码（成功用返回的新凭证自动登录并恢复存档）。 */
+  confirmPasswordReset: (username: string, code: string, newPassword: string) => Promise<AuthActionResult>;
   /** M3：切换账号/退出登录（先尽力保存当前进度，清除本地凭证并回到 auth 界面）。 */
   switchAccount: () => Promise<void>;
   finishBoot: () => void;
@@ -378,29 +380,18 @@ export const useGameStore = create<GameStore>()((set, get) => {
     return phase;
   }
 
-  /** M3：注册/登录统一流程；密码仅传给接口，不写入 state/localStorage/日志。 */
-  async function authenticate(
-    mode: AuthMode,
-    rawUsername: string,
-    password: string,
+  /**
+   * 账号凭证获取成功后的公共流程（注册 / 登录 / 找回密码共用）：
+   * 写本地凭证（仅 playerId/token/username，不含密码/邮箱/验证码）→ 加载章节（如需）→ 恢复存档。
+   */
+  async function completeAuthentication(
+    creds: AuthCredentials,
+    fallbackUsername: string,
   ): Promise<AuthActionResult> {
-    const username = typeof rawUsername === "string" ? rawUsername.trim() : "";
-    let creds: AuthCredentials;
-    try {
-      creds =
-        mode === "register"
-          ? await api.registerAccount(username, password)
-          : await api.loginAccount(username, password);
-    } catch (error) {
-      const code = error instanceof ApiError ? error.code : null;
-      const status = error instanceof ApiError ? error.status : undefined;
-      return { ok: false, error: authErrorMessage(code, status) };
-    }
-
     const displayName =
       typeof creds.username === "string" && creds.username.trim().length > 0
         ? creds.username.trim()
-        : username;
+        : fallbackUsername;
     const player: StoredPlayer = {
       playerId: creds.playerId,
       token: creds.token,
@@ -427,6 +418,57 @@ export const useGameStore = create<GameStore>()((set, get) => {
       set({ phase: "error", errorMessage: message });
       return { ok: false, error: message };
     }
+  }
+
+  /** M3：注册/登录统一流程；密码/邮箱仅传给接口，不写入 state/localStorage/日志。 */
+  async function authenticate(
+    mode: AuthMode,
+    rawUsername: string,
+    password: string,
+    rawEmail?: string,
+  ): Promise<AuthActionResult> {
+    const username = typeof rawUsername === "string" ? rawUsername.trim() : "";
+    let normalizedEmail = "";
+    if (mode === "register") {
+      const emailCheck = validateOptionalEmail(rawEmail);
+      if (!emailCheck.ok) {
+        return { ok: false, error: emailCheck.error ?? "邮箱格式不正确" };
+      }
+      normalizedEmail = emailCheck.email;
+    }
+    let creds: AuthCredentials;
+    try {
+      if (mode === "register") {
+        creds = normalizedEmail
+          ? await api.registerAccount(username, password, normalizedEmail)
+          : await api.registerAccount(username, password);
+      } else {
+        creds = await api.loginAccount(username, password);
+      }
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : null;
+      const status = error instanceof ApiError ? error.status : undefined;
+      return { ok: false, error: authErrorMessage(code, status) };
+    }
+    return completeAuthentication(creds, username);
+  }
+
+  /** §23.3：确认邮箱验证码重置密码；成功用返回新凭证自动登录（令牌已轮换），失败映射中文文案。 */
+  async function completePasswordReset(
+    rawUsername: string,
+    code: string,
+    newPassword: string,
+  ): Promise<AuthActionResult> {
+    const username = typeof rawUsername === "string" ? rawUsername.trim() : "";
+    let creds: AuthCredentials;
+    try {
+      creds = await api.confirmPasswordReset(username, code, newPassword);
+    } catch (error) {
+      const errorCode = error instanceof ApiError ? error.code : null;
+      const status = error instanceof ApiError ? error.status : undefined;
+      return { ok: false, error: authErrorMessage(errorCode, status) };
+    }
+    return completeAuthentication(creds, username);
   }
 
   return {
@@ -466,9 +508,11 @@ export const useGameStore = create<GameStore>()((set, get) => {
       }
     },
 
-    registerAccount: (username, password) => authenticate("register", username, password),
+    registerAccount: (username, password, email) => authenticate("register", username, password, email),
 
     loginAccount: (username, password) => authenticate("login", username, password),
+
+    confirmPasswordReset: (username, code, newPassword) => completePasswordReset(username, code, newPassword),
 
     switchAccount: async () => {
       const { player, state } = get();

@@ -13,6 +13,7 @@ const storeMock = vi.hoisted(() => {
   const state = {
     registerAccount: vi.fn().mockResolvedValue({ ok: false }),
     loginAccount: vi.fn().mockResolvedValue({ ok: false }),
+    confirmPasswordReset: vi.fn().mockResolvedValue({ ok: false }),
   };
   const select = (selector: (s: typeof state) => unknown): unknown => selector(state);
   return { state, useGameStore: select };
@@ -22,7 +23,20 @@ vi.mock("../state/gameStore", () => ({
   useGameStore: storeMock.useGameStore,
 }));
 
-import { AuthScreen } from "./AuthScreen";
+import { ApiError } from "../api/client";
+import { AUTH_RULES_TEXT } from "../lib/auth";
+import {
+  AuthScreen,
+  ForgotPasswordPanel,
+  PASSWORD_RESET_COOLDOWN_SECONDS,
+  PASSWORD_RESET_GENERIC_NOTICE,
+  confirmPasswordResetFlow,
+  createInitialPasswordResetState,
+  sendPasswordResetCode,
+  tickPasswordResetCooldown,
+  updatePasswordResetField,
+  type PasswordResetFlowState,
+} from "./AuthScreen";
 
 function installStorage(initial: Record<string, string> = {}): Map<string, string> {
   const map = new Map<string, string>(Object.entries(initial));
@@ -143,5 +157,333 @@ describe("AuthScreen 启动首屏注册提醒（T-444 / §20）", () => {
     // 【已有账号，去登录】：关闭提醒并切到登录页签
     const toLogin = resolveAuthReminderChoice("login");
     expect(toLogin).toEqual({ tab: "login", close: true });
+  });
+});
+
+describe("T-459 §23.3 注册选填邮箱与忘记密码", () => {
+  it("注册页（默认）：渲染选填邮箱输入（type=email / inputMode=email / autoComplete=email / placeholder 说明选填），且保留确认密码与注册按钮", () => {
+    installStorage({ [AUTH_REMINDER_STORAGE_KEY]: "1" });
+    const html = renderAuth();
+    expect(html).toContain("邮箱（用于找回密码）");
+    expect(html).toContain('id="xp-auth-email"');
+    expect(html).toContain('type="email"');
+    expect(html).toContain('inputMode="email"');
+    expect(html).toContain('autoComplete="email"');
+    expect(html).toMatch(/placeholder="选填[^"]*"/);
+    expect(html).toContain("不填写不影响注册");
+    expect(html).toContain("注册并开始");
+    expect(html).toContain("确认密码");
+  });
+
+  it("登录页签：提供【忘记密码？】入口，且不显示注册邮箱输入", () => {
+    installStorage({ [AUTH_REMINDER_STORAGE_KEY]: "1" });
+    const html = renderToStaticMarkup(createElement(AuthScreen, { initialTab: "login" }));
+    expect(html).toContain("登录账号 - DEV-LIN 工作站");
+    expect(html).toContain(">忘记密码？<");
+    expect(html).not.toContain('id="xp-auth-email"');
+  });
+
+  it("忘记密码视图（Step 1）：渲染用户名 + 绑定邮箱 + 发送验证码 + 返回登录，隐藏注册/登录页签", () => {
+    installStorage({ [AUTH_REMINDER_STORAGE_KEY]: "1" });
+    const html = renderToStaticMarkup(createElement(AuthScreen, { initialView: "forgot" }));
+    expect(html).toContain("找回密码 - DEV-LIN 工作站");
+    expect(html).toContain('id="xp-reset-username"');
+    expect(html).toContain('id="xp-reset-email"');
+    expect(html).toContain("发送验证码");
+    expect(html).toContain(">返回登录<");
+    expect(html).not.toContain('id="xp-auth-tab-register"');
+    expect(html).not.toContain('id="xp-auth-tab-login"');
+    // 提示未绑定邮箱的旧账号先去【账号与邮箱】绑定
+    expect(html).toContain("账号与邮箱");
+  });
+
+  it("忘记密码 Step 2（SSR）：6 位数字验证码/新密码/确认新密码/重置密码并登录/重发倒计时/返回登录", () => {
+    const state: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "secret@example.com",
+      notice: PASSWORD_RESET_GENERIC_NOTICE,
+      cooldown: 42,
+    };
+    let saved = 0;
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => {
+          saved += 1;
+        },
+        removeItem: () => undefined,
+      },
+    });
+    const html = renderToStaticMarkup(
+      createElement(ForgotPasswordPanel, {
+        state,
+        onFieldChange: () => undefined,
+        onSendCode: () => undefined,
+        onConfirm: () => undefined,
+        onBack: () => undefined,
+      }),
+    );
+    expect(html).toContain(PASSWORD_RESET_GENERIC_NOTICE);
+    expect(html).toContain('id="xp-reset-code"');
+    expect(html).toContain('inputMode="numeric"');
+    expect(html).toContain('maxLength="6"');
+    expect(html).toContain('id="xp-reset-new-password"');
+    expect(html).toContain('id="xp-reset-confirm-password"');
+    expect(html).toContain("重置密码并登录");
+    expect(html).toContain("重新发送验证码（42 秒）");
+    expect(html).toMatch(/重新发送验证码（42 秒）<\/button>/);
+    expect(html).toContain("42 秒后可重新发送验证码");
+    expect(html).toContain(">返回登录<");
+    // 不在界面回显邮箱；渲染不写本地存储
+    expect(html).not.toContain("secret@example.com");
+    expect(saved).toBe(0);
+  });
+
+  it("发送验证码成功：校验并 trim 输入、显示通用提示、进入 Step 2 并开始 60 秒冷却", async () => {
+    const state: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      username: "  Alice  ",
+      email: "  alice@example.com  ",
+    };
+    const requestPasswordReset = vi.fn().mockResolvedValue({
+      ok: true,
+      message: PASSWORD_RESET_GENERIC_NOTICE,
+    });
+    const outcome = await sendPasswordResetCode(state, { requestPasswordReset });
+    expect(requestPasswordReset).toHaveBeenCalledWith("Alice", "alice@example.com");
+    expect(outcome.sent).toBe(true);
+    expect(outcome.state.step).toBe(2);
+    expect(outcome.state.cooldown).toBe(PASSWORD_RESET_COOLDOWN_SECONDS);
+    expect(outcome.state.notice).toBe(PASSWORD_RESET_GENERIC_NOTICE);
+    expect(outcome.state.error).toBeNull();
+    expect(outcome.state.busy).toBe(false);
+  });
+
+  it("发送验证码前客户端校验：用户名/邮箱格式非法时不调接口并提示", async () => {
+    const requestPasswordReset = vi.fn();
+    const badEmail = await sendPasswordResetCode(
+      { ...createInitialPasswordResetState(), username: "Alice", email: "not-an-email" },
+      { requestPasswordReset },
+    );
+    expect(requestPasswordReset).not.toHaveBeenCalled();
+    expect(badEmail.sent).toBe(false);
+    expect(badEmail.state.error).toBe(AUTH_RULES_TEXT.email);
+    expect(badEmail.state.step).toBe(1);
+
+    const badUser = await sendPasswordResetCode(
+      { ...createInitialPasswordResetState(), username: "a", email: "alice@example.com" },
+      { requestPasswordReset },
+    );
+    expect(requestPasswordReset).not.toHaveBeenCalled();
+    expect(badUser.state.error).toBe(AUTH_RULES_TEXT.username);
+  });
+
+  it("发送验证码错误映射：503/502/429/400 中文文案，停留 Step 1，不泄露账号是否存在", async () => {
+    const base: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      username: "Alice",
+      email: "alice@example.com",
+    };
+    const cases: Array<[ApiError, string]> = [
+      [new ApiError("邮件服务尚未配置", 503, "MAIL_NOT_CONFIGURED"), "邮件服务未配置，暂时无法通过邮箱找回密码"],
+      [new ApiError("邮件发送失败", 502, "MAIL_SEND_FAILED"), "验证码发送失败，请稍后再试"],
+      [new ApiError("请求过于频繁", 429, "RATE_LIMITED"), "请求过于频繁，请稍后再试"],
+      [new ApiError("邮箱格式不正确", 400, "INVALID_EMAIL"), "邮箱格式不正确"],
+      [new ApiError("请求参数错误", 400, "INVALID_REQUEST"), "请求内容有误，请检查后重试"],
+      [new ApiError("offline", 0, "NETWORK_ERROR"), "无法连接服务器，请检查网络后重试"],
+    ];
+    for (const [error, expected] of cases) {
+      const deps = { requestPasswordReset: vi.fn().mockRejectedValue(error) };
+      const outcome = await sendPasswordResetCode(base, deps);
+      expect(outcome.sent).toBe(false);
+      expect(outcome.state.error).toBe(expected);
+      expect(outcome.state.step).toBe(1);
+      expect(outcome.state.busy).toBe(false);
+      expect(outcome.state.cooldown).toBe(0);
+    }
+  });
+
+  it("冷却倒计时：每秒减 1 至 0；冷却中/发送中再次发送被忽略（不调接口）", async () => {
+    let state: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "alice@example.com",
+      cooldown: 2,
+      notice: PASSWORD_RESET_GENERIC_NOTICE,
+    };
+    const requestPasswordReset = vi.fn().mockResolvedValue({ ok: true, message: PASSWORD_RESET_GENERIC_NOTICE });
+    const blocked = await sendPasswordResetCode(state, { requestPasswordReset });
+    expect(requestPasswordReset).not.toHaveBeenCalled();
+    expect(blocked.sent).toBe(false);
+
+    state = tickPasswordResetCooldown(state);
+    expect(state.cooldown).toBe(1);
+    state = tickPasswordResetCooldown(state);
+    expect(state.cooldown).toBe(0);
+    expect(tickPasswordResetCooldown(state)).toBe(state);
+
+    // 冷却结束后可重新发送（Step 2 使用相同用户名+邮箱）
+    const resent = await sendPasswordResetCode(state, { requestPasswordReset });
+    expect(requestPasswordReset).toHaveBeenCalledWith("Alice", "alice@example.com");
+    expect(resent.sent).toBe(true);
+    expect(resent.state.step).toBe(2);
+    expect(resent.state.cooldown).toBe(PASSWORD_RESET_COOLDOWN_SECONDS);
+  });
+
+  it("Step 2 重新发送失败（429）：停留 Step 2 并提示，保留用户名便于重试", async () => {
+    const state: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "alice@example.com",
+      notice: PASSWORD_RESET_GENERIC_NOTICE,
+      cooldown: 0,
+    };
+    const outcome = await sendPasswordResetCode(state, {
+      requestPasswordReset: vi.fn().mockRejectedValue(new ApiError("频繁", 429, "RATE_LIMITED")),
+    });
+    expect(outcome.sent).toBe(false);
+    expect(outcome.state.step).toBe(2);
+    expect(outcome.state.username).toBe("Alice");
+    expect(outcome.state.error).toBe("请求过于频繁，请稍后再试");
+    expect(outcome.state.notice).toBeNull();
+  });
+
+  it("确认重置前校验：验证码非 6 位数字 / 密码规则 / 两次不一致均不调用 store", async () => {
+    const confirmPasswordReset = vi.fn();
+    const base: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "alice@example.com",
+    };
+    const badCode = await confirmPasswordResetFlow(
+      { ...base, code: "12345", newPassword: "newpass1", confirmPassword: "newpass1" },
+      { confirmPasswordReset },
+    );
+    expect(confirmPasswordReset).not.toHaveBeenCalled();
+    expect(badCode.result.ok).toBe(false);
+    expect(badCode.state.error).toBe(AUTH_RULES_TEXT.resetCode);
+
+    const badPassword = await confirmPasswordResetFlow(
+      { ...base, code: "123456", newPassword: "123", confirmPassword: "123" },
+      { confirmPasswordReset },
+    );
+    expect(confirmPasswordReset).not.toHaveBeenCalled();
+    expect(badPassword.state.error).toBe(AUTH_RULES_TEXT.password);
+
+    const mismatch = await confirmPasswordResetFlow(
+      { ...base, code: "123456", newPassword: "newpass1", confirmPassword: "newpass2" },
+      { confirmPasswordReset },
+    );
+    expect(confirmPasswordReset).not.toHaveBeenCalled();
+    expect(mismatch.state.error).toBe(AUTH_RULES_TEXT.passwordMismatch);
+  });
+
+  it("确认重置成功：调用 store.confirmPasswordReset（trim 用户名）并清空表单内存（邮箱/验证码/新密码）", async () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("window", { localStorage: { getItem: () => null, setItem, removeItem: () => undefined } });
+    const confirmPasswordReset = vi.fn().mockResolvedValue({ ok: true });
+    const state: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "  Alice  ",
+      email: "alice@example.com",
+      code: "123456",
+      newPassword: "newpass1",
+      confirmPassword: "newpass1",
+      notice: PASSWORD_RESET_GENERIC_NOTICE,
+      cooldown: 30,
+    };
+    const outcome = await confirmPasswordResetFlow(state, { confirmPasswordReset });
+    expect(confirmPasswordReset).toHaveBeenCalledWith("Alice", "123456", "newpass1");
+    expect(outcome.result).toEqual({ ok: true });
+    expect(outcome.state).toEqual(createInitialPasswordResetState());
+    expect(JSON.stringify(outcome.state)).not.toContain("alice@example.com");
+    expect(JSON.stringify(outcome.state)).not.toContain("123456");
+    expect(JSON.stringify(outcome.state)).not.toContain("newpass1");
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("确认重置失败 INVALID_CODE：提示“验证码错误或已过期”，不清空用户名/邮箱，可重试", async () => {
+    const confirmPasswordReset = vi.fn().mockResolvedValue({ ok: false, error: "验证码错误或已过期" });
+    const state: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "alice@example.com",
+      code: "000000",
+      newPassword: "newpass1",
+      confirmPassword: "newpass1",
+      notice: PASSWORD_RESET_GENERIC_NOTICE,
+      cooldown: 15,
+    };
+    const outcome = await confirmPasswordResetFlow(state, { confirmPasswordReset });
+    expect(outcome.result).toEqual({ ok: false, error: "验证码错误或已过期" });
+    expect(outcome.state.error).toBe("验证码错误或已过期");
+    expect(outcome.state.username).toBe("Alice");
+    expect(outcome.state.email).toBe("alice@example.com");
+    expect(outcome.state.step).toBe(2);
+    expect(outcome.state.busy).toBe(false);
+  });
+
+  it("确认重置：store 抛异常时兜底提示，不泄露内容", async () => {
+    const confirmPasswordReset = vi.fn().mockRejectedValue(new Error("boom"));
+    const state: PasswordResetFlowState = {
+      ...createInitialPasswordResetState(),
+      step: 2,
+      username: "Alice",
+      email: "alice@example.com",
+      code: "123456",
+      newPassword: "newpass1",
+      confirmPassword: "newpass1",
+    };
+    const outcome = await confirmPasswordResetFlow(state, { confirmPasswordReset });
+    expect(outcome.result.ok).toBe(false);
+    expect(outcome.state.error).toBe("操作失败，请稍后重试");
+  });
+
+  it("字段更新清除错误；隐私：流程函数不写 localStorage/sessionStorage，不打印 console", async () => {
+    const state = updatePasswordResetField(
+      { ...createInitialPasswordResetState(), error: "旧错误" },
+      "email",
+      "alice@example.com",
+    );
+    expect(state.error).toBeNull();
+    expect(state.email).toBe("alice@example.com");
+
+    const setItem = vi.fn();
+    const sessionSetItem = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem, removeItem: () => undefined },
+      sessionStorage: { getItem: () => null, setItem: sessionSetItem, removeItem: () => undefined },
+    });
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const confirmPasswordReset = vi.fn().mockResolvedValue({ ok: true });
+      await confirmPasswordResetFlow(
+        {
+          ...createInitialPasswordResetState(),
+          step: 2,
+          username: "Alice",
+          email: "alice@example.com",
+          code: "123456",
+          newPassword: "newpass1",
+          confirmPassword: "newpass1",
+        },
+        { confirmPasswordReset },
+      );
+      expect(setItem).not.toHaveBeenCalled();
+      expect(sessionSetItem).not.toHaveBeenCalled();
+      expect(logSpy).not.toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalled();
+    } finally {
+      logSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
   });
 });

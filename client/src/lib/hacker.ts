@@ -1,4 +1,5 @@
 import type { HackerConsoleConfig } from "../api/types";
+import { scaleTimeLimitForTouch } from "./mobile";
 import {
   HACKER_MATH_TYPES,
   checkMathAnswer,
@@ -135,6 +136,22 @@ export function resolveHackerConfig(raw: HackerConsoleConfig | null | undefined)
     enterChapterId: nonEmptyString(raw?.enterChapterId, DEFAULT_HACKER_ENTER_CHAPTER_ID),
     flag: nonEmptyString(raw?.flag, DEFAULT_HACKER_FLAG),
     math: resolveHackerMathConfig(raw?.math),
+  };
+}
+
+/**
+ * T-456 / §22.2：触屏设备上应用 1.5 倍有效限时（覆盖阶段与数学题全部读取 timeLimit 的位置：
+ * 初始化、开始、重试、换题、下一关、进度条比例与显示文案）；非触屏原样返回同一配置对象。
+ */
+export function applyTouchTimeLimitToHackerConfig(
+  config: ResolvedHackerConfig,
+  touch: boolean,
+): ResolvedHackerConfig {
+  if (touch !== true) return config;
+  return {
+    ...config,
+    timeLimitSec: scaleTimeLimitForTouch(config.timeLimitSec, true),
+    math: { ...config.math, timeLimitSec: scaleTimeLimitForTouch(config.math.timeLimitSec, true) },
   };
 }
 

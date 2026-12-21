@@ -563,6 +563,10 @@ describe("POST /api/players/:playerId/clue-email", () => {
             if (!active) throw new Error("mail service not initialized");
             return active.sendClueEmail(to, content);
           },
+          sendPasswordResetCode: (to, content) => {
+            if (!active) throw new Error("mail service not initialized");
+            return active.sendPasswordResetCode(to, content);
+          },
         };
       },
     });

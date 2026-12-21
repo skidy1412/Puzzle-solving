@@ -3,11 +3,15 @@ import {
   BOOT_HINT_CONTINUE,
   BOOT_HINT_LAST_DESKTOP,
   BOOT_HINT_LAST_LOGIN,
+  BOOT_HINT_TOUCH_CONTINUE,
+  BOOT_HINT_TOUCH_LAST_DESKTOP,
+  BOOT_HINT_TOUCH_LAST_LOGIN,
   DEFAULT_BOOT_DELAY_MS,
   advanceBootProgress,
   createBootProgress,
   getBootHint,
   isBootAdvanceKey,
+  isBootAdvancePointer,
   resolveBootLineDelayMs,
   revealBootLine,
 } from "./boot";
@@ -103,5 +107,52 @@ describe("开机画面按键判定", () => {
     expect(isBootAdvanceKey({ key: "Enter", metaKey: true })).toBe(false);
     expect(isBootAdvanceKey({ key: "Enter", altKey: true })).toBe(false);
     expect(isBootAdvanceKey({ key: "Enter", repeat: false, isComposing: false, keyCode: 13 })).toBe(true);
+  });
+});
+
+describe("T-455 触屏开机画面（§22）", () => {
+  it("触屏提示文案：中间行“点击屏幕继续…”，末行按返回目标区分", () => {
+    let progress = startedBoot(2);
+    expect(getBootHint(progress, BOOT_HINT_LAST_LOGIN, BOOT_HINT_TOUCH_LAST_LOGIN)).toBe(BOOT_HINT_TOUCH_CONTINUE);
+    progress = advanceBootProgress(progress);
+    expect(getBootHint(progress, BOOT_HINT_LAST_LOGIN, BOOT_HINT_TOUCH_LAST_LOGIN)).toBe(
+      BOOT_HINT_TOUCH_LAST_LOGIN,
+    );
+    expect(getBootHint(progress, BOOT_HINT_LAST_DESKTOP, BOOT_HINT_TOUCH_LAST_DESKTOP)).toBe(
+      BOOT_HINT_TOUCH_LAST_DESKTOP,
+    );
+    // 未显示首行或已完成时仍不提示
+    expect(getBootHint(createBootProgress(2), BOOT_HINT_LAST_LOGIN, BOOT_HINT_TOUCH_LAST_LOGIN)).toBeNull();
+    expect(getBootHint({ total: 2, shown: 2, completed: true }, BOOT_HINT_LAST_LOGIN, BOOT_HINT_TOUCH_LAST_LOGIN)).toBeNull();
+  });
+
+  it("不传触屏文案时保持原桌面提示不变", () => {
+    const progress = startedBoot(2);
+    expect(getBootHint(progress)).toBe(BOOT_HINT_CONTINUE);
+    expect(getBootHint(progress, BOOT_HINT_LAST_DESKTOP)).toBe(BOOT_HINT_CONTINUE);
+    expect(getBootHint(advanceBootProgress(progress), BOOT_HINT_LAST_DESKTOP)).toBe(BOOT_HINT_LAST_DESKTOP);
+  });
+
+  it("触屏点击判定：只接受主触点 touch / pen，鼠标点击仍被忽略", () => {
+    expect(isBootAdvancePointer({ pointerType: "touch", isPrimary: true, button: 0 })).toBe(true);
+    expect(isBootAdvancePointer({ pointerType: "pen", isPrimary: true, button: 0 })).toBe(true);
+    expect(isBootAdvancePointer({ pointerType: "touch" })).toBe(true);
+    expect(isBootAdvancePointer({ pointerType: "touch", isPrimary: false })).toBe(false);
+    expect(isBootAdvancePointer({ pointerType: "touch", button: 2 })).toBe(false);
+    expect(isBootAdvancePointer({ pointerType: "mouse", isPrimary: true, button: 0 })).toBe(false);
+    expect(isBootAdvancePointer({ pointerType: "", button: 0 })).toBe(false);
+    expect(isBootAdvancePointer({})).toBe(false);
+  });
+
+  it("触屏点击同样只能逐行推进（一次点击只前进一步，不可一键跳过）", () => {
+    let progress = startedBoot(3);
+    progress = advanceBootProgress(progress);
+    expect(progress.shown).toBe(2);
+    expect(progress.completed).toBe(false);
+    progress = advanceBootProgress(progress);
+    expect(progress.shown).toBe(3);
+    expect(progress.completed).toBe(false);
+    progress = advanceBootProgress(progress);
+    expect(progress.completed).toBe(true);
   });
 });

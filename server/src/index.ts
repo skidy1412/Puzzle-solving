@@ -15,6 +15,7 @@ import { createClueMailLogService } from "./services/clueMailService.js";
 import { loadContentStore, resolveContentDir } from "./services/contentService.js";
 import { createLeaderboardService } from "./services/leaderboardService.js";
 import { createMailService, parseSmtpConfig } from "./services/mailService.js";
+import { createPasswordResetService } from "./services/passwordResetService.js";
 import { createPlayerService } from "./services/playerService.js";
 import { createSettlementService } from "./services/settlementService.js";
 
@@ -85,10 +86,11 @@ function main(): void {
   });
   const smtpConfig = parseSmtpConfig(process.env);
   const mailService = createMailService(smtpConfig);
+  const passwordResetService = createPasswordResetService(db, playerService, mailService);
   console.log(
     smtpConfig
       ? `[mail] SMTP 已配置（host=${smtpConfig.host}，port=${smtpConfig.port}，secure=${String(smtpConfig.secure)}）`
-      : "[mail] SMTP 未配置（缺少 SMTP_USER/SMTP_PASS，clue-email 将返回 503）",
+      : "[mail] SMTP 未配置（缺少 SMTP_USER/SMTP_PASS，clue-email 与找回密码邮件将返回 503）",
   );
   const clientDistDir = resolveClientDistDir();
   const llmConfig = parseLlmConfig(process.env);
@@ -112,6 +114,7 @@ function main(): void {
     clueMailLogService,
     mailService,
     accountService,
+    passwordResetService,
     leaderboardService,
     settlementService,
     agentService,

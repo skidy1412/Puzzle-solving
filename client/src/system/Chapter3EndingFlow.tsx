@@ -64,6 +64,7 @@ import {
   type ResolvedDesktopConfig,
   type ResolvedSeasonTwoHook,
 } from "../lib/endingSearch";
+import { isTouchDevice, readDeviceSnapshot, shouldOpenIconOnTouchClick } from "../lib/mobile";
 import { useGameStore } from "../state/gameStore";
 import { useMailSession } from "../state/mailSession";
 import { useUiStore } from "../state/uiStore";
@@ -231,6 +232,7 @@ function ModernWindow({ id, title, active, zIndex, onFocus, onClose, children }:
       role="dialog"
       aria-label={title}
       onMouseDownCapture={onFocus}
+      onPointerDownCapture={onFocus}
     >
       <header className="xp-modern-win-bar">
         <span className="xp-modern-win-title">{title}</span>
@@ -864,6 +866,8 @@ export function EndingFlow({ content, ending, bridge, flags }: EndingFlowProps):
   const playerState = useGameStore((s) => s.state);
   const chapterStats = useGameStore((s) => s.state?.chapters[s.chapterId]?.stats ?? null);
   const hideEndingFlow = useUiStore((s) => s.hideEndingFlow);
+  const touchMode = isTouchDevice(readDeviceSnapshot());
+  const iconOpenVerb = touchMode ? "点击打开" : "双击打开";
   const openBridgeRevise = useUiStore((s) => s.openBridgeRevise);
   const openCatCross = useUiStore((s) => s.openCatCross);
 
@@ -1160,8 +1164,11 @@ export function EndingFlow({ content, ending, bridge, flags }: EndingFlowProps):
                 key={icon.id}
                 type="button"
                 className={`xp-2026-icon xp-desktop-icon is-${icon.id} ${icon.id === "cat" ? "xp-2026-cat-exe" : ""}`}
-                title={`${icon.label}（双击打开）`}
-                aria-label={`${icon.label}（双击打开）`}
+                title={`${icon.label}（${iconOpenVerb}）`}
+                aria-label={`${icon.label}（${iconOpenVerb}）`}
+                onClick={() => {
+                  if (shouldOpenIconOnTouchClick(touchMode)) openWindow(icon.id);
+                }}
                 onDoubleClick={() => openWindow(icon.id)}
                 onKeyDown={(event) => handleIconKey(event, icon.id)}
               >

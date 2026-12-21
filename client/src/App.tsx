@@ -22,6 +22,7 @@ import { MountImageOverlay } from "./system/MountImageOverlay";
 import { ReenterTransition } from "./system/ReenterTransition";
 import { ReturnTransition } from "./system/ReturnTransition";
 import { SettlementOverlays } from "./system/SettlementOverlays";
+import { MobileShell } from "./system/MobileShell";
 
 function LoadingScreen(): ReactElement {
   return (
@@ -117,6 +118,8 @@ export function App(): ReactElement {
   // 小黑猫 NPC 在桌面阶段常驻；BUG-416-01：第三章登录页也挂载（登录失败台词），第一章登录页不挂载。
   return (
     <>
+      {/* T-455（§22.1）：手机端全局外壳（仅维护 documentElement class / CSS 变量 / 输入框键盘避让） */}
+      <MobileShell />
       {renderScreen()}
       {shouldMountBlackCat(phase, content?.id) && <BlackCatAgent />}
       {/* M2（8.2）：黑客控制台全屏覆盖层（z-index 高于桌面/agent/Modal，低于 DDoS 覆盖层） */}

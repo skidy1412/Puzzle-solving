@@ -1,0 +1,3431 @@
+
+∷ Conversation compacted (ctrl+o to see history)
+
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-436（导出记录页签/条数排序/属性入口/sys_events.log
+  顶部最后写入行、放大镜热点高亮 +“点击确认”）已完成，client 80 文件 1117
+  项、server 314 项通过。
+
+  你最新反馈的三点已定方案并派发：
+
+  - 黑猫结束后的作用（第二季引子）：收束三行播完回到 2026 桌面后，自动弹出一封“
+    未知来源的邮件附件”——虚构公司「启明信息科技有限公司」的《入职确认书》（措辞
+    与赵明如出一辙：“你我都清楚，按流程来就好”“你查到的，是我们愿意让你查到的”，
+    无发件人）；同时黑猫出现，说两句带温度/传承感的台词：她把这双眼睛留给你了。
+    / 下一个，换我陪你走。；关闭后写 seasonTwoHookSeen，桌面保留猫.exe/未知文件
+    可重看重听，不出现“第二季”字样、不打断收束三行。
+  - 2026 桌面正常化：不再像极简搜索页，改成普通现代电脑桌面——modern-2026
+    壁纸、桌面图标（此电脑/浏览器/我的文档/回收站/猫.exe）、底部任务栏（开始按钮
+    /时钟）、现代样式窗口：浏览器窗口承载搜索与 2004 新闻阅读页、右下角 Claude
+    小助手窗口（三句→收起小光标，零结果补第四句）、邮件窗口（顶部 2003→2026 说明
+    + 三行信 + 留邮箱）。
+  - 年度提交不再全是 still here：2004–2026 共 23
+    条，每年消息不同（自动备份/脚本维护/路径修复等），仅 2004
+    首条、中间某年、2026 末条（作者“（自动化任务）”）为 still here。
+  - 真搜索（一并实现）：任意输入按相关度检索 24–30 篇语料，结果计数 + 关键词高亮
+    + 热搜词 + 新闻阅读页；主线改为“发现四类内容”（打开主报道、WK-01
+    通报、陈浩旧帖、搜“周工/周一”得 0 条），不再要求精确关键词。
+
+  当前进行中：T-437（内容：搜索语料 24–30 篇、年度提交
+  entries、desktop/seasonTwoHook 配置 + 测试）与 T-438（前端：现代桌面 + 真搜索
+  + 年度列表 + 黑猫引子 + 测试）。完成后我会统一检测并更新攻略。
+
+❯ /compact
+  ⎿  Compacted
+  ⎿  Referenced file 攻略.md
+  ⎿  Referenced file 第三章文案草案.md
+  ⎿  Referenced file ../README.md
+  ⎿  Referenced file 完整故事线.md
+  ⎿  Referenced file ../content/chapters/chapter-01/chapter.json
+
+⏺ Task "T-437 结局搜索语料与引子内容" still running in background
+
+⏺ Task "T-438 结局层正常桌面+真搜索+黑猫引子" still running in background
+  ⎿  Skills restored (chief-engineer)
+
+› Message from backend-engineer
+  任务编号: T-437
+  状态: 完成
+
+  变更文件（仅以下 2 个）:
+  -
+  /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-03/chapter.json
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/tests/chapter03.test.ts
+  （未改其他章节、client/**、server/src、docs/**；未读取 server/.env）
+
+  实现说明:
+  1. `ending.search` 按 §18.1 重构：新增 `resultCountTemplate:"找到 {n}
+  条相关结果"`、`hotKeywords`（8 个）、`pages`（28 篇）、`milestones`；保留
+  `placeholder`/`noResultText`/`news`（titles/bodies/sourcePrefix/nameText
+  原样未动）；移除旧 `mainKeywords`/`bonusKeywords`/`results`。`pages` 每篇均含
+  id/title/source/date/url(虚构 .example)/tags/snippet/body(2–6 段)/kind。
+  2. `ending.commits` 改版为 `{repoId:"wk-01",startYear:2004,endYear:2026,date:"
+  02-15",time:"03:12",entries[23]}`；每条含
+  year/date/time/author/message/detail，按 year 升序 2004–2026 连续。旧顶层
+  message/author/currentAuthor 已移除（按 §19.1 契约）。
+  3. 新增 `ending.desktop` 与 `ending.seasonTwoHook`；`chapter-03.flags`
+  末尾追加 `seasonTwoHookSeen`（30→31 项）。
+  4. 兼容性说明：本次无存档 state 结构变更；旧前端若仍读旧 search/commits
+  结构会失效，由 T-438 适配新结构（见下）。`flags`
+  仅新增一个布尔键，旧存档缺省为 falsy 即可，无需迁移。
+
+  语料清单（28 篇；hotKeywords 8 个：宏远科技 / 宏远科技 案 / WK-01 / 陈浩 /
+  清道夫 / 林工 / 老特拉福德 / 宏远科技 2004；milestones：hongyuan→hongyuan-main
+  、wk01→wk01-notice、chenhao→chenhao-post、zhougong→ZERO_RESULT）:
+  主线关键页（3）
+  - hongyuan-main | main | dynamic:true + dynamicTitleBody:true | 2004-03-16
+  滨海晚报 | 宏远科技案一审开庭（静态 title/snippet/body 为索引与回退，含
+  宏远科技/宏远/日志系统/数据外送/一审/开庭/到庭/未到庭/审计/赵明/2004/证据/材料
+  /清道夫，未写结局定论）
+  - wk01-notice | notice | 2004 内部通报 | 正文 6
+  行逐字沿用既有内部通报（末尾“经办人：（空）”），tags 含
+  WK-01/WK01/内部通报/协助调查/编号
+  - chenhao-post | forum | 2019-06-11 旧论坛存档 | 正文 4
+  行逐字沿用（主题/楼主：老陈/时间：2019-06-11/那家公司啊，我待过。）
+  剧情背景静态页（15）
+  - lin-missing-2003 | news | 2003-11-05 滨海晚报 |
+  林某/林工失联旧闻（“这不是意外。”）
+  - fees-offshore-2003 | news | 2003-12-18 财经观察 |
+  “咨询费”流向境外空壳（收款方写作 NORTHBRIDGE，未出现完整答案串）
+  - server-room-swipe-2004 | news | 2004-01-09 滨海晚报 |
+  机房深夜刷卡记录（赵明值班）
+  - staff-leave-2004 | news | 2004-02-26 财经观察 |
+  审计后多名员工离职、周姓女员工（周某）去向不明
+  - anonymous-material-forum-2004 | forum_post | 2004-03-02 滨海社区论坛 |
+  匿名材料讨论
+  - trial-followup-2004 | news | 2004-03-17 滨海晚报 |
+  一审次日后续报道（未当庭宣判）
+  - deregister-comment-2005 | comment | 2005-07-08 财经观察 |
+  评论《一份签字，一条通道，一家在 2005 年注销的公司》
+  - deregister-notice-2005 | notice | 2005-05-20 滨海企业登记公告 |
+  注销公告（snippet“宏远科技已于 2005 年注销，清算完毕。”，含“清道夫”）
+  - credit-archive-2023 | notice | 2023-11-02 滨海企业信息网 |
+  已注销企业信用档案（经营异常名录）
+  - data-outsourcing-comment-2004 | comment | 2004-04-12 滨海科技评论 |
+  “数据外送”行业评论（清道夫）
+  - old-employee-memory-2011 | forum | 2011-03-09 滨海社区论坛 | 前员工回忆
+  - recruit-ad-2002 | ad | 2002-09-10 滨海人才市场报 |
+  招聘启事（软件工程师/系统运维/数据录入）
+  - audit-secrecy-news-2003 | news | 2003-09-28 滨海晚报 | 年度内审与保密协议
+  - software-expo-2003 | news | 2003-05-16 滨海晚报 | 软件外包展参展
+  - lin-mail-probe-2004 | forum | 2004-01-22 滨海社区论坛 | 给林工发邮件退信
+  无关噪声/生活页（10）
+  - cup-oldtrafford-2003 | news | 2003-02-16 滨海体育 |
+  足总杯第五轮（snippet“2003 年 2 月 15 日，老特拉福德，足总杯第五轮。”）
+  - baker-street-trip-2013 | forum_post | 2013-07-21 滨海生活论坛 |
+  周末贝克街游记（snippet“周末去贝克街转了转，人真多。”）
+  - catfood-ad-2011 | ad | 2011-04-08 滨海分类信息 |
+  猫粮广告（snippet“我家煤球只吃这一款。”）
+  - donation-list-2016 | notice | 2016-06-01 云岭日报 |
+  云岭县小学捐款名单（snippet“陈玉兰 300 元”）
+  - yunling-power-weather-2012 | notice | 2012-07-11 云岭县供电所 |
+  停电通知+天气（用“星期六”）
+  - secondhand-computer-ad-2008 | ad | 2008-03-14 滨海分类信息 |
+  二手电脑/软盘出售
+  - netcafe-rule-2004 | news | 2004-06-18 滨海晚报 | 网吧实名登记
+  - mp3-phone-ad-2005 | ad | 2005-09-02 滨海分类信息 | MP3/手机/U 盘促销
+  - school-reunion-post-2010 | forum_post | 2010-06-20 滨海生活论坛 |
+  滨海二中毕业聚会
+  - recipe-life-2009 | forum_post | 2009-11-03 滨海生活论坛 | 番茄炒蛋菜谱
+  （kind 分布：main 1 / notice 5 / forum 3 / news 9 / forum_post 4 / comment 2 /
+  ad 4）
+
+  commits entries 摘要（23 条，date 02-15 / time 03:12；still here 仅 3 条：2004
+  zhouyi、2013 zhouyi、2026（自动化任务）；其余 20 条 message 互不相同）:
+  2004 still here (docs/交接说明.md)；2005 chore: rotate backup directory；2006
+  fix: notes index path；2007 docs: add 2005 season note；2008 script: retry
+  failed copy；2009 chore: clear temp exports；2010 notes: still watching；2011
+  chore: archive old logs；2012 fix: cron offset on reboot；2013 still here
+  (README.md)；2014 docs: tidy handover notes；2015 chore: prune empty
+  folders；2016 notes: add quote of the year；2017 fix: encoding on copy
+  log；2018 chore: bump script timeout；2019 docs: add 2019 season note；2020
+  chore: compress old notes；2021 fix: path separator on copy；2022 notes:
+  update todo template；2023 chore: verify checksums；2024 docs: shorten
+  README；2025 chore: schedule migration check；2026（自动化任务） still here
+  (notes/待办.md（自动提交）)。detail 均呼应 wk-01
+  既有文件（notes/看球笔记.md、notes/摘抄.md、notes/待办.md、tools/backup_notes.
+  sh、tools/rename_logs.py、docs/交接说明.md、README.md）。
+
+  desktop / seasonTwoHook:
+  - desktop: {wallpaper:"modern-2026", taskbarLabel:"2026",
+  icons:["此电脑","浏览器","我的文档","回收站","猫.exe"]}
+  - seasonTwoHook: triggerFlag closingSeen / flag seasonTwoHookSeen /
+  windowTitle 未知来源的邮件附件 / documentTitle 入职确认书 / company
+  启明信息科技有限公司 / stampText 已阅 /
+  documentFooter（这封邮件没有发件人地址。）/ replayHint 点击黑猫再听一次；docum
+  entLines：["新员工：________","岗位：系统运维（试用期三个月）","备注：","“你我
+  都清楚，按流程来就好。”","“顺便说一句，你查到的，是我们愿意让你查到的。”"]；ca
+  tLines：["她把这双眼睛留给你了。","下一个，换我陪你走。"]
+
+  红线与答案安全自查（脚本扫描 + 测试断言）:
+  - pages/hotKeywords（title/snippet/body/tags/source/url）：周工 0、周一
+  0、still here 0、林向东 0、宏业科技 0、第二季 0、联想词
+  0；全部红线词（致敬/英雄/奉献/不会被忘记/国家不会忘记/旗帜/宣誓/敬礼/蜡烛/纪念
+  碑/抓了/判了/牺牲/篡改/伪造证据/栽赃/记住她/不要忘记/胜利）0；答案串
+  980604/20020902/20031017/20031114/20031022/20031018/1017/1114/1022/1018/1998/N
+  ORTHBRIDGE CONSULTING LTD.（小写）0；无 .com；28 个链接全部为
+  http://*.example。
+  - commits：still here 恰 3 次；周工/周一/林向东/红线/答案串/.com/http(s) 0。
+  - seasonTwoHook：无“第二季/付费/记住她/不要忘记”等红线，无周工/周一；公司为虚
+  构。
+  - 全章 raw 文本：红线词 0；答案串无连字符值计数仍与既有断言一致（各 1，仅存于
+  puzzles[].answer）；1998 = 0；NORTHBRIDGE CONSULTING LTD. = 1（仅 pz3-diff
+  answer）；唯一 `.example` 之外无 http(s) 链接。
+  - 说明：正文出现“周某”（staff-leave-2004）系任务单允许项，搜“周某”可得该页；搜
+  “周工/周一”为 0 条。
+
+  测试结果:
+  - `npm run typecheck -w server` → 通过（tsc 无错误）。
+  - `npm test -w server` → 15 个测试文件、318 个测试全部通过（chapter03.test.ts
+  53 tests，chapter03Backend 40 tests）。
+  - chapter03.test.ts 已同步：旧 12 词/旧 results/旧 commits
+  断言替换为新结构断言；新增 28
+  篇字段/数量/唯一性、关键三页逐字、任意词可搜到、周工/周一/still here/林向东 0
+  命中、热搜词可命中、语料硬约束扫描、news 动态矩阵全量 12 组合×3 档×3 渠道×2
+  署名=216 组合渲染无残留占位符/无“据据”、commits 23 条/3 条 still here/2026
+  作者、desktop/seasonTwoHook 完整性、flags 31 项；红线测试中原
+  `not.toMatch(/https?:\/\//)` 改为“所有链接均为虚构 *.example 域名，≥24 条”。
+
+  遗留问题/需配合项:
+  1. client 测试/类型检查当前未通过（非本单改动导致，且 client 正被 T-438
+  并行修改中）：`npm test -w client` 为 2 failed / 78 passed（5
+  个测试失败：src/lib/chapter3Ending.test.ts 与
+  src/system/Chapter3Finale.test.ts，报 `resolveNewsItemDisplay is not a
+  function`、旧 `mainKeywords/results/startYear` 形状）；`npm run typecheck -w
+  client` 4 条 TS 错误，均来自旧 Chapter3Finale.test.ts 与更新中的
+  chapter3Ending.ts 不匹配。按任务单未改 client，需 T-438 完成适配后复跑。
+  2. 文档（docs/攻略.md、第三章文案草案.md 等）中仍是旧“12 词/每年 still
+  here”表述，不在本单范围，需总工安排同步（§18、§19 已是最新契约）。
+  3. 前端 T-438 需按契约消费：`search.hotKeywords/pages/milestones/resultCountTe
+  mplate`（`zhougong:"ZERO_RESULT"` 表示含“周工/周一”的查询按 0
+  条处理）、`commits.entries`、`desktop`、`seasonTwoHook`，并将
+  `seasonTwoHookSeen` 纳入第三章 flags 类型；主报道用 `ending.search.news` 按
+  bridgeChoice/tier/endingChosen/archiveNamed 动态生成，静态字段仅索引/回退。
+
+  Thought for 1s, read 1 file (ctrl+o to expand)
+
+⏺ Agent "T-437 结局搜索语料与引子内容" finished · 6m 23s
+
+  Thought for 3s (ctrl+o to expand)
+
+⏺ T-437（结局语料/年度提交/引子内容）已完成：server 318
+  项测试通过。T-438（前端）仍在进行中；我先把已确定的改动同步进攻略。
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 2 lines, removed 2 lines
+      45  | 没写完的盘 | Iomega 工具写入会话 | `filter_v09.cpp`（或 `filt
+          er.cpp`、`filter_v09`） |
+      46  | 撤销签出 | VSS 窗口 | `20020902`（或 `2002-09-02`） |
+      47  | 被注释掉的三行 | 源码对比（diff） | `NORTHBRIDGE`（或 `NORTHB
+          RIDGE CONSULTING LTD.`） |
+      48 -| 四十倍（诱饵） | 导出记录.csv → 透视输入 | `20031017`（或 `20
+         -03-10-17`、`1017`） |                                          
+      48 +| 四十倍（诱饵） | 导出记录.csv → 透视输入（“按目的地汇总/按日 
+         +期汇总”页签） | `20031017`（或 `2003-10-17`、`1017`） |        
+      49  | 这张表被人改过 | 导出记录.csv → 属性矛盾后的输入 | `20031114`
+          （或 `2003-11-14`、`1114`） |
+      50  | 真正的那一次 | audit_2003.log 按“字节数”排序后点行 | `2003102
+          2`（点中 10-22 04:07 那行） |
+      51 -| 那张签字单 | 审批单_扫描.pdf 放大镜停在右下角手写日期 1.5 秒 
+         -| 自动判定（`10-18` → `20031018`） |                           
+      51 +| 那张签字单 | 审批单_扫描.pdf 把放大镜移到右下角公章下的手写日
+         +期并点击确认 | 自动判定（`10-18` → `20031018`） |              
+      52  | 举证 | audit.exe：`load evidence` → `check 2`、`check 3`、`ch
+          eck 5` → `commit` | 必须含卡 2、3、5，不能含卡 4（1/6/7 冗余允
+          许） |
+      53  | 只够送两句话 | 外发通道选 2 项 → 2026 终端手抄 | 任意两个不同
+          字母组合（如 `A+B`）；`A+B` 对应最佳标题并获得“两句话”成就 |
+      54 
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 1 line, removed 1 line
+      35  | 门禁卡归属 | `门禁记录.txt` | `陈浩`（或 `小陈`） |
+      36  | 2026 口令（发给黑猫） | 2026 场景黑猫自由输入 | `我在楼下` |
+      37  | 影子账号登录 | CodeHub | `wk01:matchday99` |
+      38 -| 合并名单 | 拖拽 `handover.part1` + `handover.part2` | 无校验 
+         -（合并后触发白猫反转与清理倒计时） |                           
+      38 +| 合并名单 | 拖拽 `handover.part1`（前半张：名字）+ `handover.p
+         +art2`（后半张：描述） | 无校验（合并成完整 `名单.md` 后触发白猫
+         +反转与清理倒计时） |                                           
+      39 
+      40  ### 第三章《上面的人》
+      41 
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && node -e "
+      const c=require('./content/chapters/chapter-02/chapter.json');…)
+  ⎿  {
+      "enabled": true,
+      "fileId": "chen_ws.img",
+     … +66 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 5 lines, removed 1 line
+      163  ### 入口
+      164  1. 第二章节末的现实邮件指向 `http://codehub.internal/for-chen`
+           。
+      165  2. 回到第二章（或当前在第二章）打开 CodeHub → `wk-01` 仓库 →
+           切到 `for-chen` 分支 → 下载附件 `chen_ws.img`（1.4 GB，上传中
+           断，已校验）。
+      166 -3. 桌面上双击 `chen_ws.img` → 挂载进度 → 进入第三章开机（BIOS 
+          -逐行 Enter）。                                                
+      166 +3. 桌面上双击 `chen_ws.img` → 弹出「**入侵程序 · CHEN-WS**」（
+          +目标：陈浩的工位机，2003-11-14 16:40 冻结；3 关，可重试不计错 
+          +）：                                                          
+      167 +   - ① **进程清理**（20 秒）：在 9 个进程中点掉 3 个闪烁的异常
+          +进程，避开正常进程（误点扣 3 秒）；                           
+      168 +   - ② **恢复会话**（30 秒）：按闪烁顺序依次点出十六进制信号，
+          +3 轮（4 位→5 位→6 位），点错扣 3 秒；                         
+      169 +   - ③ **密钥破解**（45 秒）：随机 2 道数学题，题库为十六进制 
+          +异或、一次同余、4 字节校验和、进制转换、模逆元（已知 a、m 求 a
+          +⁻¹ mod m，满足 a·k ≡ 1 mod m）；答错或“换一题”扣 5 秒。       
+      170 +   - 全过 → “会话已建立。正在挂载 chen_ws.img …” → 进入第三章 
+          +开机（BIOS 逐行 Enter）。                                     
+      171 
+      172  ### 登录与第一幕（冻结的桌面）
+      173  1. 登录界面用户名固定 `chenhao`，提示“密码提示：她的生日。”
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 3 lines, removed 2 lines
+      141  1. **门禁卡归属（可选）→ `陈浩`**：`门禁记录.txt` 显示 10-21 0
+           1:58 卡号 `0203` 入机房；2026 新闻③提到“该卡登记人为已离职员工
+           ”；CodeHub（第二章内嵌：桌面浏览器 → 内网代码站 http://codehub
+           .internal）公开项目 `sys-audit` 的 Commits 作者有 `chenhao (02
+           03)` → 在 `门禁记录.txt` 填 `陈浩`（或 `小陈`）→ 显示登记人陈
+           浩（已离职）。
+      142  2. **影子账号 → `wk01:matchday99`**：
+      143     - `keys.txt`：公司里叫 zhouyi，真正的账号是 `wk01`，密码还
+           是老样子（第一章抓包得到的 `matchday99`）；
+      144 -   - 打开 CodeHub 登录页 → 用 `wk01` / `matchday99` 登录 → 看 
+          -到私有仓库 `wk-01` → 文件 `handover.part1` 点【下载】→ 回到周 
+          -工桌面。                                                      
+      144 +   - 打开 CodeHub 登录页 → 用 `wk01` / `matchday99` 登录 → 看 
+          +到私有仓库 `wk-01`（周工自己的看球笔记、摘抄、待办、备份脚本等
+          +生活痕迹）；文件 `handover.part1` 点【下载】→ 回到周工桌面。  
+      145  3. **A: 软盘 → 取消删除恢复 `handover.part2`**：
+      146     - 双击桌面 `A: 软盘` → 内有 `README.txt` 和 0 字节的 `~$tem
+           p`；
+      147     - 右键 `~$temp` →【取消删除】→ `~$temp` 变为 `handover.part
+           2` 出现在桌面。
+      148 -4. **拖拽合并名单**：把桌面 `handover.part1` 拖到 `handover.pa
+          -rt2` 图标上（或反过来）→ 合并动画 → 桌面出现 `名单.md` 与 `car
+          -d_0203.jpg`；打开 `名单.md` 可见四人：赵明（收尾/清道夫负责人 
+          -）、小陈（导出权限经手人）、林工（“别让他卷进来”）、老K（“如果
+          -以上都不在了，找他”）。                                       
+      148 +   - 两张碎片各自只有一半：`handover.part1` 是“前半张：名字”（
+          +1–4 号只写人名）；`handover.part2` 是“后半张：他们各自负责什么
+          +”（1–4 号只有描述，末尾还写着“密码我已经交给煤球了……他的卡在我
+          +这儿。我用不上，你拿去。”）。                                 
+      149 +4. **拖拽合并名单**：把桌面 `handover.part1` 拖到 `handover.pa
+          +rt2` 图标上（或反过来）→ 合并动画 → 桌面出现 `名单.md` 与 `car
+          +d_0203.jpg`；打开 `名单.md` 是按序号拼好的完整名单：1 赵明（清
+          +道夫项目负责人，负责“收尾”）、2 小陈（导出权限的经手人，他电脑
+          +里有一份原始版本）、3 林工（“他已经知道了，但他什么都没说。别 
+          +让他卷进来。”）、4 老K（“如果以上都不在了，找他。”）。        
+      150  5. **白猫反转**：合并完白猫自动弹出逐字说：“你走到这里了……10
+           月 21 日，我在楼下。我听见了，我没上去……——周”。若中途关掉窗口
+           ，再双击 `小猫.exe` 会继续播放；播完写 `twistSeen`。
+      151  6. **清理倒计时（30 秒）**：
+      152     - 白猫说完，右上角弹出“远程清理程序正在运行”浮窗（进度会走
+           到 87%）；
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 9 lines, removed 6 lines
+      189     - 打开源码对比：右侧 v1.4 新增注释块把三行过滤逻辑注释掉，
+           块尾出现常量 `NORTHBRIDGE`；
+      190     - 在“这条通道通向谁？”填 `NORTHBRIDGE`（或 `NORTHBRIDGE CON
+           SULTING LTD.`）。
+      191  4. **`导出记录.csv` → `20031017`（诱饵）**：
+      192 -   - 打开表格，切“按目的地汇总”：6 个内部系统之外只有一个外部 
+          -目的地 `NORTHBRIDGE-CONSULTING`；切“按日期汇总”：`2003-10-17` 
+          -有一笔 40 倍量，操作人 `chenhao`；                            
+      193 -   - 在“异常的那一天：”输入 `20031017`（或 `2003-10-17`、`1017
+          -`）→ 只显示“已标记”（这里没有矛盾提示，是故意设计的诱饵；黑猫 
+          -只说半句）。                                                  
+      192 +   - 打开表格，顶部有三个醒目的页签：**原始数据 / 按目的地汇总
+          + / 按日期汇总**；                                             
+      193 +   - 切“按目的地汇总”：6 个内部系统之外只有一个外部目的地 `NOR
+          +THBRIDGE-CONSULTING`（可点【条数】表头排序）；                
+      194 +   - 切“按日期汇总”：`2003-10-17` 有一笔 40 倍量，操作人 `chen
+          +hao`；                                                        
+      195 +   - 页签下方的“异常的那一天：”输入 `20031017`（或 `2003-10-17
+          +`、`1017`）→ 只显示“已标记”（这里没有矛盾提示，是故意设计的诱 
+          +饵；黑猫只说半句）。                                          
+      196  5. **`导出记录.csv` 属性 → `20031114`（拆穿）**：
+      195 -   - 右键 `导出记录.csv` →【属性】：创建时间 `2003-09-01 09:12
+          -`，**修改时间 `2003-11-14 09:12`**，大小 `1,284 KB`；         
+      196 -   - 对照 `sys_events.log`：`2003-10-17 18:03  导出记录.csv   
+          -写入完成` → 这份表在 11-14 上午被人动过；                     
+      197 +   - 窗口顶部新增属性信息条（创建 / 修改 / 大小），旁边还有【 
+          +属性】按钮（与文件右键【属性】一致）；                        
+      198 +   - 创建时间 `2003-09-01 09:12`，**修改时间 `2003-11-14 09:12
+          +`**，大小 `1,284 KB`；                                        
+      199 +   - 对照 `sys_events.log`：窗口顶部固定显示一行“最后写入：200
+          +3-10-17 18:03”（日志正文同样有 `导出记录.csv 写入完成`）→ 这份
+          +表在 11-14 上午被人动过；                                     
+      200     - 回到导出记录窗口（透视成功后出现第二个输入框“这张表最后一
+           次被动过的日期：”）填 `20031114`（或 `2003-11-14`、`1114`）→ 4
+           0 倍行标 `[已标记为不可信]`；桌面出现 `证据/`（7 张卡）与 `aud
+           it$`；黑猫补上后半句。
+      201     - **卡 4 背面**：打开 `证据/卡04_假导出.txt` 会看到铅笔字 `
+           2003-10-20 02:11 filter.js 3 条规则被注释`；若你做过第一章 `pz
+           -commit-forge` 与第二章 `pz2-ghost-entry`，还会多出两行对应批
+           注，黑猫说“他每次动手，都在凌晨两点十一。”
+      202  6. **`audit_2003.log` → 真正的那一次**：
+     ...
+      204     - 点表头【字节数】切换降序 → 第一行 `2003-10-22 04:07  chen
+           hao  EXPORT  412MB` → 点击该行即通过（`20031022`）。
+      205  7. **`审批单_扫描.pdf` → 签字单**：
+      206     - 打开扫描件（两页，默认第二页“日志清洗审批”）；
+      204 -   - 页眉打印体 `2003-10-18` 是打印日期，页边铅笔 `10.20` 是小
+          -陈笔记，**右下角被红色公章压住一半的手写 `10-18`** 才是签字日 
+          -期；                                                          
+      205 -   - 拖动放大镜（滚轮缩放 1.5x–3x）移到右下角公章处，停留约 1.
+          -5 秒自动判定通过（`signatureFound`；不用输入）。              
+      207 +   - 页眉打印体 `2003-10-18` 是打印日期，页边铅笔 `10.20` 是小
+          +陈笔记，**右下角被红色公章压住一半的小字手写 `10-18`**（字很小
+          +、发糊）才是签字日期；                                        
+      208 +   - 把放大镜移到右下角公章处（热点会高亮并显示“点击确认”），*
+          +*点击一下**即判定通过（`signatureFound`；不用输入，也不用停留 
+          +等待）。                                                      
+      209  8. **`Outlook Express` + `scanpst`**：
+      210     - Outlook 收件箱 3 封未读（IT 权限移交确认、赵明“都是自己人
+           ”、薇薇的画）；
+      211     - 打开桌面 `scanpst.exe` → 【开始修复】`outlook.pst` → 完成
+           后 Outlook 出现被删邮件：小陈 2003-11-13 23:40 未发出“导出不是
+           我做的，我 17 号就没有权限了。”与通话记录 `2003-10-22 03:12 呼
+           出 4分12秒`。
+
+  Thought for 3s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -n "§19\|## 19\|#
+      19\|19\." docs/ARCHITECTURE.md | tail -20)
+  ⎿  1068:  - `我的文档/工作/` 的 23 份初始日志 + 隐藏 `10-13.txt` 全部改为
+      `第二章文案草案.md` v1.1 §4.3 的表内文本（逐字；`10-19.txt` 为单行 `1
+     0-19  林工说他清理完了。他复制东西的时候，手很稳。`；`10-13.txt`
+     隐藏文
+     … +10 lines (ctrl+o to expand)
+
+  Thought for 1s, read 1 file (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -n
+      "closingSeen\|seasonTwoHookSeen\|commitSeen" docs/ARCHITECTURE.md | head
+      -20)  ⎿  1125:- `flags`：`chenLoggedIn`、`loginFailCount`（第三章登录失败累计次
+     数，供黑猫第 5 次失败提示；登录成功后不要清零）、`sessionOpened`、`vss
+     Restored`、`vssFailCount`、`filterDiffed`、`pivotFound`、`forgeryFound
+     … +14 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Update(docs/ARCHITECTURE.md)
+  ⎿  Added 1 line, removed 1 line
+      1122    - `auditExe`: `{ fileId, title:"audit.exe"（文件 showIf for
+            geryFound；check/commit 仅允许证据文件夹中当前可见的卡）, pro
+            mpt:"audit>", cards:[{ id:1..7, title, content, checkLine, fo
+            rgedFlag?:"forgeryFound" }], required:[2,3,5], forbidden:[4],
+             redundant:[1,6,7], rejections:{ missing2:"…", missing3:"…",
+            missing5:"…", has4:"…" }, successText:"证据链成立。", redunda
+            ntText:"冗余项 {n} 个", puzzleId:"pz3-audit", flag:"chainBuil
+            t", debug:{ trigger:"debug", lines:[…], flag:"debugSeen" } }`
+            ；命令：help / load evidence / check <n> / commit / debug / e
+            xit；commit 时把当前载入卡号排序 join(",") 作为 input 调 vali
+            date（服务端按 cardSet 判定；但需前端本地先判断驳回理由优先顺
+            序：含4→缺2→缺3→缺5，命中则显示对应 rejection 不调用/或调用；
+            建议：先走本地驳回理由展示，只有当集合满足 required 且不含 fo
+            rbidden 时调 validate 确认成功后写 flag；冗余卡允许并显示 red
+            undantText）。注意 pz3-audit 的 answer 仍只在服务端。
+      1123    - `bridge`: `{ title:"外发通道", headerLines:[…], question:
+            "通道只够送两句话。你想让他们先看见什么？", options:[{id:"A",
+            text},…D], maxSelect:2, terminal:{ title:"2026 · 远程终端", n
+            otice:"此处不支持粘贴", prompt:"输入：", formatErrorText:"格
+            式：A+B" }, puzzleId:"pz3-bridge", flag:"submitted", choiceFl
+            ag:"bridgeChoice", receiptLines:[…], zhaomingMail:{ from,to,c
+            c,subject,body }, channels:[{ id:"laok", label:"交给老K", tex
+            t/receiptLines[] },{ id:"public", label:"公开", … },{ id:"kee
+            p", label:"留着", … }], choiceFlagName:"endingChosen", logout
+            :{ line:"她说她该走了。" } }`；提交：选择 2 项 → 终端手抄输入
+            规范化（如 `A+B` 或 `B+A`）→ validate(pz3-bridge, "A+B"/所选
+            规范串) → 成功写 `submitted=true`、`bridgeChoice` 规范化（字
+            母升序如 "A+B"）→ 显示回执、赵明邮件、渠道三选（写 endingChos
+            en = laok|public|keep）。
+      1124    - `ending`: `{ archive:{ caseNo:"WK-01-C", lines:[…], nameH
+            over:"不用记我。交给下一个。", remarkHover:"本人要求不记名。"
+            , placeholder:"（空）", options:[{ id:"zhougong", label:"周工
+            " },{ id:"anonymous", label:"" }], invalidText:"这一栏只写一
+            个称呼。", flag:"archiveNamed" }, claudeLines:[4 句], search:
+            { placeholder:"搜索…", noResultText:"没有找到相关结果", mainK
+            eywords:[4 个], bonusKeywords:[8 个], results:[{ keyword, ite
+            ms:[{ id,title,snippet,body }] }…], news:{ titles:{ AB, AC, A
+            D, default }, bodies:{ insight:{ AB, AC, AD, default }, resto
+            re:{…}, price:{…} }, sourcePrefix:{ laok:"一份匿名材料", publ
+            ic:"网络帖所述", keep:"未见来源的材料" }  // 正文模板为“据{来
+            源}”，来源措辞不带“据”, nameText:{ zhougong:"一名化名周工的工
+            作人员", anonymous:"一名不愿具名的工作人员" } } }, commits:{
+            repoId:"wk-01", startYear:2004, endYear:2026, date:"02-15", t
+            ime:"03:12", message:"still here", author:"zhouyi", currentAu
+            thor:"（自动化任务）" }, closingLines:[3], endings:{ insight:
+            { catLine:"她让我告诉你，别找她。" }, restore:{ catLine:"她说
+            猫认人。" }, price:{ catLine:"" } }, scoreThresholds:{ insigh
+            t:96, restore:75 } }`；章节 `clueEmail`: `{ subject, text(三
+            行信), requiredFlag:"submitted", headerText:"这封信写于 2003
+            年。投递到 2026 年。收件人是此刻在看的你。" }`（`clueEmail.he
+            aderText` 为可选新字段，前端邮件页顶部显示）。
+      1125 -- `flags`：`chenLoggedIn`、`loginFailCount`（第三章登录失败累
+           -计次数，供黑猫第 5 次失败提示；登录成功后不要清零）、`session
+           -Opened`、`vssRestored`、`vssFailCount`、`filterDiffed`、`pivo
+           -tFound`、`forgeryFound`、`realExportFound`、`signatureFound` 
+           -、`outlookRepaired`、`drawerOpened`、`linNoteFound`、`photoCo
+           -mpared`、`chainBuilt`、`bridgeChoice`、`submitted`、`endingCh
+           -osen`、`archiveNamed`、`claudeSeen`、`newsSearched`（数组：`h
+           -ongyuan`,`wk01`,`zhougong`,`chenhao`）、`commitSeen`、`debugS
+           -een`、`catCarried`、`endingSeen`（本地存储跨周目三档记录亦可 
+           -）、`bridgeRevised`（改选一次后为 true）、`auditRedundantCoun
+           -t`（ audits 通过时冗余卡数量）、`bootFirstTry`（首次登录一次 
+           -答对快照，成就“不是意外”用）、`closingSeen`（收束黑屏播完）。
+           -跨章只读 `chapter-01.flags.commitForgedFound`、`chapter-02.fl
+           -ags.ghostEntryFound`（不写回）。                             
+      1125 +- `flags`：`chenLoggedIn`、`loginFailCount`（第三章登录失败累
+           +计次数，供黑猫第 5 次失败提示；登录成功后不要清零）、`session
+           +Opened`、`vssRestored`、`vssFailCount`、`filterDiffed`、`pivo
+           +tFound`、`forgeryFound`、`realExportFound`、`signatureFound` 
+           +、`outlookRepaired`、`drawerOpened`、`linNoteFound`、`photoCo
+           +mpared`、`chainBuilt`、`bridgeChoice`、`submitted`、`endingCh
+           +osen`、`archiveNamed`、`claudeSeen`、`newsSearched`（数组：`h
+           +ongyuan`,`wk01`,`zhougong`,`chenhao`）、`commitSeen`、`debugS
+           +een`、`catCarried`、`endingSeen`（本地存储跨周目三档记录亦可 
+           +）、`bridgeRevised`（改选一次后为 true）、`auditRedundantCoun
+           +t`（ audits 通过时冗余卡数量）、`bootFirstTry`（首次登录一次 
+           +答对快照，成就“不是意外”用）、`closingSeen`（收束黑屏播完）、
+           +`seasonTwoHookSeen`（§19 黑猫第二季引子已播放/已关闭）。跨章 
+           +只读 `chapter-01.flags.commitForgedFound`、`chapter-02.flags.
+           +ghostEntryFound`（不写回）。                                 
+      1126  - `hints`：第三章不配黑猫提示（可空）；黑猫台词由 agent 按 fl
+            ags 触发（7 句 + 附加 2 句 + 跨章 1 句）。
+      1127 
+      1128  ### 13.3 服务端（后端）
+
+  Thought for 3s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 6 lines, removed 1 line
+      278  ## 六、卡关提示与常见问题
+      279 
+      280  - 每章都有常驻黑猫，点它可按分级给提示（会增加 `hintsUsed`，影
+           响成就/结局档位）；第三章黑猫不给提示。
+      281 -- 黑客控制台数学题：用纸笔算即可；RSA 先算 φ(n)=(p−1)(q−1) 再 
+          -用扩展欧几里得/试乘找 d；卡住可点“换一题（-5 秒）”。          
+      281 +- 黑客控制台数学题：用纸笔算即可；RSA 先算 φ(n)=(p−1)(q−1) 再 
+          +用扩展欧几里得/试乘找 d；第二章进第三章「入侵程序 · CHEN-WS」 
+          +的密钥破解还会考模逆元（找一个 k 使 a·k ≡ 1 mod m，试乘即可） 
+          +；卡住可点“换一题（-5 秒）”。                                 
+      282 +- 第二章双击 `chen_ws.img` 后进入「入侵程序 · CHEN-WS」三关（ 
+          +进程清理 / 序列记忆 / 数学题），全部可重试且不计错误次数；进程
+          +清理只点闪烁的异常进程，点正常进程扣 3 秒；序列关点错扣 3 秒。
+      283 +- 第三章 `导出记录.csv` 看不清工具在哪：窗口顶部有三个大页签（
+          +原始数据 / 按目的地汇总 / 按日期汇总），可按【条数】排序；属性
+          +看窗口顶部信息条或【属性】按钮；`sys_events.log` 顶部固定显示“
+          +最后写入：2003-10-17 18:03”。                                 
+      284 +- 第三章签字单：把放大镜移到右下角公章下的小字手写日期上，热点
+          +高亮后**点击**确认即可（不是长按/停留）。                     
+      285 +- 结局 2026 搜索：像普通搜索引擎一样随便搜，按相关度出结果并高
+          +亮；主线看“四类内容”——打开宏远科技主报道、打开 WK-01 内部通报 
+          +、打开陈浩旧帖、搜 `周工`（或 `周一`）得到 0 条；四类齐了 Clau
+          +de 会说“还有一处。”，再去 `wk-01` 仓库看年度提交。            
+      286 +- 结局黑猫引子：收束三行播完回到 2026 桌面会自动弹出未知来源的
+          +《入职确认书》和黑猫两句台词；关掉后可双击桌面 `猫.exe` 再听一
+          +次（`点击黑猫再听一次`），不影响结局档位/邮件/结算。          
+      287  - 第二章 2026 段：搜“周工”前必须先把 4 篇新闻全部【收藏线索】
+           ；口令只在周工日志页的“查看源代码”注释里；对黑猫说错口令会算错
+           误次数。
+      288  - 第二章清理倒计时来不及：等它超时后点【再试一次】即可，不限次
+           数（每次超时错误 +1、clean.log 多一行）；倒计时中把文件依次拖
+           到桌面 `A: 软盘` 图标（不是窗口里）。
+      289  - 白猫反转播放中点关闭：再双击桌面 `小猫.exe` 会继续播放反转。
+
+  Thought for 2s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 19 lines, removed 11 lines
+      241     - 封存 → 断电式收黑 → 回到 2026。
+      242 
+      243  ### 结局层：回到 2026，自己搜新闻
+      244 -1. Claude 小窗出现三句：`你回来了。` / `2003 年之后的事，我读 
+          -不到。但你可以查。` / `去搜一下他们后来怎么样了。` 然后缩成光 
+          -标。                                                          
+      245 -2. 搜索页（无品牌极简搜索框），**主线四词**（顺序不限，都要搜 
+          -）：                                                          
+      246 -   - `宏远科技` → 4 条列表，点开主报道（标题按你的通道选择、正
+          -文语气按结局档、来源措辞按处置渠道、署名按档案屏填写）；      
+      247 -   - `WK-01` → 内部通报（通篇只有编号，经办人空）；           
+      248 -   - `周工` → **0 条**（“没有找到相关结果”）；之后 Claude 补第
+          -四句：`她把自己删掉了。`                                      
+      249 -   - `陈浩` → 2019 年老论坛帖：“那家公司啊，我待过。”         
+      250 -   - 其余彩蛋词：`林向东`（0 条）、`清道夫`、`贝克街`、`煤球` 
+          -、`陈玉兰`、`老特拉福德`、`still here`（0 条）、`周一是谁`（0 
+          -条）。                                                        
+      251 -3. 四词搜齐后 Claude 说“还有一处。”→ 打开 `wk-01` 仓库：2004  
+          -到 2026 每年 2 月 15 日 03:12 一条 `still here`，最后一条（202
+          -6）作者是“（自动化任务）”→ 滚到底（或点到底了）→ 继续。       
+      244 +1. 封存后进入 **2026 的现代电脑桌面**：现代壁纸、桌面图标（此 
+          +电脑 / 浏览器 / 我的文档 / 回收站 / 猫.exe）、底部任务栏和时钟
+          +。右下角弹出 Claude 小窗，说三句：`你回来了。` / `2003 年之后 
+          +的事，我读不到。但你可以查。` / `去搜一下他们后来怎么样了。`  
+          +然后缩成小光标（可随时点开）。                                
+      245 +2. **浏览器窗口（真搜索，28 篇语料）**：                      
+      246 +   - 搜索框像正常搜索引擎一样工作：任意词/多个词按相关度排序出
+          +结果，显示“找到 N 条相关结果”，命中关键词高亮，点开是仿旧新闻 
+          +阅读页（报头、来源、日期、标题、正文）；首页列出热搜词（如 `宏
+          +远科技`、`WK-01`、`陈浩`、`清道夫`、`林工`、`老特拉福德` 等） 
+          +可点；                                                        
+      247 +   - 主线按**“发现四类内容”**推进（顺序不限，看的是“打开/搜到”
+          +而不是精确关键词）：                                          
+      248 +     - **宏远科技** → 搜任意相关词都能找到《宏远科技案一审开庭
+          +》（2004，主报道），点开阅读。标题按你的通道选择、正文语气按结
+          +局档、来源措辞按处置渠道、署名按档案屏填写（动态生成）；      
+      249 +     - **WK-01** → 找到内部通报（2004，通篇只有编号，经办人空 
+          +），点开阅读；                                                
+      250 +     - **陈浩** → 找到 2019 年老论坛帖（“那家公司啊，我待过。”
+          +），点开阅读；                                                
+      251 +     - **周工 / 周一** → 搜这两个词（含它们的查询）一律 **0 条
+          +**（“没有找到相关结果”）；之后 Claude 补第四句：`她把自己删掉 
+          +了。`                                                         
+      252 +   - 语料里还有大量背景页和无关生活页（林工失联旧闻、咨询费流 
+          +向、机房刷卡、员工离职、公司注销公告、招聘启事、足总杯、贝克街
+          +游记、猫粮广告、菜谱等），随便搜都能翻到；                    
+      253 +   - 注意：语料里没有“周工/周一”字样，只写“周某”“星期几”；搜 `
+          +still here` 也为 0 条。                                       
+      254 +3. 四类齐后 Claude 说“还有一处。”→ 打开 `wk-01` 仓库看年度提交
+          +：2004–2026 每年 2 月 15 日 03:12 一条，内容各不相同（备份目录
+          +轮转、脚本修复、笔记维护、待办模板等个人自动化维护口吻）；`sti
+          +ll here` 只出现 3 次（2004 首条、2013 中间某年、2026 末条，最 
+          +后一条作者是“（自动化任务）”）→ 滚到底（或点“到底了”）→ 继续。
+      255  4. **结局三档**（按全部章节累计错误/提示：`成就分 = max(0, 100
+            − 2×错误次数 − 1×提示次数)`；≥96 洞察、≥75 还原、其他代价）：
+      256     - 三档末屏都显示空椅子底稿（“2003 年 11 月 14 日 16:41，有
+           人在这张椅子上坐下，然后再没回来。2026 年，这张椅子上没有人。”
+           ）；洞察档黑猫说“她让我告诉你，别找她。”；还原档“她说猫认人。”
+           ；代价档黑猫不说话，只是坐在键盘上。
+      257     - 同时展示第三章成就（见下）；末屏可点 `猫.exe` 播放跨屏动
+           画（写 `catCarried`，2026 桌面之后也可双击）。
+      255 -5. 【继续】→ 黑屏三行：`资料里没有她的名字。` / `她没想让谁记 
+          -住。` / `事做完了。`                                          
+      256 -6. **现实邮箱页**：顶部“这封信写于 2003 年。投递到 2026 年。收
+          -件人是此刻在看的你。”，主题《这台电脑我留着》，正文三行：     
+      258 +5. 【继续】→ 黑屏三行：`资料里没有她的名字。` / `她没想让谁记 
+          +住。` / `事做完了。`（写 `closingSeen`）。                    
+      259 +6. **现实邮箱页**（回到 2026 桌面后邮件窗口自动弹出）：顶部“这
+          +封信写于 2003 年。投递到 2026 年。收件人是此刻在看的你。”，主 
+          +题《这台电脑我留着》，正文三行：                              
+      260     ```
+      261     这台电脑我留着，是因为我不敢开。
+      262     现在你开了。
+      263     猫你留着。它认人，不认电脑。
+      264     ```
+      265     填写邮箱发送（每章一次）→ 触发第三章章节结算与三章通关总结
+           算（排行榜）。
+      263 -7. **改选一次**：进入结局后，2026 桌面有【再看一次通道】入口——
+          -可重新选两句话提交一次（只改新闻标题/正文的“他”那条线，不会重 
+          -发邮件），用过一次后入口消失；返回结局层后新闻按新选择显示。  
+      266 +7. **黑猫 · 第二季引子**：收束三行之后回到 2026 桌面，自动弹出
+          +一封“未知来源的邮件附件”——一张没有发件人的《入职确认书》：    
+      267 +   - 公司：`启明信息科技有限公司`（虚构）；新员工：________； 
+          +岗位：系统运维（试用期三个月）；盖章“已阅”；                  
+      268 +   - 备注两行：“你我都清楚，按流程来就好。” / “顺便说一句，你 
+          +查到的，是我们愿意让你查到的。”（与赵明如出一辙）；           
+      269 +   - 同时黑猫出现，说两句：`她把这双眼睛留给你了。` / `下一个 
+          +，换我陪你走。`                                               
+      270 +   - 关闭后写 `seasonTwoHookSeen`；之后双击桌面 `猫.exe`（或桌
+          +面的未知邮件图标）可再听一次/再看一次（`点击黑猫再听一次`）。 
+          +不影响三档结局、成就、邮件与结算。                            
+      271 +8. **改选一次**：进入结局后，2026 桌面有【再看一次通道】入口——
+          +可重新选两句话提交一次（只改新闻标题/正文的“他”那条线，不会重 
+          +发邮件），用过一次后入口消失；返回结局层后新闻按新选择显示。  
+      272 
+      273  ---
+      274 
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 1 line, removed 1 line
+      1  # 《解谜游戏》完整攻略（第一章 ~ 第三章 + 结局）
+      2 
+      3 -> 版本：v1.0（2026-12-20，对应已实现内容：第一章 v1.1、第二章 v1
+        -.2 / v0.3、第三章《上面的人》v1.7）                             
+      3 +> 版本：v1.1（2026-12-20，对应已实现内容：第一章 v1.1、第二章 v1
+        +.2 / v0.3、第三章《上面的人》v1.7 + 结局层改版（真搜索 / 现代桌 
+        +面 / 年度提交 / 黑猫引子）、第二章→第三章入侵小游戏、第三章界面 
+        +改版）                                                          
+      4  > 说明：本文含**完整剧透与谜底**。游戏内可随时向小黑猫（煤球）要
+         分级提示；每章答案均为服务端校验，本文答案按当前实现整理。
+      5  > 通用：首次进入需注册账号（用户名 2–20 字 + 密码 6–64 字）；开
+         始菜单可切换章节、重置当前章节/全部、切换账号、“结算与排行榜”；
+         章节通关以“线索邮件成功发送”为准；错误次数/提示次数影响结算成就
+         与结局档位。
+      6 
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-437 已完成并验收：
+  - 结局搜索语料扩到 28 篇（含 3 篇主线关键页 + 15 篇背景页 + 10
+    篇无关生活页），热搜词 8 个，语料中不含“周工/周一/still
+    here/林向东”，红线与答案串扫描全部通过；
+  - 年度提交 2004–2026 共 23 条，内容各异，still here 只在
+    2004、2013、2026（作者“（自动化任务）”）出现 3 次；
+  - 新增
+    ending.desktop、ending.seasonTwoHook（启明信息科技有限公司《入职确认书》 +
+    黑猫两句台词），flags 加 seasonTwoHookSeen；
+  - server 318 项测试全过。
+
+  同时我已把 攻略.md (docs/攻略.md) 更新到
+  v1.1：入侵小游戏三关、名单碎片拆分、第三章页签/排序/属性/点击确认、结局真搜索
+  与现代桌面、年度提交、黑猫第二季引子及常见问题。也在 ARCHITECTURE.md
+  (docs/ARCHITECTURE.md) 的 flags 清单补了 seasonTwoHookSeen。
+
+  T-438（前端：现代桌面 + 真搜索 + 年度列表 +
+  黑猫引子）仍在进行中；完成后我会做整体类型检查/测试/构建核验，再进入 bug
+  检测循环。
+
+› Message from frontend-engineer
+  任务编号: T-438
+  状态: 完成
+
+  变更文件（均在 client/src/**，未触碰 agent/server/content/docs）:
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/api/types.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/endingSearch.ts（新增）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/endingSearch.test.ts（
+  新增）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/chapter3Ending.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/chapter3Ending.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/components/Wallpaper.tsx（
+  新增内置壁纸 modern-2026）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/system/Chapter3EndingFlow.t
+  sx（大幅改版）
+  -
+  /Users/sukeying/Desktop/项目/解谜游戏/client/src/system/Chapter3Finale.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/styles/chapter3.css
+
+  实现说明:
+  1. 真搜索（lib/endingSearch.ts）：
+     - 查询归一化（trim/NFKC/小写/折叠空白）并按空白拆
+  token（去重）；空查询不搜索。
+     - 对 pages 的 title/tags/snippet/body(数组拼接)/source 做子串匹配；任一
+  token 命中进入结果；权重
+  title+tags=3、snippet=2、body=1、source=1，单字段出现次数最多计 3 次；排序=全
+  token 命中优先 → 分数降序 → date 降序 → id 升序。
+     - 含“周工/周一”的查询（含“周工 宏远”等组合，NFKC+小写后子串判断）强制 0
+  条（zeroForced），无联想；仅当此类查询且结果 0 条时记入 zhougong 里程碑。
+     - 主报道 `dynamic:true` 用 resolveNewsTitle/resolveNewsBody 按 bridgeChoice
+  × tier × endingChosen × archiveNamed
+  动态生成标题/正文（保留“据据”防御与回退静态 title/body）；静态页面用自身
+  title/source/date/url/snippet/body
+  数组分段，并去除与标题/来源/日期完全重复的首行。
+     - 高亮切分纯函数 splitHighlightSegments（大小写不敏感、多
+  token、重叠合并），UI 用 `<mark>` React 节点渲染，不使用
+  dangerouslySetInnerHTML。
+     - 结果计数模板 formatResultCount 替换 {n}（缺省“找到 {n} 条相关结果”）。
+     - 里程碑：flags.newsSearched 仍存四 id
+  hongyuan/wk01/chenhao/zhougong；打开主报道/通报/陈浩帖分别记入前三者（由
+  ending.search.milestones 映射，缺省
+  hongyuan-main/wk01-notice/chenhao-post）；零结果“周工/周一”立即记
+  zhougong；全部 immediate 持久化、去重。deriveClaudeExtraLines 由 flags
+  派生：zhougong→claudeLines[3]（一次），四 id 齐→“还有一处。”+
+  仓库入口（桌面仓库图标 + 开始菜单；仓库内需滚到底/点“到底了”写 commitSeen
+  后才出现【继续】）。
+     - 年度提交改读 ending.commits.entries（year/message/author/detail +
+  条目或顶层 date/time；最大年份标 current），不再前端固定生成 still here。
+  2. 现代 2026 桌面（Chapter3EndingFlow.tsx + chapter3.css + Wallpaper.tsx）：
+     - 新增内置壁纸 modern-2026（柔和渐变/抽象远山/水面 SVG），结局层通过
+  <Wallpaper> 渲染；桌面图标左列（内容 ending.desktop.icons，缺省
+  此电脑/浏览器/我的文档/回收站/猫.exe）、现代 SVG
+  图标、底部任务栏（开始按钮+开始菜单、任务栏窗口项、时钟显示现实 HH:MM +
+  taskbarLabel、信已寄出标记、再看一次通道、回到 2003 桌面）。
+     - 现代窗口（圆角/浅色标题栏/阴影/关闭按钮）：此电脑、浏览器、我的文档、回收
+  站、仓库、猫.exe、邮件、未知来源附件。
+     - 浏览器：标签+地址栏（search://旧闻、search://旧闻?q=… 或页面
+  URL）、搜索框、热搜词
+  chips；首页/结果页（计数、标题/摘要高亮、来源/日期/URL）/2004 报页风阅读页（报
+  头、栏目、标题、来源·日期、正文分段、返回结果列表/返回搜索）；零结果仅显示内容
+  noResultText；窗口可关闭并从桌面图标重开。
+     - Claude 现代白底小窗：前三句逐句显示并写
+  claudeSeen（immediate），随后缩为右下 “Claude”
+  悬浮按钮（含光标），点击可重新展开查看已说内容；零结果后补第四句（collapsed
+  气泡或展开窗口内）；四类齐显示“还有一处。”。
+     - 现实邮箱：收束黑屏三行写 closingSeen
+  回到桌面后自动打开“邮件”窗口（headerText/主题/三行信/留邮箱表单，复用既有
+  submitRealEmail、错误映射与隐私、409 流程不变；成功/409
+  后显示已寄出与“回到桌面”）；已寄出后桌面保留“邮件”图标可重开；结算 Modal 层级
+  1000 仍高于结局层 960。
+     - 黑猫第二季引子：resolveSeasonTwoHook 读取
+  ending.seasonTwoHook（文案不硬编码）；closingSeen 且 seasonTwoHookSeen 未 true
+  时回到桌面首次自动弹出一次：显示 windowTitle / documentTitle / company /
+  documentLines / stampText 印章 / documentFooter，黑猫图形 + catLines
+  逐句（首句即显、第二句 900ms
+  后或点“继续”立即显示），点击黑猫或“关闭”收尾；任意方式首次关闭写
+  hook.flag(seasonTwoHookSeen)=true（immediate）。桌面保留猫.exe
+  与未知来源文件图标，可再次打开，重看时 catLines 全显并显示
+  replayHint，点击黑猫重播逐句。出现在收束三行之后，不改变三档结局/成就/结算，无
+  “第二季”字样；重置当前章随 flags 清空可重来，localStorage endings 不动。
+     - 刷新恢复：commitSeen 且 closingSeen 未写→结局末屏；closingSeen
+  后初始窗口按 flags 计算（未寄出→邮件；引子未看过→引子），已看过不自动重复但图
+  标可重看；保留三档末屏、空椅子、成就、猫.exe
+  跨屏（catCarried）、末屏【继续】→黑屏三行→closingSeen、再看一次通道改选、回到
+  2003 桌面/回到 2026。
+  3. 测试：新增
+  endingSearch.test.ts（归一化/分词、权重排序、多词全命中优先、日期/id
+  平局、周工周一强制 0、高亮切分、计数模板、动态矩阵/去重/静态分段、四类里程碑与
+  Claude 补句、commits entries、desktop 配置、黑猫引子状态机）；更新
+  chapter3Ending.test.ts、Chapter3Finale.test.ts（现代桌面 SSR、Claude、仓库
+  RepoView 渲染
+  entries、邮件自动弹出、引子自动弹出/已看不重复/桌面图标、结局三档、猫.exe
+  showIf 等）。
+
+  接口/契约使用情况:
+  - 严格按 docs/ARCHITECTURE.md §18/§19 与 api/types 扩展实现；未改 API
+  契约/URL/错误码，无真实外网请求，未改后端。
+  - 完工前已核对 @后端工程师 T-437 实际落盘内容并实测适配：chapter-03
+  ending.search 含 placeholder/noResultText/resultCountTemplate/hotKeywords(8)/p
+  ages(28)/news/milestones，milestones 为
+  hongyuan-main/wk01-notice/chenhao-post/ZERO_RESULT；commits.entries 23
+  条（2004–2026，每条自带 date/time，still here 3 条，2026
+  作者“（自动化任务）”）；desktop 与 seasonTwoHook
+  字段齐全。语料全文无“周工/周一/still here/林向东”。实测 8
+  个热搜词均有结果、主报道在“宏远科技”等查询居首、周工/周一/周工 宏远 均 0
+  条、28 篇阅读页标题/来源/日期/URL/正文均非空。无字段差异需后端配合。
+
+  自测结果:
+  - `npm run typecheck`：通过（server + client）。
+  - `npm test -w client`：81 文件 1153 项全部通过（原 1117 项中仅替换旧的 12
+  词/固定 still here 断言，未削弱断言）。
+  - `npm run build`：通过（client vite build + server tsc；仅既有 chunk
+  体积提示）。
+  - 额外脚本以真实 chapter-03
+  内容验证搜索/阅读页/里程碑/entries/引子/桌面配置逻辑全部正常。
+
+  人工浏览器验证点:
+  1. 进入
+  2026：壁纸/图标/任务栏/时钟；双击“浏览器”首页热搜词可点，搜索“宏远科技”“审计
+  宏远”“WK01”“陈浩”“猫粮”“足总杯”看结果计数、排序、高亮；点进主报道看动态标题/正
+  文与报页样式、返回结果/搜索；搜“周工”“周一”“周工
+  宏远”只显示“没有找到相关结果”并立即补 Claude 第四句。
+  2. 打开主报道、WK01 通报、陈浩帖、搜周工后 Claude 出现“还有一处。”且桌面出现
+  wk-01 仓库图标；点开仓库滚到底/“到底了”→【继续】→结局三档末屏→【继续】→黑屏三
+  行→回到桌面自动弹邮件窗口与引子窗口。
+  3. 引子窗口：入职确认书/印章/页脚、黑猫两句逐句出现、“继续/关闭”；关闭后刷新不
+  重复自动弹，但桌面“未知来源的邮件附件”和猫.exe 可重开重听（显示 replayHint）。
+  4. 邮件窗口：发送成功（或
+  409）后显示已寄出与“回到桌面”，桌面出现“信已寄出”与邮件图标可重开；结算 Modal
+  正常覆盖。
+  5. 刷新恢复：closingSeen 但未寄出→自动开邮件；引子未关闭→自动再弹；已看过/已寄
+  出→仅桌面图标；重置当前章后 flags 清空可重来，空椅子跨周目记录保留。
+  6. 任务栏“再看一次通道”改选返回后重新搜索主报道，标题/正文随新选择变化；“回到
+  2003 桌面”后右下“回到 2026”可返回。
+
+  遗留问题/风险:
+  - 无阻塞项。说明两点：① 既有 mailSession 在 409 时按原测试只写
+  clueEmailSent、不写 mailFormFilled（保持既有流程与测试不变）；②
+  内容主报道正文模板为单段长文，阅读页按 1
+  段展示（未擅自拆句，避免改变文案）；`kind: "forum_post"`
+  已在界面映射为“论坛帖”。
+
+  Thought for 6s (ctrl+o to expand)
+
+⏺ T-438 已完成。先独立核验全量类型检查、测试与构建。
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run typecheck 2>&1 |
+      tail -15)
+  ⎿  > dusty-programmer-pc@0.1.0 typecheck
+     > npm run typecheck -w server && npm run typecheck -w client
+     … +7 lines (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm test 2>&1 | tail -40)
+  ⎿   ✓ src/lib/dateLookup.test.ts (12 tests) 32ms
+      ✓ src/apps/Chapter3Audit.test.ts (4 tests) 42ms
+      ✓ src/lib/activeTimeTracker.test.ts (8 tests) 16ms
+     … +36 lines (ctrl+o to expand)
+
+⏺ Agent "T-438 结局层正常桌面+真搜索+黑猫引子" finished · 9m 38s
+
+  Thought for 49s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm test -w server 2>&1 |
+      tail -8)
+  ⎿   ✓ tests/env.test.ts (3 tests) 11ms
+      ✓ tests/accounts.test.ts (16 tests) 1631ms
+     … +5 lines (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run build 2>&1 | tail
+      -12)
+  ⎿  dist/assets/index-CIPRnYKh.css  146.78 kB │ gzip:  27.52 kB
+     dist/assets/index-DEasq5Zh.js   628.40 kB │ gzip: 189.38 kB
+     … +10 lines (ctrl+o to expand)
+
+  Thought for 2s (ctrl+o to expand)
+
+⏺ 全部核验通过（typecheck ✓、server 15 文件 318 项 ✓、client 81 文件 1153 项
+  ✓、build ✓）。现在派发 T-439 bug检测，对本轮新落地的四块功能做一轮集成检测。
+
+⏺ bug-detector(T-439 新功能集成检测)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 2s (ctrl+o to expand)
+
+⏺ T-438 已验收，独立核验全部通过：
+
+  - npm run typecheck：server + client 均通过
+  - server：15 个测试文件 / 318 项通过
+  - client：81 个测试文件 / 1153 项通过（新增 endingSearch
+    测试；旧测试已同步新结构）
+  - npm run build：client 构建 + server tsc 通过
+
+  实现要点（与内容 T-437 对齐）：真搜索（分词、权重 title/tags 3、snippet
+  2、body/source 1、全词优先、日期降序）、高亮用 React <mark> 节点安全渲染、28
+  篇语料 + 8 个热搜词、含“周工/周一”强制 0 条并触发 Claude
+  第四句、四类里程碑齐后“还有一处。”+ 仓库入口、年度提交读 entries（2026 标
+  current）、现代 2026 桌面（modern-2026 壁纸 / 图标 / 任务栏 /
+  现代窗口）、收束后自动弹邮件窗口与未知来源《入职确认书》+
+  黑猫两句台词（首次关闭写 seasonTwoHookSeen，之后可双击猫.exe/未知邮件图标重看
+  重听），保留三档结局、成就、猫跨屏、【再看一次通道】、结算与排行榜。
+
+  T-439 bug检测（只读，覆盖入侵小游戏 / 第三章界面改版 / 结局层 /
+  内容安全）已派发，完成后按报告决定是否派 bug修改。
+
+› Message from bug-detector
+  任务编号: T-439 / 检测轮次: 第 1 轮
+  结论: 通过（P0 0 个 / P1 0 个 / P2 1 个；另有 3
+  条信息/待确认，不计入不通过项）
+
+  验证方式:
+  1. 只读代码审查（绝对路径）:
+     - 范围A: /Users/sukeying/Desktop/项目/解谜游戏/client/src/system/HackIntrus
+  ionConsole.tsx、client/src/lib/hackIntrusion.ts、client/src/state/hackIntrusio
+  nFlow.ts、client/src/lib/hackerMath.ts、client/src/state/uiStore.ts（openFile
+  385-403）、client/src/state/mountImageFlow.ts、client/src/App.tsx（127）、clie
+  nt/src/styles/hacker.css（452+）、content/chapters/chapter-02/chapter.json（ha
+  ckConsole 1861、chen_ws.img、for-chen 分支）
+     - 范围B:
+  client/src/apps/Chapter3Apps.tsx、client/src/apps/TextViewer.tsx、client/src/a
+  pps/ProgramWindow.tsx、client/src/lib/chapter3Media.ts、client/src/lib/chapter
+  3.ts、client/src/apps/Chapter3Audit.tsx、client/src/lib/chapter3Audit.ts、clie
+  nt/src/components/FilePropertiesDialog.tsx、client/src/styles/apps.css /
+  chapter3.css、content/chapters/chapter-03/chapter.json（csvTable/signature/app
+  roval_scan_p2.png，已用图片查看器目视核对热点位置）
+     - 范围C: client/src/system/Chapter3EndingFlow.tsx、client/src/system/Chapte
+  r3Finale.tsx、client/src/system/Chapter3CatCross.tsx、client/src/lib/endingSea
+  rch.ts、client/src/lib/chapter3Ending.ts、client/src/state/mailSession.ts、cli
+  ent/src/api/client.ts、client/src/components/Wallpaper.tsx、client/src/state/g
+  ameStore.ts、content/chapters/chapter-03/chapter.json（ending 6286+、search 28
+  篇、commits.entries 23 条、desktop、seasonTwoHook 7277、flags 31
+  项）、server/src/routes/players.ts、server/src/services/clueMailValidator.ts、
+  server/src/services/mailService.ts、server/src/services/clueMailService.ts、se
+  rver/src/services/validateService.ts
+     - 范围D:
+  content/chapters/chapter-0{1,2,3}/chapter.json、client/src/lib/merge.ts、clien
+  t/src/desktop/Desktop.tsx、server/src/services/contentService.ts、server/tests
+  /chapter02V03.test.ts、server/tests/chapter03.test.ts、docs/攻略.md（v1.1
+  已同步）
+  2. npm run typecheck: 通过（server + client 均无错误）
+  3. npm test: 通过（server 15 files / 318 tests；client 81 files / 1153 tests）
+  4. npm run build: 通过（client vite build 成功 + server tsc 成功）
+  5. 接口冒烟（临时 DB / 非常用端口，未触碰 server/data/game.db）:
+  `DB_PATH=/tmp/t439-smoke.db PORT=4391 RATE_LIMIT_DISABLED=1 node
+  server/dist/index.js`；GET /api/health、/api/chapters、/api/chapters/chapter-0
+  2/content、/api/chapters/chapter-03/content、POST /api/players、POST
+  /api/chapters/:id/validate（pz3-pivot/pz3-forgery/pz3-signature/pz3-audit/pz3-
+  bridge）、PUT/GET state 均符合契约；启动日志无内容校验警告（3 章全部加载）；已
+  kill 进程并删除 /tmp/t439-smoke.db*。未调用
+  clue-email/agent（无真实外部请求），未读取 server/.env。
+  6. 真实内容纯逻辑验证（/tmp/t439-check*.mts + tsx，已删除）: 真实 chapter-02
+  hackConsole 经 resolveHackConsoleConfig / startHackIntrusion /
+  tickHackIntrusion；真实 chapter-03 ending.search 经 searchEndingPages /
+  resolveEndingPageDisplay / buildCommitEntries / resolveDesktopConfig /
+  resolveSeasonTwoHook / shouldAutoOpenSeasonTwoHook；真实 csvTable 经
+  chapter3Media 汇总/排序/热点/确认判定。
+  7. 泄露与红线扫描: 对
+  ending.search.pages（title/snippet/body/tags/source）扫描 周工/周一/still
+  here/林向东/第二季/红线词 → 0；ending 全部 JSON 仅 archive options 标签与
+  news.nameText 含“周工”（契约要求）；28 条 URL 全部 *.example；client/dist
+  扫描“第二季/still here/林向东/红线词/她把自己删掉了/入职确认书/启明信息”等 →
+  0（dist 中“周工/周一”仅来自既有 agent/persona、webSearch 及 zero-result
+  常量，属既有允许范围；dist 中 dangerouslySetInnerHTML 为 React
+  运行时内部属性，client/src 无任何显式使用）。
+  8. 清理: 临时脚本与临时 DB
+  已删除；未修改任何项目源码/测试/配置。项目内已有一个 20:14 启动的既有 dev
+  server（tsx watch）在运行，非本次启动，未停止。
+
+  问题清单:
+    [BUG-439-01] 级别: P2
+      位置: /Users/sukeying/Desktop/项目/解谜游戏/client/src/system/HackIntrusio
+  nConsole.tsx:33-34, 83-93（同类模式亦见
+  client/src/system/HackerConsole.tsx:39-40,133-137）
+      现象: 倒计时用 100ms setInterval 累加“封顶 500ms 的
+  delta”。当标签页被切到后台（浏览器把定时器节流到约 1s 一次）或主线程卡顿超过
+  500ms 时，每 tick 只扣 500ms，倒计时明显变慢甚至近于暂停。例：第 1 关
+  20s，开始后切到别的标签页约 10s 再回来，剩余时间约 15s 而非约 10s；同理第 3 关
+  45s/题也会被“白送”时间。
+      期望: 契约 §16.1/§16.2 的 timeLimitSec（20/30/45s）与实际经过时间一致。
+      复现步骤: 1) 第二章双击 chen_ws.img → 开始；2) 记录“剩余 20s”；3)
+  切走标签页或让页面休眠约 10s；4) 切回查看剩余秒数。
+      原因推测: 为防休眠后一次扣完而设置的 MAX_TICK_DELTA_MS=500
+  封顶，在后台节流下变为系统性少扣。
+      修复建议方向: 以绝对截止时间戳（deadline = startTime +
+  timeLeftMs）计算剩余时间；visibilitychange/恢复时按真实时间结算；或仅对单次
+  tick 超过若干秒的异常间隔做处理而不是简单封顶。优先级低：失败可无限重试、不写
+  flag、不计 wrongAttempts，不影响通关与数据。
+
+    待确认/信息（不计入不通过项）:
+    [INFO-439-01] 第 2 关“重播本轮”为无惩罚手动按钮（HackIntrusionConsole.tsx:36
+  2-371，hackIntrusion.ts:510-515），契约 §16.2
+  只规定“输错扣时并重播本轮”，未列该按钮。它确实消耗总倒计时（3 轮全显示约
+  10.95s /
+  30s），不构成免费通关，但会削弱“记忆”难度，请总工确认是否符合设计意图。
+    [INFO-439-02] 签字单 click 判定（client/src/lib/chapter3Media.ts:660-665）在
+  “放大镜已位于热点内”时，点击页面任意位置都会触发确认（测试
+  chapter3Media.test.ts:644-649 明确覆盖，属既定语义）；需先把放大镜停进热点并出
+  现“点击确认”才会发生，误触风险低，但严格说不是“在 hotspot
+  内点击”。请确认是否接受。
+    [INFO-439-03] endingSearch 的零结果特判只匹配连续子串“周工/周一”（client/src
+  /lib/endingSearch.ts:62-68）；带空格的“周 工”“周 一”不会强制 0 条（分别返回
+  16/25 条含“周”或“工”的无关页，且不触发 zhougong 里程碑）。按契约“输入包含 周工
+  或 周一
+  的查询”字面不算违约，且不泄露信息；若希望更稳妥可在归一化时去掉空白后判断。
+
+  各范围已检测项清单与证据:
+  A. 第二章→第三章入侵小游戏
+  - 入口分流: uiStore.openFile（uiStore.ts:385-403）仅在
+  resolveHackConsoleConfig(content.hackConsole).enabled（enabled===true 且有合法
+  stages）且 flags[hackConsole.flag]!==true 且文件匹配（id/name 或
+  programId="mount-image"）时写 hackIntrusion 覆盖层，否则直接 mountImage；实测
+  disabled/缺失/空 stages/已 hackCompleted 均走原挂载。已验证。
+  - 三关流程: process（9 进程/3 异常，误点扣 3s，扣到 0 失败，超时
+  20s）、sequence（4/5/6 三轮，flashMs 550/gapMs 180，输错扣 3s
+  并重播本轮，键盘+屏幕键盘，总 30s）、math（复用 hackerMath 含 modinv，2
+  题，每题满 45s，答错/换题扣
+  5s，答对反馈后下一题重置满时间）。计时仅在激活/未失败/未清关时推进；失败界面文
+  案/重试文案取配置；重试重新随机并重置本关计时；attempt 变化使计时/显示 effect
+  重新启动。已验证（代码 + 纯逻辑 + SSR 测试 12 项）。
+  - 退出/重进/刷新/切章/重置边界: 退出只 closeHackIntrusion，不写
+  flag；App.tsx:127 条件渲染使退出即卸载，重进从 intro
+  重新开始；刷新不持久化（uiStore 注释明确不持久化），不写
+  flag；resetCrossChapterSessions→closeAllWindows（uiStore.ts:631-655）清空
+  hackIntrusion/mountImage；resetCurrentChapter/resetAllProgress 清 flags
+  后可重玩。已验证。
+  - 成功链路: 三关通过→success
+  1s→finishHackIntrusion（hackIntrusionFlow.ts:12-26）写 flags[hackConsole.flag]
+  immediate→关覆盖层→openMountImage→MountImageOverlay 2s/跳过→finishMountImage
+  写 imageMounted→ensureChapterState→switchChapter("chapter-03")→boot。已验证（h
+  ackIntrusionStore.test.ts 10 项 + 代码走查）。
+  - wrongAttempts/答案: 全程无 recordWrongAttempt/validate 调用，不写统计；math
+  答案运行时生成、sequence 随机、process 异常仅视觉标记（CSS is-anomaly
+  闪烁/标红，无文字答案）；hackConsole 配置无答案字段，API 脱敏返回保留
+  hackConsole 且无答案。契约 §16 一致。
+  - 真实配置加载验证:
+  hackConsole.enabled=true，stages=process/sequence/math，限时 20/30/45s，扣秒
+  3/3/5，flag=hackCompleted；30s 内序列理论最短用时可行。
+
+  B. 第三章界面改版
+  - 导出记录.csv:
+  三页签【原始数据】【按目的地汇总】【按日期汇总】正常；按目的地/按日期汇总由
+  426 行现算（7 个目的地、17 天，无高亮/无“40
+  倍”）；【条数】表头点击排序（未排序→降序→升序，▲▼ 指示，稳定排序，标记行按原始
+  行号映射）；透视输入固定位于页签下方表格之前；pivot 只回
+  successText“已标记”不提示矛盾；pivot 成功后显示伪证输入；forgery
+  成功后回原始数据并仅对诱饵行（index 423，2003-10-17 chenhao
+  NORTHBRIDGE-CONSULTING 160000）加 forgedRowMarker。真实数据 pivot
+  行唯一命中且为最大条数。已验证。
+  - 属性与 sys_events: 文件存在时窗口顶部信息栏显示名称/创建时间 2003-09-01
+  09:12/修改时间 2003-11-14 09:12/大小 1,284 KB + 【属性】按钮（打开
+  FilePropertiesDialog，含 createdAt/modifiedAt/description）；sys_events.log
+  打开时正文顶部固定信息条（flex 非滚动区）显示“最后写入：2003-10-17
+  18:03”，其他文件不显示，日志行不高亮。已验证。
+  - 审批单_扫描.pdf: trigger=click、confirmHint=点击确认、holdMs=1500 字段保留但
+  click 模式下不生效；初始页为热点页（p2），两页可切换，换页复位放大镜并清除高
+  亮；放大镜移入热点显示高亮环+准星+“点击确认”，移出即清除；热点/点击命中（圆判
+  定 + 浮点容差）→ normalizeSignatureDate("10-18","2003-10-18")="20031018" →
+  validate；成功写 signatureFound immediate
+  并显示已确认环；失败静默可再点；网络错误单独提示。目视
+  approval_scan_p2.png：右下角手写 10-18 被红章覆盖大半，位置落在
+  hotspot(0.74,0.80,r=0.09) 内；页眉 2003-10-18、页边铅笔 10.20
+  为干扰项。已验证。
+  - 答案兼容: 服务端实测 pz3-pivot 接受 20031017/2003-10-17/" 1017
+  "；pz3-forgery 接受 2003-11-14；pz3-signature 接受
+  20031018/2003-10-18/1018，1020 拒绝；pz3-audit 2,3,5 成功、含 4
+  失败；pz3-bridge b+a 成功。API 脱敏内容无 answer 字段。
+  - Chapter3Audit.tsx / chapter3Audit.ts（audit.exe / cat.exe）回归:
+  未发现因本次改版引入的问题，既有 27+4 项测试通过；cat.exe 仍播放跨屏并写
+  catCarried。
+
+  C. 结局层
+  - 真搜索（真实 28 篇语料实测）: “宏远”18 条、“审计 宏远”18 条（全词命中 7
+  篇排最前）、“外送 数据”12 条、“WK01”1 条、“陈浩”1 条、“猫粮”1 条、“足总杯”1
+  条、“清道夫”5 条、“林工”3 条、“老特拉福德”1 条、“宏远科技 2004”19
+  条；空查询不搜索；“不存在词xyz”0 条；结果计数模板“找到 {n} 条相关结果”；高亮为
+  React `<mark>` 片段（无 dangerouslySetInnerHTML，无
+  XSS）；阅读页含报头/来源/日期/标题/段落/返回结果/返回搜索；28
+  篇均可被自身标题命中，每篇阅读页段落
+  ≥1、无未替换占位符；主报道动态矩阵（A+B…C+D × 3 档 × 3 渠道 × 3 署名含空）0
+  处占位符/“据据”。已验证。
+  - 周工/周一: “周工”“周一”“宏远 周工”“周工是谁”均 0 条、zeroForced=true、触发
+  zhougong 里程碑；Claude 第四句来自
+  content.claudeLines[3]“她把自己删掉了。”，由 flags.newsSearched
+  派生天然一次；四类齐全补“还有一处。”并出现 wk-01
+  图标；打开主报道/通报/陈浩帖分别记 hongyuan/wk01/chenhao（milestones 与页面 id
+  一致），均 immediate 持久化。已验证。
+  - 仓库: RepoView 读 ending.commits.entries（23 条 2004–2026，日期 02-15
+  03:12），内容各异，still here 仅 2004/2013/2026 三条，2026
+  作者“（自动化任务）”、标 current；滚到底或点“到底了”写
+  commitSeen，之后才显示【继续】。已验证。
+  - 现代桌面: Wallpaper 内置 modern-2026（Wallpaper.tsx:362,310-348），desktop
+  配置映射为 此电脑/浏览器/我的文档/回收站/猫.exe；底部任务栏（开始菜单、任务项
+  、信已寄出、再看一次通道、回到 2003 桌面、2026
+  时钟）；窗口为现代圆角样式；占位窗口不报错；回到 2003 桌面后 Desktop 提供“回到
+  2026”；改选通道入口沿用 canReviseBridge，改选后新闻按新 bridgeChoice
+  渲染。已验证。
+  - 邮件窗口: closingSeen 后回到桌面自动弹出（刷新恢复也自动打开，未寄出时）；含
+  headerText/主题/三行信/表单，chapterId 传
+  "chapter-03"、requiredFlag=submitted；发送成功/409 均写
+  clueEmailSent，任务栏显示“信已寄出”；邮箱仅内存用于展示（dismissRealEmailModal
+  清空），不落库/不写 localStorage/无 console；服务端日志/响应/DB
+  均不含邮箱（既有 17 项 clueEmail 测试通过）。已验证。
+  - 黑猫引子: content.seasonTwoHook 文案完整且全由内容驱动（“第二季”字样
+  0）；closingSeen 且未 seen 时自动弹出一次（resolveInitialWindows + effect +
+  autoHookRef），首次逐句（首句即显、后续 900ms
+  递进，可点继续/重听），关闭（窗口 × 或“关闭”）写 seasonTwoHookSeen
+  immediate；猫.exe 窗口与“未知来源的邮件附件”桌面图标可重看（含
+  replayHint）；刷新后已 seen 不再自动弹、未 seen 且 closingSeen
+  仍自动弹；重置当前章清 flags 后可重来，localStorage endings
+  保留；顺序为收束黑屏在前、回到桌面后引子出现；不改三档结局/成就/猫跨屏/结算/排
+  行榜（Chapter3Finale/ending 相关测试全部通过）。已验证。
+  - 内容安全: 见“验证方式 7”；ending 语料无“周工/周一/still
+  here/林向东/红线词”，links 全部
+  *.example，无真实外链请求；客户端源码无任何谜题答案字面量（仅注释/契约默认
+  targetLabel 含时间串）；dist 无新泄露。
+
+  D. 内容安全与一致性
+  - 三章 chapter.json 通过现有服务端校验（测试通过，服务端启动 0 警告，3
+  章全部加载）；hackConsole 在 chapter-02
+  顶层、脱敏后原样下发且无答案；ending.search 为 §18 新结构（28
+  篇/hotKeywords/milestones/resultCountTemplate），无旧 mainKeywords/results
+  结构。
+  - 名单碎片: handover.part1（名字半张，showIf downloaded:handover.part1，wk-01
+  仓库同内容 downloadable + fileId handover.part1）、handover.part2（~$temp
+  取消删除后恢复，描述半张）、roster.md（名单.md，showIf
+  handoverMerged，含四姓名+四描述+末段）；evaluateMergeDrop/Desktop 合并写
+  handoverMerged；测试通过。
+  - flags: chapter-03 内容 flags 31 项含 closingSeen/seasonTwoHookSeen；client
+  Flags 为 Record<string, unknown>，lib 中 flag 名均可配置且默认
+  seasonTwoHookSeen/closingSeen。
+  - 攻略 docs/攻略.md v1.1
+  已同步入侵小游戏、三页签/属性/sys_events/签字点击确认、28 篇真搜索与黑猫引子。
+
+  未能在不改文件前提下完全验证的点:
+  - 真实浏览器中的指针/键盘交互（放大镜拖动、页面点击、序列键盘、弹窗动画）无
+  jsdom/@testing-library 环境，仅通过纯函数单测 + SSR 渲染测试 + 代码走查验证；
+  - 真实 SMTP 发信与 409
+  真实链路按任务红线未发起外部请求，仅依据代码走查与既有服务端测试。
+  - 观察到一个既有 dev server（PID 32032，20:14 启动，占用
+  server/data/game.db）仍在运行，非本次启动、未停止亦未访问；本次冒烟使用独立
+  /tmp DB 与 4391 端口。
+
+
+  Thought for 3s (ctrl+o to expand)
+
+⏺ T-439 检测通过：P0 0 / P1 0 / P2 1，另有 3 条信息项。P2（倒计时用 500ms 封顶
+  delta、切后台会“白送”时间）与信息项 3（周 工 带空格不触发 0
+  条）改动都很小，我直接派 T-440 bug修改 修掉；信息项
+  1（序列关手动“重播本轮”，仍消耗总倒计时）与信息项
+  2（放大镜进入热点后点击确认）属既定设计，保留。
+
+⏺ bug-fixer(T-440 修复倒计时与零结果特判)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+⏺ Agent "T-439 新功能集成检测" finished · 9m 48s
+  Thought for 9s (ctrl+o to expand)
+
+⏺ T-440（bug修改）已在后台运行，完成后我会核验并做一次复检。
+
+› Message from bug-fixer
+  任务编号: T-440（第 1 轮）
+  状态: 完成
+
+  修复清单:
+    [BUG-439-01] 修复方式: 两个控制台的倒计时均改为基于绝对截止时间 deadline =
+  开始/重置时刻 + timeLeftMs（Date.now()），每 100ms 仅作为采样点，用 remaining
+  = max(0, deadline - now) 与当前 timeLeftMs 的差值调用原有 tick 逻辑；移除
+  500ms 上限，切后台/主线程卡顿按真实经过时间结算，到期由原 tick
+  置为对应超时失败。通过 commitGame 包装所有状态更新，状态变化时同步 deadline：
+  阶段/关卡/attempt/题号（数学换题）变化、剩余时间回升或配置对象变化时以 now +
+  timeLeftMs 重置；误点/答错/换题等扣时（剩余时间减少）时 deadline
+  同步前移等额毫秒；失败/归零清空 deadline。计时 effect
+  在激活且未失败/未暂停时按当前剩余时间重新锚定并启动 interval，依赖阶段/attempt
+  /stageCleared/失败/暂停/配置变化；卸载或离开计时态时清理 timer 并置
+  deadline=null（HackerConsole 暂停期间不计时，恢复后按剩余时间继续）。文案、扣
+  时数值、关卡逻辑与对外行为未改动。
+     修改文件:
+      - client/src/system/HackIntrusionConsole.tsx:33（移除
+  MAX_TICK_DELTA_MS）、58-127（deadline 计时辅助函数）、157-191（commitGame
+  与倒计时 effect）、197-521（各状态更新改为 commitGame）
+      - client/src/system/HackerConsole.tsx:40（移除
+  MAX_TICK_DELTA_MS）、54-123（deadline 计时辅助函数）、160-235（commitGame
+  与倒计时 effect）、191-521（各状态更新改为 commitGame）
+      - client/src/system/HackIntrusionConsole.test.ts:390-528（新增 3 组 fake
+  timers 测试：>500ms 间隔按真实时间扣除与到期失败、误点扣 3s 后 deadline
+  顺延、重试/下一关/数学换题/配置变更重置）
+      - client/src/system/HackerConsole.test.ts:131-320（新增 4 组 fake timers
+  测试：>500ms 间隔与到期失败、防火墙扣 3s
+  顺延与暂停恢复不计时、数学换题/重试重置与 math-timeout、配置变更重锚）
+     自测: 使用 vi.useFakeTimers + Date.now 模拟 1500ms/6000ms/10000ms
+  间隔与跨关卡/重试/换题/暂停/配置变更路径，全部断言通过；`npx vitest run --root
+  client src/system/HackIntrusionConsole.test.ts
+  src/system/HackerConsole.test.ts src/lib/endingSearch.test.ts` 3 文件 62
+  用例通过；`npm test -w client` 81 文件 1160 用例通过；`npm run typecheck`
+  通过；`npm run build` 通过（client 与 server 均成功，exit 0）。
+
+    [INFO-439-03] 修复方式: isZhougongZeroQuery 在 normalizeSearchText
+  后再次去除全部空白（replace(/\s+/g, "")）再做“周工/周一”子串判断，使“周 工”“周
+  一”“周 工 宏远”等带空格组合同样命中，返回 0 条、zeroForced=true，并维持
+  isZhougongMilestoneQuery 在 0 条时触发 zhougong
+  里程碑；未改其他搜索/排序/高亮逻辑。测试补充带空格查询的命中、组合查询强制 0
+  条、里程碑触发及“周/工/周末”不误伤用例。
+     修改文件:
+      - client/src/lib/endingSearch.ts:64-70（isZhougongZeroQuery 去空白后匹配）
+      - client/src/lib/endingSearch.test.ts:285-322（新增/扩展 INFO-439-03
+  测试）
+     自测: endingSearch.test.ts 37 用例全部通过（含新增“周 工”“周 一”“周 工
+  宏远”“宏远 周 一”强制 0 条与里程碑断言，以及“周末”等不误伤断言）。
+
+  未修复项及原因: 无
+
+  遗留风险:
+  - 倒计时 helper 通过导出纯函数与 fake timers 单测覆盖（项目测试环境为 node，无
+  jsdom/RTL，无法直接挂载 React 组件测 useEffect），组件内 effect 仅通过
+  typecheck/build 与 SSR 既有测试验证；实际组件中 commitGame 的 deadline
+  同步依赖 React state updater 执行顺序（已在同 prev/timeLeft
+  重复调用时做幂等去重）。
+  - 配置变更时按“当前剩余时间”重锚（不自动裁剪到新关卡上限），如需按新配置上限裁
+  剪超出本任务范围。
+  - 未修改 lib/hackIntrusion.ts / lib/hacker.ts（范围外），deadline
+  逻辑封装在两个控制台组件内。
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-440 完成。先独立核验全量检查，再派复检。
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run typecheck 2>&1 |
+      tail -6 && npm test -w client 2>&1 | tail -6 && npm test -w server 2>&1 |
+      tail -6 && npm run bu…)
+  ⎿  > tsc --noEmit -p tsconfig.json
+     … +20 lines (ctrl+o to expand)
+
+⏺ Agent "T-440 修复倒计时与零结果特判" finished · 18m 40s
+
+  Thought for 1m 4s (ctrl+o to expand)
+
+⏺ bug-detector(T-441 复检 T-440 修复)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-440 全量检查通过（typecheck ✓、client 1160 项 ✓、server 318 项 ✓、build
+  ✓）；已派 T-441 复检（只读核对 deadline 计时与带空格“周 工/周
+  一”特判），等结论后给你最终交付汇总。
+
+› Message from bug-detector
+  任务编号: T-441 / 复检轮次: 第 1 轮
+  结论: 通过（P0 0 个 / P1 0 个 / P2 1 个；T-440 对 BUG-439-01 与 INFO-439-03
+  的修复均有效，无回归）
+
+  验证方式:
+  - 只读检查：git status / git log / git show（无任何写操作；检查期间出现新提交
+  8caf704 "v1.5"（含 T-440 的 6 个文件改动），工作区干净，复核内容与 HEAD
+  一致；非本角色提交）
+  - 代码审阅：/Users/sukeying/Desktop/项目/解谜游戏/client/src/system/HackIntrus
+  ionConsole.tsx、HackerConsole.tsx、/Users/sukeying/Desktop/项目/解谜游戏/clien
+  t/src/lib/endingSearch.ts 及对应 test 文件、Reducer 文件 hackIntrusion.ts /
+  hacker.ts、Chapter3EndingFlow.tsx
+  - 运行命令（目录 /Users/sukeying/Desktop/项目/解谜游戏）：
+    - `npm run typecheck` → 通过（server tsc + client tsc 均无错误）
+    - `npm test` → server 15 文件 / 318 项全部通过；client 81 文件 / 1160
+  项全部通过（与预期一致）
+    - `npm run build` → 通过（client tsc+vite build、server tsc；仅有既有 chunk
+  >500kB 警告）
+  - 临时脚本 /tmp/t441-search-check.mts、/tmp/t441-old-behavior.mts（已删除，无
+  残留），用真实 content/chapters/chapter-03/chapter.json 的 ending.search
+  配置验证查询行为。
+
+  一、BUG-439-01 复检（通过）
+  1) 绝对 deadline 按真实经过时间结算：
+     - HackIntrusionConsole.tsx:58-133（armHackCountdown/tickHackCountdown/syncH
+  ackCountdown），HackerConsole.tsx:54-129。
+     - tick 以 `remainingMs = max(0, deadline - now)`、`elapsedMs =
+  state.timeLeftMs - remainingMs` 结算；elapsedMs<=0
+  直接返回，不产生负时间/时间回升；到期调用原
+  tickHackIntrusion/tickHacker，归零即进入对应 *-timeout
+  失败。切后台/长间隔（>500ms、数秒）一次补齐真实经过时间，不再有
+  MAX_TICK_DELTA_MS=500 封顶（常量已移除）。
+     - 测试证据：HackIntrusionConsole.test.ts:408「定时器间隔超过 500ms
+  时仍按真实经过时间扣除，到期进入超时失败」；HackerConsole.test.ts:178
+  同名测试。手动模拟 1500ms→扣 1500ms；再 18500ms→process-timeout /
+  scan-timeout。
+  2) 扣时同步前移 deadline：
+     - syncHackCountdown/syncHackerCountdown 在 `next.timeLeftMs <
+  prev.timeLeftMs && deadline !== null` 时 `deadline -= (prev - next)`；测试
+  误点进程扣 3s（HackIntrusionConsole.test.ts:427）、蜜罐/错配扣
+  3s（HackerConsole.test.ts:198）、数学答错/换题扣 5s（skip 不改
+  mathIndex，走扣时分支）均正确，无双重扣时（已核对 tick
+  与用户操作批处理顺序：tick 用绝对 deadline，操作后 sync 只平移 deadline）。
+  3) 重置场景：
+     - 重试（attempt+1）、下一关（stageIndex/phase 变）、下一题（mathIndex
+  变，HackIntrusionConsole 通过 segment 变化触发 reset；HackerConsole
+  同）、配置变更（configChanged
+  分支，按当前剩余时间重新锚定而非回满）、暂停/恢复（HackerConsole 倒计时 effect
+  依赖 paused，L239；暂停时 cleanup 清 deadline，恢复时按剩余时间
+  arm，暂停期间不计时）。
+     - 测试：HackIntrusionConsole.test.ts:451、HackerConsole.test.ts:231、Hacker
+  Console.test.ts:279。
+  4) 组件接线与清理：
+     - 两个组件所有 reducers 调用均已由 setGame 改为 commitGame（grep 确认仅剩
+  interval tick 直接 setGame：HackIntrusionConsole.tsx:184、HackerConsole.tsx:23
+  1），因此所有扣时/换段都经过 sync。
+     - 卸载/依赖变更 cleanup：`clearInterval(timer); tracker.deadline =
+  null;`（HackIntrusionConsole.tsx:186-190、HackerConsole.tsx:233-237），无
+  timer 泄漏；数学答对反馈期 tick 冻结由原 reducer
+  保证（hackIntrusion.ts:742、hacker.ts:400），反馈结束 resets full 并重新锚定。
+     - 无无限循环/重复 tick：interval 仍为单 100ms；tick updater 返回相同 state
+  时 React 跳过渲染；失败/完成/暂停后 effect 退出并清理。
+  5) 既有逻辑与范围：
+     - 提交 8caf704 只改任务列出的 6 个文件；hackIntrusion.ts / hacker.ts
+  未改；组件 diff 仅为 setGame→commitGame 与倒计时段，文案、扣时数值、关卡/SSR
+  渲染断言与既有测试均原样保留并通过。
+     - 范围外文件未改（工作区干净）。
+
+  二、INFO-439-03 复检（通过，另见 P2）
+  - endingSearch.ts:64-70：`compact = normalized.replace(/\s+/g, "")` 后再匹配
+  周工/周一；NFKC 已处理全角空格（\s 亦匹配 \u3000）。searchEndingPages:334
+  复用该判定，isZhougongMilestoneQuery:73-74 复用同一判定。
+  - 真实配置 + 临时脚本验证（chapter-03 ending.search）：
+    - “周工”“周一”“周 工”“周 一”“  周  工  ”“周 工 宏远”“宏远　周　一” → 全部
+  zeroForced=true、hits=[]、isZhougongMilestoneQuery(...)=true；
+    - “周”“工”“周末”“周 末”“宏远”“陈浩”“审计” →
+  zeroForced=false、正常返回命中、milestone=false（未被误伤）；
+    - Chapter3EndingFlow.tsx:290-294 runSearch 将 trim 后原串传给
+  onSearched，:1020-1024 调 isZhougongMilestoneQuery(rawQuery, resultCount) 触发
+  zhougong 里程碑，链路正确。
+  - 测试证据：endingSearch.test.ts:285、305、313；排序/高亮/计数/其他三类里程碑
+  逻辑与测试未改且全部通过。
+  - 另发现 1 个 P2 边界误伤（见下）。
+
+  三、运行复核
+  - `npm run typecheck`：通过
+  - `npm test`：client 81 文件 / 1160 项 通过；server 15 文件 / 318 项 通过
+  - `npm run build`：通过
+
+  问题清单:
+    [BUG-441-01] 级别: P2
+      位置:
+  /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/endingSearch.ts:68-69
+      现象: 去空白匹配把本不相邻的两个词拼成“周一”，导致“每周 一次”“上周
+  一次”“这周 一下”等查询被强制 0 条并误触发 zhougong 里程碑。真实 chapter-03
+  配置下实测：“每周 一次”T-440 前会命中含“一次”的 3 条（deregister-comment-2005
+  、server-room-swipe-2004、cup-oldtrafford-2003），现在返回
+  hits=[]、zeroForced=true、isZhougongMilestoneQuery=true。
+      期望: 仅“周 工”“周 一”（两字各自独立成词或位于查询首尾/词边界）视为
+  周工/周一；不应误伤“每周 一次”这类正常多词查询，也不应因此误写 zhougong
+  里程碑。
+      复现步骤: 1) 在第三章结局搜索页输入“每周 一次”并提交 2) 结果为 0 条且
+  zeroForced=true 3) 检查 flags.newsSearched 被写入 zhougong（即使玩家并非在搜
+  周一）。也可直接调用 searchEndingPages(真实 search 配置, "每周 一次", ctx)。
+      原因推测: 直接把整个查询的所有空白删除后做 includes，跨 token
+  边界的“周”+“一”也满足条件。
+      修复建议方向: 保留原有连续子串匹配（normalized.includes），对带空白情况追
+  加词边界约束，例如紧凑匹配仅在 `(?:^|\s)周\s*[工一](?=\s|$)` 时成立（或等价的
+  token 级判定：某个 token 为“周”且相邻 token
+  以“工/一”开头或以“工/一”独立成词），这样“周 工”“周 一”“宏远 周 一”“周 工
+  宏远”仍命中，而“每周 一次”“这周
+  一下”不命中；并补对应不误伤测试。若产品明确接受“任意去空白后包含即 0
+  条”的语义，可仅在文档/测试中注明该权衡，不改代码。
+
+  其它观察（非缺陷，供参考）:
+  - 测试覆盖：两端新增测试均为导出纯函数（arm/tick/sync）级别的 fake timers
+  测试；client 未安装 jsdom/@testing-library，未做组件级 fake timers
+  挂载测试（实际 useEffect/commitGame
+  接线、暂停按钮切换、卸载清理仅由静态审阅确认，其中 HackerConsole
+  暂停测试是手动 `tracker.deadline = null`
+  模拟）。建议后续条件允许时补组件级集成测试。
+  - 未验证点：真实浏览器切后台节流与系统时钟回拨/前跳场景未实机验证；从代码看前
+  跳会按真实经过时间扣至超时失败、回拨不会让时间回升，符合预期。
+  - 工作区与环境：未读取
+  server/.env，未发起外部请求；仅运行了只读命令、任务要求的
+  typecheck/test/build，临时文件已从 /tmp 清理。
+
+  Thought for 4s (ctrl+o to expand)
+
+⏺ 复检通过，但发现 T-440 的加固引入了一个边界误伤（每周 一次 被误判为“周一”强制
+  0 条）。按 bug 循环规则进入第 2 轮：先派 T-442 bug修改 做最小修正。
+
+⏺ bug-fixer(T-442 修复周一误伤边界)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+⏺ Agent "T-441 复检 T-440 修复" finished · 4m 54s
+
+  Thought for 9s (ctrl+o to expand)
+
+⏺ T-442 正在修复“每周 一次”被误判为“周一”的边界问题，完成后做第 2
+  轮复检并给出最终汇总。
+
+› Message from bug-fixer
+  任务编号: T-442（第 2 轮）
+  状态: 完成
+  修复清单:
+    [BUG-441-01] 修复方式: 在 `isZhougongZeroQuery` 中移除“整体去空白后
+  includes”逻辑，改为两级判定：
+      1) 保留连续子串匹配：归一化（NFKC + 小写 + trim + 空白折叠）后
+  `normalized.includes("周工")` 或 `includes("周一")`
+  即命中（“周工”“周一”“周工不在吗”等连续形式仍强制 0 条）；
+      2) 带空白的分离形式通过词边界正则 `/(?:^|\s)周\s*[工一](?=\s|$)/`
+  判定（“周 工”“周 一”“  周  工  ”“周 工 宏远”“宏远 周 一”“宏远　周　一”经
+  NFKC/空白折叠后命中）。
+      “每周 一次”“上周 一次”“这周
+  一下”因“周”前一字符非空白，不再被拼成“周一”；“周 末”“周”“工”“周末”均不命中。
+      修改文件:
+      - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/endingSearch.ts:64-
+  76（新增 SPACED_ZHOUGONG_PATTERN 与两级判定，注释同步）
+      - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/endingSearch.test.t
+  s:299-341（补充反例与正例；新增“带空格非词组查询正常命中”用例覆盖“每周
+  一次”“上周 一次”“这周 一下”命中且 zeroForced=false、不触发
+  zhougong；带空格/全角空格“周 工/周 一”组合强制 0 且触发里程碑）
+     自测:
+      - `npm run typecheck` 通过（server + client）
+      - `npm test -w client` 通过：81 个测试文件、1161 条测试全部通过（含既有
+  endingSearch 全部测试）
+      - `npm run build` 通过（client vite build + server tsc）
+  未修复项及原因: 无
+  遗留风险: 无。仅改动指定两文件，未触及搜索/排序/高亮/计数/里程碑的其他逻辑；无
+  接口契约或数据格式变更。
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-442 完成。我并行做一次全量核验，并派 T-443 复检（第 2 轮复检）。
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run typecheck 2>&1 |
+      tail -4 && npm test -w client 2>&1 | tail -5 && npm test -w server 2>&1 |
+      tail -5 && npm run bu…)
+  ⎿  > client@1.0.0 typecheck
+     > tsc --noEmit
+     … +14 lines (ctrl+o to expand)
+
+⏺ bug-detector(T-443 复检 T-442 修复)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+⏺ Agent "T-442 修复周一误伤边界" finished · 1m 46s
+
+  Thought for 1m 4s (ctrl+o to expand)
+
+⏺ T-442 全量核验通过（typecheck ✓、client 1161 项 ✓、server 318 项 ✓、build
+  ✓）；T-443 复检运行中，结束后给最终汇总。
+
+› Message from bug-detector
+  任务编号: T-443 / 复检轮次: 第 2 轮
+  结论: 通过（P0 0 个 / P1 0 个 / P2 1
+  个；任务单要求的正例、反例、改动范围与构建测试全部满足，P2
+  为带空白形式后接标点/附字时的边界遗漏，不影响验收项，不阻断）
+
+  验证方式:
+  1) 只读检查 `git status --short`、`git diff`（仓库根目录
+  /Users/sukeying/Desktop/项目/解谜游戏）：
+     - 工作区仅有 2 个修改文件：`client/src/lib/endingSearch.ts`（+8/-3，行
+  64-75）、`client/src/lib/endingSearch.test.ts`（+39）；无其他文件改动，未触碰
+  server/.env。
+     - `/Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/endingSearch.ts` 的
+  diff 仅为新增 `SPACED_ZHOUGONG_PATTERN` 常量并把 `isZhougongZeroQuery`
+  由“去空白后 includes”改为“归一化后连续 includes +
+  词边界正则”；`searchEndingPages`、`scorePageMatch`、`compareHits`、`splitHighl
+  ightSegments`、`formatResultCount`、`isZhougongMilestoneQuery`、`resolveSearch
+  Milestones`/`milestoneForPage`、`resolveEndingPageDisplay`
+  等未改动（正则常量位于行 66，`isZhougongZeroQuery` 行 68-75）。
+  2) 真实数据只读脚本：用 `tsx -e` 内联脚本（未在 /tmp
+  落盘，无临时文件残留）直接 import
+  `/Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/endingSearch.ts`，读取
+  `/Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-03/chapter.jso
+  n` 的 `ending.search`（29 个 pages），ctx={choice:"A+B",tier:"insight",endingC
+  hosen:"laok",archiveNamed:"zhougong"}，逐条调用
+  `searchEndingPages`、`isZhougongZeroQuery`、`isZhougongMilestoneQuery`。
+  3) 运行 `npm run typecheck`、`npm test`、`npm run test -w server`、`npm run
+  build`、`vitest run src/lib/endingSearch.test.ts`。
+  4) 复检后再次 `git status --short`，仍仅上述 2 个文件为已修改（build 产物 dist
+  已被 .gitignore 忽略）。
+
+  逐项证据:
+  1. 正例（真实 chapter-03 语料，全部 PASS）：
+     - "周工" norm="周工" → zeroForced=true, hits=0, milestone=true
+     - "周一" → true / 0 / true
+     - "周 工" → true / 0 / true
+     - "周 一" → true / 0 / true
+     - "  周  工  " norm="周 工" → true / 0 / true
+     - "周 工 宏远" → true / 0 / true
+     - "宏远 周 一" → true / 0 / true
+     - "宏远　周　一"（全角空格经 NFKC 归一化为 "宏远 周 一"）→ true / 0 / true
+     - "周工不在吗"（连续形式）→ true / 0 / true
+     - "周一是谁"（连续形式）→ true / 0 / true
+     - 扩展验证："周  工"、"周\t工"、"周\n一"（空白折叠）→ true / 0 / true；"请
+  问 周 工"、"周 工 吗"、"周 一 呢"（带空白分隔）→ true / 0 /
+  true；"周工？"、"周一呢"（连续形式带后缀/标点）→ true / 0 / true。
+  2. 反例（真实语料，均 zeroForced=false、milestone=false）：
+     - "每周 一次" → hits=3（deregister-comment-2005, server-room-swipe-2004,
+  cup-oldtrafford-2003），milestone=false
+     - "上周 一次" → hits=3（同上），milestone=false
+     - "这周 一下" → hits=4（baker-street-trip-2013, old-employee-memory-2011,
+  school-reunion-post-2010, lin-mail-probe-2004），milestone=false
+     - "周" → hits=7，milestone=false；"工" → hits=13，milestone=false
+     - "周末" → hits=2，milestone=false；"周 末" → hits=7，milestone=false
+     - 额外："每周 工作" → hits=8，false/false；"上周 工资" →
+  hits=1，false/false；"林工" → hits=3，false/false；"宏远" →
+  hits=18，false/false；"陈浩" → hits=1，false/false；"审计" →
+  hits=11，false/false。
+     - 说明（非回归、设计内）：无空格的 "每周一次"/"上周一次" 仍含连续子串
+  "周一" 被强制 0 条；这与 §18.2“连续子串恒 0 条”及 T-442
+  之前的既有行为一致，T-442 未改变该行为，任务单也未要求处理。
+  3. 未误伤其他行为：
+     - `git diff` 确认仅 `endingSearch.ts:64-75` 与
+  `endingSearch.test.ts:299-341` 两处；搜索/排序/高亮/计数/里程碑代码均未改动。
+     - 现有测试 `client/src/lib/endingSearch.test.ts` 38
+  项全部通过，包含普通搜索命中、排序、高亮、里程碑、动态页面等回归用例。
+  4. 构建与测试：
+     - `npm run typecheck`：server 与 client 均通过，无输出错误。
+     - `npm test`：client `Test Files 81 passed (81)` / `Tests 1161 passed
+  (1161)`（与要求一致）；server `Test Files 15 passed (15)` / `Tests 318 passed
+  (318)`（与要求一致）。
+     - `npm run build`：client `tsc --noEmit && vite build` 成功（174
+  modules，仅既有 chunk 体积提示），server `tsc -p tsconfig.json` 成功。
+
+  问题清单:
+    [BUG-443-01] 级别: P2（边界瑕疵，不阻断；任务单列出的正反例全部通过）
+      位置: client/src/lib/endingSearch.ts:66（`SPACED_ZHOUGONG_PATTERN =
+  /(?:^|\s)周\s*[工一](?=\s|$)/`）
+      现象: 带空白的“周 工 / 周
+  一”在紧接非空白字符（标点、后缀字）或前面紧接非空白标点时不再强制 0
+  条，也不触发 zhougong 里程碑。实测（真实 chapter-03 语料）：
+        - "周 工？" / "周 工?"（归一化 "周 工?"）→ isZero=false,
+  zeroForced=false, hits=7, milestone=false
+        - "周 工吗" → isZero=false, zeroForced=false, hits=7, milestone=false
+        - "周 一呢" → isZero=false, zeroForced=false, hits=7, milestone=false
+        - "周 工。" → isZero=false, zeroForced=false, hits=8, milestone=false
+        - "陈浩，周 一"（归一化 "陈浩,周 一"）→ isZero=false, zeroForced=false,
+  hits=25, milestone=false
+        - "？周 一"（归一化 "?周 一"）→ isZero=false, zeroForced=false, hits=25,
+  milestone=false
+        对比：修复前“去空白后 includes”版本这些输入均会被强制 0 条；连续形式
+  "周工？"/"周一呢" 仍正常命中（true/0/true）。
+      期望: §18.2“任何包含 周工/周一 的查询恒 0 条（组合查询亦同）”，以及
+  INFO-439-03 带空格变体在语义上仍是“周 工/周 一”时应强制 0 条并记录 zhougong
+  里程碑。
+      复现步骤: 1) 加载 content/chapters/chapter-03/chapter.json 的
+  ending.search；2) 调用 searchEndingPages(search, "周 工？", ctx)；3) 返回
+  zeroForced=false 且 hits=7（真实语料命中“周”等），未触发 zhougong 里程碑。
+      原因推测: 正则以 `(?=\s|$)` 作为右侧边界，未把常见中英文标点视为边界；左侧
+  `(?:^|\s)` 未把标点视为边界。该正则与 T-442
+  任务单描述完全一致，属于方案本身的边界遗漏，而非实现偏离。
+      修复建议方向:
+  若不希望扩大改动，可将左右边界字符类扩展为包含空白与常见标点（如
+  `[\s，。！？、；：,.!?;:'"“”‘’()（）【】\[\]]`），或先以标点切分/去除首尾标点
+  后再做词边界判定；同时保留“每周 工作 / 每周 一次 / 这周 一下”等“周”前为汉字、
+  后接非标点汉字的反例不被误判（注意不要简单放宽为任意字符边界，否则“周
+  工作”会被误拼为“周工”）。
+
+  补充说明: 本角色只读复检，未修改任何文件；验证脚本用 `tsx -e` 内联执行未在
+  /tmp 留下任何文件；未读取/打印 server/.env；未发起外部网络请求。
+
+  Thought for 4s (ctrl+o to expand)
+
+⏺ Answered Claude's questions:
+  ⎿  · 本轮 bug 循环（第 1、2 轮）已全部通过，仅剩 1 个 P2
+     边界小项：带空格且后面紧跟标点/后缀的查询（如“周 工？”“周 工吗”“陈浩，周
+     一”）不会强制 0 条。是否开启第 3 轮做最小修补？ → 接受，不改（推荐）
+
+⏺ Agent "T-443 复检 T-442 修复" finished · 2m 24s
+
+  Thought for 19s (ctrl+o to expand)
+
+⏺ Update(docs/ARCHITECTURE.md)
+  ⎿  Added 6 lines
+      1386  2. 任意搜索词有合理结果/排序/计数/高亮；阅读页正常；搜“周工/
+            周一”0 条且触发第四句。
+      1387  3. 仓库提交 2004–2026 每年内容不同，`still here` 仅约 3 条（2
+            004/中间某年/2026 自动化），不再满屏重复。
+      1388  4. 收束三行之后回桌面出现黑猫引子：未知来源文件（虚构公司、措
+            辞呼应赵明）+ 黑猫两句台词（温度/传承）；`seasonTwoHookSeen`
+            落库、可重看；三档结局与线索邮件流程不变。
+      1389 +                                                             
+      1390 +### 19.4 已知遗留（用户已接受，2026-12-20）                  
+      1391 +                                                             
+      1392 +- **BUG-443-01（P2，接受不改）**：结局搜索中带空格的“周 工/周
+           + 一”仅在词边界成立时强制 0 条；若其后紧跟非空白标点/后缀（如“
+           +周 工？”“周 工吗”“陈浩，周 一”）则按普通查询处理，不强制 0 条
+           +、不触发 zhougong 里程碑。连续形式“周工/周一/周工？/周一是谁”
+           +与带空格独立词“周 工/周 一/宏远 周 一”均按设计 0 条；“每周 一
+           +次”等不误伤。                                                
+      1393 +- **INFO 已确认设计**：入侵小游戏第 2 关保留“重播本轮”按钮（ 
+           +消耗总倒计时，无额外惩罚）；签字单在放大镜已位于热点内时点击 
+           +页面任意位置即确认（需先出现“点击确认”提示）。               
+      1394 +- T-439/T-441/T-443 两轮 bug 循环均通过；BUG-439-01（倒计时切
+           +后台少扣）已在 T-440 修复（绝对 deadline），T-440 引入的“每周
+           + 一次”误伤已在 T-442 修复。                                  
+
+  Thought for 4s (ctrl+o to expand)
+⏺ 本轮改动已全部完成并通过 bug 循环，最终汇总：
+
+  ✅ 本轮完成（用户反馈 → 落地）
+
+  反馈: 名单与 CodeHub 重复、背景单薄
+  任务: T-431b / 432b / 433
+  结果: 三章通用生活痕迹 + 伏笔充实；wk-01 仓库 8 文件/8 提交/3
+    Issue；handover 拆为“名字前半张 + 描述后半张”，合并还原完整名单
+  ────────────────────────────────────────
+  反馈: 第二章→第三章加黑客小游戏
+  任务: T-434
+  结果: 双击 chen_ws.img →「入侵程序 · CHEN-WS」3 关（进程清理 / 序列记忆
+    4→5→6 位 / 数学密钥破解含模逆元），可重试不计错，可配置 + 算法生成
+  ────────────────────────────────────────
+  反馈: 导出记录看不出线索、签字单不合理
+  任务: T-435 / 436
+  结果: 导出记录页签（原始数据/按目的地汇总/按日期汇总）+ 条数排序 +
+    属性信息条与【属性】按钮 + sys_events.log
+    顶部固定“最后写入”；签字单重绘（小字发糊被公章压住），热点高亮 + 点击确认
+    取代停留 1.5 秒
+  ────────────────────────────────────────
+  反馈: 结局搜索不真实、新闻少
+  任务: T-437 / 438
+  结果: 真搜索：28
+    篇语料、任意词按相关度排序、计数、安全高亮、仿旧报纸阅读页、8
+    个热搜词；主线改为“发现四类内容”（主报道 / WK-01 通报 / 陈浩旧帖 /
+    搜“周工·周一”得 0 条 → Claude 第四句），四类齐 → “还有一处。”+ 仓库入口
+  ────────────────────────────────────────
+  反馈: 年度提交全是 still here、桌面奇怪、黑猫没作用
+  任务: T-437 / 438
+  结果: 2004–2026 共 23 条年度提交内容各异，still here 仅 2004 / 2013 /
+    2026（自动化任务）；2026 改为正常现代桌面（壁纸 / 图标 / 任务栏 / 现代窗口
+    / Claude 小窗 /
+    邮件窗口）；收束后自动弹出未知来源《入职确认书》（启明信息科技有限公司）与黑
+  猫两句台词，关掉写
+    seasonTwoHookSeen，可双击猫.exe / 未知邮件图标重看重听
+
+  🐞 bug 循环（2 轮，已结束）
+
+  - T-439 检测：P0 0 / P1 0 / P2 1（倒计时切后台少扣）+ 3 条信息项。
+  - T-440 修复：两个控制台倒计时改为绝对
+    deadline（按真实经过时间结算）；带空格“周 工/周 一”零结果特判。
+  - T-441 复检：通过，但发现 每周 一次 被误伤（P2）→ T-442 修复（词边界正则）→
+    T-443 复检通过（client 1161 项 / server 318 项）。
+  - 剩余 1 个 P2（周 工？ 后接标点时不再强制 0
+    条）你已选择接受不改，与另两条已确认设计项一并记入 docs/ARCHITECTURE.md
+    §19.4。
+
+  核验结果
+
+  - npm run typecheck ✓
+  - npm test：server 15 文件 / 318 项 ✓；client 81 文件 / 1161 项 ✓
+  - npm run build ✓（仅既有 chunk 体积提示）
+  - 现有 dev server 仍在运行，刷新页面即可体验；未做任何 git 提交。
+
+  文档
+
+  - docs/攻略.md 已更新到 v1.1（入侵小游戏、名单碎片、第三章页签/点击确认、结局
+    真搜索/现代桌面/年度提交/黑猫第二季引子、常见问题）。
+  - docs/ARCHITECTURE.md 已含 §14–§19 契约及 §19.4 已知遗留。
+
+❯ 最开始的时候第一件事，提醒用户注册
+
+  Thought for 5s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && ls client/src/system
+      client/src/components 2>/dev/null | head -80 && grep -rn "注册" client/src
+      --include=*.tsx -l | head…)
+  ⎿  client/src/components:
+     Chapter3CatArt.tsx
+     ContextMenu.tsx
+     … +36 lines (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -rn "注册" client/src
+      --include="*.tsx" --include="*.ts" | head -30)
+  ⎿  client/src/desktop/ConfirmSwitchAccountDialog.tsx:21:        <p classN
+     ame="xp-confirm-warn">退出后将返回账号注册 / 登录界面。</p>
+     client/src/state/settlementStore.test.ts:380:    mockedSubmit.mockReje
+     … +34 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 1,160p
+      client/src/App.tsx)
+  ⎿  import { useEffect, type ReactElement } from "react";
+     import { BlackCatAgent } from "./agent/BlackCatAgent";
+     import { setupBgm } from "./audio/bgm";
+     … +139 lines (ctrl+o to expand)
+
+  Thought for 6s, read 1 file (ctrl+o to expand)
+
+⏺ Answered Claude's questions:
+  ⎿  · “最开始第一件事提醒用户注册”具体希望做在哪里？（现状：新玩家首次打开会直
+     接看到注册/登录页且默认“注册”页签，但无额外提醒） →
+     启动首屏弹窗提醒（推荐）
+
+  Thought for 5s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && tail -5
+      docs/ARCHITECTURE.md && grep -n "xp-auth\|auth-window\|xp-modal"
+      client/src/styles/*.css | head -15)
+  ⎿  ### 19.4 已知遗留（用户已接受，2026-12-20）
+
+     - **BUG-443-01（P2，接受不改）**：结局搜索中带空格的“周 工/周
+     一”仅在词
+     … +19 lines (ctrl+o to expand)
+
+  Thought for 2s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && cat >> docs/ARCHITECTURE.md
+      <<'EOF'…)
+  ⎿  (No output)
+
+⏺ frontend-engineer(T-444 启动首屏注册提醒弹窗)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 1 line, removed 1 line
+      2 
+      3  > 版本：v1.1（2026-12-20，对应已实现内容：第一章 v1.1、第二章 v1
+         .2 / v0.3、第三章《上面的人》v1.7 + 结局层改版（真搜索 / 现代桌
+         面 / 年度提交 / 黑猫引子）、第二章→第三章入侵小游戏、第三章界面
+         改版）
+      4  > 说明：本文含**完整剧透与谜底**。游戏内可随时向小黑猫（煤球）要
+         分级提示；每章答案均为服务端校验，本文答案按当前实现整理。
+      5 -> 通用：首次进入需注册账号（用户名 2–20 字 + 密码 6–64 字）；开 
+        -始菜单可切换章节、重置当前章节/全部、切换账号、“结算与排行榜”； 
+        -章节通关以“线索邮件成功发送”为准；错误次数/提示次数影响结算成就 
+        -与结局档位。                                                    
+      5 +> 通用：首次进入会先弹出“首次游玩提醒”——提示先注册账号（用于保存
+        +云端进度、结算与排行榜），点【去注册】进入注册页，已有账号可点【
+        +已有账号，去登录】；注册需用户名 2–20 字 + 密码 6–64 字；开始菜 
+        +单可切换章节、重置当前章节/全部、切换账号、“结算与排行榜”；章节 
+        +通关以“线索邮件成功发送”为准；错误次数/提示次数影响结算成就与结 
+        +局档位。                                                        
+      6 
+      7  ---
+      8 
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ 已确认方案为启动首屏弹窗提醒，契约已写入 ARCHITECTURE.md §20
+  (docs/ARCHITECTURE.md)，并派发 T-444 给前端工程师：
+
+  - 新玩家首次打开（Loading 之后、注册/登录页之前）先弹一个醒目提醒：“首次游玩请
+    先注册账号”，说明账号用于保存云端进度、结算与排行榜；
+  - 主按钮【去注册】→
+    关闭弹窗、进入默认注册页签并聚焦用户名；次按钮【已有账号，去登录】→
+    切到登录页签；无匿名/跳过入口；
+  - 关闭后记住（本机标记），刷新/退出再回到该页不再自动弹；已登录或自动恢复会话
+    不弹；localStorage 不可用时降级不报错；
+  - 不改注册/登录接口、校验、存档与隐私约束。
+
+  同时 攻略.md (docs/攻略.md) 开头已补充这条提醒说明。T-444
+  完成后我会核验并汇报。
+
+› Message from frontend-engineer
+  任务编号: T-444
+  状态: 完成
+
+  变更文件:
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/authReminder.ts（新增：
+  提醒标记读写与纯函数）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/system/AuthScreen.tsx（在注
+  册/登录页之上渲染首屏提醒弹窗与交互）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/styles/settlement.css（新增
+  `.xp-auth-reminder-*` 复古提示弹窗样式，复用
+  `.xp-dialog`/`.xp-btn`/`.xp-modal-actions`）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/authReminder.test.ts（
+  新增 9 条测试）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/system/AuthScreen.test.ts（
+  新增 5 条测试）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/App.test.ts（新增 T-444 的
+  2 条测试，未削弱既有断言）
+
+  实现说明:
+  1. 触发：AuthScreen 仅在 App 状态机 `phase === "auth"` 时渲染；初始化
+  `showReminder = shouldShowAuthReminder("auth",
+  hasSeenAuthReminder())`。loading/error/boot/login/desktop
+  及已有本地凭证的自动登录/恢复流程不渲染 AuthScreen，故不显示。
+  2. 弹窗：位于 AuthScreen 根节点内（非 Portal，Node/SSR
+  可渲染），`role="alertdialog"` + `aria-modal="true"` +
+  `aria-labelledby/aria-describedby`；标题“首次游玩提醒”，正文“首次游玩请先注册
+  账号”，说明云端进度、章节结算与排行榜，已有账号可直接登录；仅两个按钮，无跳过/
+  匿名入口。弹窗打开时底层窗口
+  `aria-hidden="true"`，主按钮【去注册】自动聚焦；Tab/Shift+Tab
+  在弹窗内循环，Esc 等价于主按钮（不跳过注册）。
+     - 【去注册】：写标记、关闭提醒、确保注册页签（`resolveAuthReminderChoice("r
+  egister")`）并聚焦用户名输入框（关闭后 effect 统一聚焦用户名）；
+     - 【已有账号，去登录】：写标记、关闭提醒并切到登录页签（`resolveAuthReminde
+  rChoice("login")`），聚焦用户名输入框。
+  3. 存储与降级：`client/src/lib/authReminder.ts` 只使用 localStorage 键
+  `xp-auth-reminder-seen`，值固定为
+  `"1"`，不存任何账号/密码/存档数据；读取/写入或访问 `window.localStorage`
+  抛错、无 window 时统一 try/catch
+  降级为模块级内存标记（本次会话只弹一次，退出登录再回 auth
+  也不再弹），不抛错阻断；不涉及游戏存档 state 与 flags，旧存档兼容。
+  4. 未改动注册/登录 API、客户端校验规则、限流、存档/恢复逻辑，不新增任何依赖。
+
+  接口/契约使用情况: 完全按 docs/ARCHITECTURE.md §20 与 §9
+  既有契约实现；无接口变更，无需后端配合。
+
+  自测结果:
+  - `npm run typecheck`：通过（server + client，strict）。
+  - `npm test -w client`：83 个测试文件、1177 条测试全部通过（含新增 16
+  条：首次显示/文案与按钮顺序/无跳过入口、已看过不显示、localStorage
+  不可用与抛错降级、SSR 无 window
+  渲染、两按钮关闭与页签去向、已写标记刷新不再弹；App 层 auth
+  阶段显示、loading/error/boot/login/desktop 不显示、已看过不显示）。
+  - `npm run build`：通过（client Vite 构建 + server tsc；仅有既有 chunk
+  体积提示）。
+  - 测试环境为 node（无 jsdom），按现有写法使用 react-dom/server SSR + 纯函数 +
+  store mock。
+
+  遗留问题/风险:
+  无。备注：真实浏览器内的点击/聚焦/键盘循环通过实现逻辑保证，自动化测试受 node
+  测试环境限制未做 DOM 事件模拟（符合任务单说明的现有测试写法）；人工验收建议按
+  验收增量在全新浏览器/清 localStorage 后确认首屏弹窗与刷新不再弹。
+
+  Thought for 2s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run typecheck 2>&1 |
+      tail -4 && npm test -w client 2>&1 | tail -5 && npm test -w server 2>&1 |
+      tail -5 && npm run bu…)
+  ⎿  > client@1.0.0 typecheck
+     > tsc --noEmit
+     … +22 lines (ctrl+o to expand)
+
+⏺ Agent "T-444 启动首屏注册提醒弹窗" finished · 2m 33s
+
+  Thought for 59s (ctrl+o to expand)
+
+⏺ T-444 完成且全量核验通过（typecheck ✓、client 83 文件 1177 项 ✓、server 318 项
+  ✓、build ✓）。按流程派一次小范围检测。
+
+⏺ bug-detector(T-445 检测启动注册提醒)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 3s (ctrl+o to expand)
+
+⏺ 检测 T-445 进行中，完成后我会汇报结果。
+
+› Message from bug-detector
+  任务编号: T-445 / 复检轮次: 第 1 轮（检测 T-444 实现）
+  结论: 通过（P0 0 个 / P1 0 个 / P2 2
+  个，均为非阻断的边界交互与小项测试覆盖问题；§20
+  功能契约与验收增量核心行为满足）
+
+  验证方式:
+  - 只读通读: /Users/sukeying/Desktop/项目/解谜游戏/client/src/lib/authReminder.
+  ts、authReminder.test.ts、/Users/sukeying/Desktop/项目/解谜游戏/client/src/sys
+  tem/AuthScreen.tsx、AuthScreen.test.ts、/Users/sukeying/Desktop/项目/解谜游戏/
+  client/src/styles/settlement.css、/Users/sukeying/Desktop/项目/解谜游戏/client
+  /src/App.test.ts、App.tsx、state/gameStore.ts、state/playerStorage.ts、docs/AR
+  CHITECTURE.md §20（1398-1420 行）。
+  - `git status --short` / `git diff HEAD -- client/src/system/AuthScreen.tsx
+  client/src/App.test.ts` / `git diff --stat HEAD`：仅改动
+  AuthScreen.tsx、App.test.ts、settlement.css、docs/ARCHITECTURE.md，并新增
+  authReminder.ts、authReminder.test.ts、AuthScreen.test.ts；server
+  目录与注册/登录接口零改动。
+  - `npm run typecheck`：通过（server tsc + client tsc 均无错误）。
+  - `npm test`：server 15 文件 / 318 项全部通过；client 83 文件 / 1177
+  项全部通过（含 authReminder.test.ts 9 项、AuthScreen.test.ts 5 项、App.test.ts
+  4 项）。
+  - `npm run build`：通过（client: tsc --noEmit + vite build 175
+  modules；server: tsc -p tsconfig.json）；build 后 git
+  状态与检测前一致（无额外受控文件改动）。
+  - 未创建临时文件；未读取 server/.env；未发起外部请求。测试环境为 vitest
+  node（client/vite.config.ts `environment: "node"`），无 DOM，真实点击/焦点/键
+  盘事件无法在本机测试环境运行验证，相关交互以静态分析核对并在下文中标明。
+
+  逐项证据:
+  1. 触发条件（符合）
+     - App.tsx:95-114：仅 `phase === "auth"` 时渲染 `<AuthScreen
+  />`（App.tsx:107）；loading/error/boot/login/desktop
+  渲染其他界面，不会挂载提醒。
+     - authReminder.ts:27-29 `shouldShowAuthReminder` 仅在 `phase === "auth" &&
+  !seen` 为真；AuthScreen.tsx:33-35 以 `shouldShowAuthReminder("auth",
+  hasSeenAuthReminder())` 初始化 `showReminder`。
+     - gameStore.ts:450-461：无本地凭证（readStoredPlayer 为 null）才进入
+  auth；有本地凭证走 resumeWithPlayer 到
+  boot/desktop（自动登录/恢复不弹）；凭证失效清除后回 auth。
+     - 测试：App.test.ts:190-204（auth 显示，loading/error/boot/login/desktop
+  均不含 xp-auth-reminder）、App.test.ts:206-218（已看过不显示）、authReminder.t
+  est.ts:57-64。
+  2. 弹窗内容与交互（基本符合，见 BUG-445-01）
+     - AuthScreen.tsx:312-362：标题“首次游玩提醒”（324-326），正文含“首次游玩请
+  先注册账号”“保存到云端/章节结算/排行榜”“已有账号可直接登录”（334-339）；主按钮
+  【去注册】在次按钮【已有账号，去登录】之前（343-357）；无匿名/跳过/稍后入口。
+     - 无障碍：role="alertdialog"、aria-modal="true"、aria-labelledby/aria-descr
+  ibedby（318-321）；弹窗打开时底层窗口 aria-hidden="true"（156-159）。
+     - 焦点与键盘：初始聚焦主按钮（AuthScreen.tsx:54-58，reminderPrimaryRef 绑定
+  344）；关闭后聚焦用户名输入框（59）；Tab 循环（85-101）；Esc
+  等价主按钮【去注册】（78-84）；dismissReminder
+  写标记、切页签、关闭（71-76）；去向纯函数
+  authReminder.ts:59-61。去向正确：【去注册】→ register 页签并因 showReminder 变
+  false 触发 effect 聚焦用户名；【已有账号，去登录】→ 经 switchTab("login")
+  切登录页签并清空密码/错误，再聚焦用户名。
+     - busy：提醒仅在 AuthScreen 首次挂载时按初始状态出现，展示期间
+  `showReminder` 不会再次置 true；底层表单被遮罩覆盖且初始焦点在弹窗按钮上，UI
+  上无法在提醒展示时进入提交；switchTab 有 busy 守卫，dismissReminder
+  无重复副作用（多次调用幂等）。未发现提交中重复触发或状态错乱路径。
+     - 样式：settlement.css:119-193 新增 .xp-auth-reminder-*，复用 xp-dialog /
+  xp-dialog-titlebar / xp-dialog-body / xp-modal-actions /
+  xp-btn（base.css:214-258）与 --xp-navy/--xp-mono（tokens.css:10,21）；backdrop
+  z-index 1100，auth 阶段无更高层遮挡（DDoS 覆盖层 2147483000
+  仅在桌面阶段生效路径）。
+  3. 存储与降级（符合）
+     - authReminder.ts:9 仅键 `xp-auth-reminder-seen`；44-53 仅写值
+  `"1"`，无账号/密码/存档字段；17-24 getStorage 处理无 window 与访问
+  localStorage 抛错；32-41 getItem 抛错视为未看过；44-53 setItem
+  失败静默并保留内存 `sessionSeen` 降级（15、33、45）。
+     - 仅操作 localStorage，不触碰 gameStore/state/flags；AuthScreen
+  新增逻辑不调用任何 state 写入；旧存档兼容不受影响。
+     - 测试：authReminder.test.ts:37-55（键与仅写 "1"）、71-115（无
+  window/读抛错/访问属性抛错/内存降级/reset 不清
+  localStorage）；AuthScreen.test.ts:93-127。
+     - 退出登录/切换账号走 gameStore.ts:471-483 →
+  enterAuthPhase(clearCredentials=true) → playerStorage.ts:66-74 仅
+  removeItem("puzzle-computer:player")，不清提醒标记；再回 auth 因
+  localStorage/sessionSeen 已看不再弹，符合契约。
+  4. 回归与不变量（符合）
+     - AuthScreen 原有逻辑（switchTab 清空密码类输入与错误、校验顺序、busy
+  禁用防重复、错误提示、成功清密码）仅因新增提醒改动 useEffect 依赖为 [tab,
+  showReminder]（AuthScreen.tsx:54-60），其余 diff 核对未被改动。
+     - 注册/登录接口、校验规则、限流、存档/恢复、密码处理均未改（git diff 无
+  server 与 auth/gameStore/playerStorage 改动；authReminder.ts 与 AuthScreen
+  提醒部分不涉及密码/答案/密钥内容）。
+     - SSR/无 window：authReminder.ts:19 `typeof window === "undefined"` 返回
+  null，不报错；AuthScreen.test.ts:122-127 SSR 用例通过；原全量 83/1177 与
+  15/318 用例无回归。
+  5. 命令复核（符合）typecheck / test / build 均通过，数量与任务单一致。
+
+  问题清单:
+    [BUG-445-01] 级别: P2
+      位置: client/src/system/AuthScreen.tsx:314（及 156-159）
+      现象: 键盘事件处理器只挂在遮罩
+  div（onKeyDown={handleReminderKeyDown}），且遮罩与弹窗均不可聚焦、底层 auth
+  窗口仅设置 aria-hidden 而未 inert/禁用。提醒显示后若用户用鼠标点击弹窗内非按钮
+  区域（正文/背景）或遮罩空白处，当前聚焦的主按钮会失焦，document.activeElement
+  落到 body；此后按 Esc 不会触发关闭提醒（keydown 目标为 body，不经过遮罩），按
+  Tab 焦点也不会被循环困在弹窗内，而会进入 aria-hidden
+  的底层注册/登录表单控件（可继续 Tab 到页签、输入框、提交按钮甚至 Enter
+  触发底层表单校验/提交）。纯键盘首次操作（Tab/Shift+Tab/Esc）路径正常。
+      期望: §20.1“可键盘操作、自动聚焦主按钮”且 alertdialog 模态期间焦点应始终被
+  限制在提醒弹窗内，Esc/关闭行为在提醒展示期间始终可用，底层表单不可交互。
+      复现步骤: 1) 全新浏览器打开进入 auth
+  阶段，弹出注册提醒（焦点在【去注册】）；2)
+  鼠标点击弹窗正文文字或弹窗外遮罩空白处；3) 按 Esc 观察提醒不关闭；4) 按 Tab
+  观察焦点进入底层被遮罩的注册/登录表单（而非在【去注册】/【已有账号，去登录】间
+  循环）。说明：当前 vitest 为 node 环境无真实 DOM，此条为基于 DOM
+  事件/焦点模型的静态分析结论，未能在本机做浏览器自动化复现。
+      原因推测: keydown
+  监听挂在遮罩节点且依赖事件冒泡；焦点移出弹窗后事件不经过遮罩；底层窗口未使用
+  inert，aria-hidden 不阻止键盘聚焦。
+      修复建议方向: 提醒展示期间将 keydown 监听提升到 document/window（或让遮罩
+  tabIndex={-1} 并在遮罩 mousedown 时把焦点交还弹窗/主按钮）；同时给底层窗口加
+  inert（或仅在非提醒时渲染/禁用底层控件），使焦点与 Esc
+  在提醒展示期间不依赖当前焦点位置。
+
+    [BUG-445-02] 级别: P2
+      位置: client/src/system/AuthScreen.test.ts:129-146（及 43-45）
+      现象: 名为“点击【去注册】/【已有账号，去登录】的关闭与页签去向”的用例并未
+  实际渲染交互组件或触发点击，只调用纯函数 resolveAuthReminderChoice 与
+  markAuthReminderSeen 并做 SSR 字符串断言；未验证点击按钮后的实际状态变化（【已
+  有账号，去登录】应切到登录页签、清空密码/错误并聚焦用户名；【去注册】应确保注
+  册页签并聚焦用户名）、初始焦点在主按钮、Tab 循环与 Esc
+  语义，也未验证“点击后写入 localStorage”是由组件按钮触发的。契约 §20.1
+  明确测试需覆盖“点击去注册/去登录”，当前实现仅有 SSR 快照级覆盖。
+      期望: 测试能真实驱动提醒按钮点击/方向键与焦点，验证关闭、页签切换、焦点转
+  移、标记写入等行为，而不仅是辅助函数单测。
+      复现步骤: 1) 查看 AuthScreen.test.ts:129-146，可见仅调用
+  resolveAuthReminderChoice("register"/"login") 与 markAuthReminderSeen 后
+  renderToStaticMarkup；2)
+  全仓搜索无任何对“去注册/已有账号，去登录”按钮的点击事件或焦点断言（vitest 环境
+  node，AuthScreen 只用 renderToStaticMarkup 渲染，AuthScreen.test.ts:43-45）。
+      原因推测: 项目测试环境为 node 且未安装 DOM
+  测试依赖，交互行为绕开组件以纯函数方式覆盖，导致测试名与实际覆盖范围不符。
+      修复建议方向: 在获批引入 DOM 测试环境（如 jsdom/happy-dom +
+  testing-library）或对组件状态转移抽取可测逻辑后，补充真实点击、焦点与键盘（Tab
+  /Esc）测试；若暂不引入依赖，至少将组件内关闭/页签/聚焦逻辑抽成可单测纯函数并由
+  组件复用，使测试与验收条目一一对应。
+
+  待确认/说明:
+  - 无 P0/P1；未发现答案或隐私泄露、SSR
+  报错、旧存档不兼容、注册/登录与限流回归。
+  - 上述两条 P2 均不阻断 §20.2
+  验收增量，可由总工程师决定是否进入下一轮修补；若需验证
+  BUG-445-01，可在有浏览器环境下手动按复现步骤确认。
+
+  Thought for 3s (ctrl+o to expand)
+
+⏺ T-445 检测通过（P0 0 / P1 0 / P2 2）。其中
+  P2-01（弹窗显示时点一下正文/遮罩后焦点落到 body，Esc 与 Tab
+  循环失效）是首屏体验问题，值得修；P2-02 属测试环境限制（node 无
+  DOM），记为已知项。派 T-446 bug修改 修 P2-01。
+⏺ bug-fixer(T-446 修复注册提醒焦点逃逸)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+⏺ Agent "T-445 检测启动注册提醒" finished · 2m 21s
+
+  Thought for 10s (ctrl+o to expand)
+
+⏺ T-446 修复进行中，完成后核验并复检。
+
+› Message from bug-fixer
+  任务编号: T-446（BUG-445-01 修复，本轮为独立修补轮）
+  状态: 完成
+  修复清单:
+    [BUG-445-01] 修复方式:
+      1) 将提醒弹窗的 keydown 监听从遮罩 div 提升到 document：showReminder 为
+  true 时挂载、关闭/卸载时移除；原 handler 改为接收原生 KeyboardEvent，Esc
+  仍等价【去注册】，Tab/Shift+Tab 基于弹窗内可用按钮查询与
+  document.activeElement 做焦点循环（焦点在 body 时 Tab → 首按钮、Shift+Tab →
+  末按钮）。清除 React KeyboardEvent 导入。
+      2) 底层 .xp-login-window 通过新增 ref（authWindowRef）在提醒展示的 effect
+  中设置 DOM 属性 `authWindow.inert = true`，关闭时恢复 false；不改 JSX
+  属性，避免 React 18 对未知布尔属性 inert 的警告/类型错误，且不影响 SSR
+  输出与既有 markup 断言（aria-hidden 逻辑保持不变）。
+      3) 新增 focusin 监听兜底：提醒展示期间若焦点落到弹窗容器外，则拉回弹窗内首
+  个可用按钮（或主按钮【去注册】）。
+      4) 遮罩 onMouseDown 处理：点击目标不是按钮时
+  preventDefault，防止点击弹窗正文/空白/遮罩后焦点逃逸到
+  body；按钮点击保留原生聚焦与点击行为。
+      5) 鼠标点击底层被 inert 屏蔽，键盘 Tab 被 focusin/document keydown
+  限制在弹窗两个按钮内；关闭提醒后既有聚焦用户名输入框、页签去向、写
+  xp-auth-reminder-seen、localStorage 降级、SSR 无 window 均未改动。
+      修改文件:
+        /Users/sukeying/Desktop/项目/解谜游戏/client/src/system/AuthScreen.tsx
+          - 第 1 行：移除 React KeyboardEvent 类型导入，新增 MouseEvent 类型导入
+          - 第 42 行：新增 authWindowRef
+          - 第 79-102 行：handleReminderKeyDown 改用原生 KeyboardEvent
+          - 第 104-127 行：新增 showReminder 焦点限制 effect（inert、document
+  keydown、focusin 兜底、清理）
+          - 第 129-135 行：新增 handleReminderMouseDown
+          - 第 190 行：底层窗口绑定 ref={authWindowRef}
+          - 第 348 行：遮罩由 onKeyDown 改为
+  onMouseDown={handleReminderMouseDown}
+        未改 AuthScreen.test.ts、settlement.css 及其他文件。
+      自测:
+        - npm run typecheck：通过（server + client）
+        - npm test -w client：83 文件 / 1177 项全部通过（与基线一致，无减少）
+        - npm run build：通过（client vite build + server tsc）
+        - 手动验证点（node 测试环境无
+  DOM，交互无法自动化）：打开提醒后点击弹窗正文/空白/遮罩再按 Esc
+  应关闭提醒并聚焦用户名；点击空白后 Tab / Shift+Tab
+  应只在【去注册】与【已有账号，去登录】间循环；键盘或鼠标均不能触达底层页签/输
+  入框/提交按钮；点击两按钮各自的行为、页签切换、本地标记写入与刷新不弹保持不变
+  。
+  未修复项及原因: 无
+  遗留风险: 交互行为依赖真实浏览器验证（inert
+  支持为现代浏览器；若目标环境为极老浏览器，仍由 document keydown + focusin
+  兜底限制焦点）。effect 依赖仅
+  [showReminder]，因提醒仅在首屏展示且展示期间页签/busy
+  不可变，闭包无陈旧值风险。
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-446 完成。全量核验 + 派 T-447 复检。
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run typecheck 2>&1 |
+      tail -4 && npm test -w client 2>&1 | tail -5 && npm test -w server 2>&1 |
+      tail -5 && npm run bu…)
+  ⎿  > client@1.0.0 typecheck
+     > tsc --noEmit
+     … +14 lines (ctrl+o to expand)
+
+⏺ bug-detector(T-447 复检提醒焦点修复)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+⏺ Agent "T-446 修复注册提醒焦点逃逸" finished · 1m 8s
+
+  Thought for 59s (ctrl+o to expand)
+
+⏺ T-446 全量核验通过（client 83 文件 1177 项、server 318 项、typecheck/build
+  ✓）；T-447 复检运行中。
+
+› Message from bug-detector
+  任务编号: T-447 / 复检轮次: 第 1 轮（复检 T-446 对 BUG-445-01 的修复）
+  结论: 通过（P0 0 个 / P1 0 个 / P2 0 个）
+
+  验证方式:
+  - 代码审阅：client/src/system/AuthScreen.tsx、client/src/lib/authReminder.ts、
+  client/src/system/AuthScreen.test.ts、client/src/styles/settlement.css、client
+  /src/App.tsx、client/src/main.tsx、client/src/system/DdosAttackOverlay.tsx、do
+  cs/ARCHITECTURE.md §20。
+  - 范围核对：git status / git diff（含文件 mtime）——确认 T-446 仅改
+  client/src/system/AuthScreen.tsx；复检前后工作区状态一致，未修改任何文件，未读
+  server/.env，未发起外部请求，无临时文件残留（仅任务单要求执行的 build
+  重新产出 dist 构建产物，已被 git 忽略）。
+  - 命令复核（均在 /Users/sukeying/Desktop/项目/解谜游戏 下执行）：
+    - `npm run typecheck`：server + client 通过，无错误。
+    - `npm test`：server 15 文件 / 318 项全通过；client 83 文件 / 1177
+  项全通过（含 AuthScreen.test.ts 5 项、authReminder.test.ts 9 项、App.test.ts 4
+  项）。
+    - `npm run build`：client `tsc --noEmit && vite build` 与 server `tsc`
+  均成功（仅既有 chunk >500kB 提示，非错误）。
+
+  逐项证据:
+  1) 提醒显示期间焦点约束（client/src/system/AuthScreen.tsx）
+     - Esc 任意焦点等价【去注册】：document 级 keydown 监听（106-119，118 行
+  addEventListener）→ handleReminderKeyDown（79-85）捕获
+  `Escape`，preventDefault 后 `dismissReminder("register")`（72-77）→
+  resolveAuthReminderChoice("register") 返回 `{tab:"register",
+  close:true}`（authReminder.ts:59-61）→ 写标记并
+  `setShowReminder(false)`。监听挂在 document，焦点在按钮/正文/遮罩/body
+  均可触发；弹窗已移除 onKeyDown、仅保留遮罩 onMouseDown（348
+  行），不存在重复处理。Escape 未 stopPropagation，但 auth 阶段未挂载
+  Taskbar/ContextMenu 等其他 Esc 监听（App.tsx:107 仅渲染
+  AuthScreen；DdosAttackOverlay 仅在 visible 时处理且层级更高）。
+     - Tab/Shift+Tab 循环：86-101 行逻辑——焦点不在弹窗内（含 body）时
+  Tab→first、Shift+Tab→last；在 first 上 Shift+Tab→last；在 last 上
+  Tab→first；first↔second 走原生顺序；`inside` 用
+  `reminderRef.current.contains(active)`（含容器自身），容器获焦时原生 Tab
+  进入首个按钮，符合预期。
+     - 不可进入底层窗口：effect 设置 `authWindow.inert = true`（108-109，绑定
+  ref 见 42/190 行）；document keydown 拦截 Tab；focusin
+  兜底（111-117）把弹窗外的焦点拉回首个按钮（`buttons?.[0]` 即主按钮，含 null
+  防护）；即便不支持 inert 的旧浏览器，keydown + focusin 仍可兜底。
+     - 鼠标不再导致焦点逃逸、按钮正常：遮罩 `position: fixed; inset: 0; z-index:
+  1100` 全覆盖（settlement.css:119-128），指针无法触达底层窗口；handleReminderM
+  ouseDown（129-134）对非按钮目标（正文/空白/遮罩）preventDefault
+  保留弹窗内焦点，按钮目标 `closest("button")` 放行原生聚焦与点击（377-391 行
+  onClick → dismissReminder）。
+     - 清理/恢复：effect cleanup（120-124）移除 keydown/focusin 监听并将
+  `authWindow.inert = false`；showReminder 为 false 时提前 return
+  不绑定；组件卸载时 cleanup 同样执行。React 18 下 inert 是直接写 DOM
+  属性（未作为 JSX prop 传入，无 React 协调冲突），TS DOM 类型包含
+  HTMLElement.inert（typecheck 通过），安全。
+  2) 提醒关闭后无回归
+     - 聚焦用户名：focus effect（55-61）在 showReminder=false 时
+  `usernameRef.current?.focus()`，依赖 [tab,
+  showReminder]；Esc/去注册/去登录均最终使 showReminder=false。去登录时
+  switchTab("login") 与 setShowReminder(false) 在 React 18
+  批处理为一次提交，effect 106 的 cleanup（先解除 inert）先于 effect 55 的
+  setup（聚焦用户名）执行，聚焦不会被 inert 阻断。
+     - 页签去向：去注册→保持/回到 register（switchTab 因 next===tab
+  早退，无副作用）；去登录→切到 login 并沿用 switchTab
+  的清空密码/错误逻辑；关闭后 aria-hidden 属性随 showReminder=false 移除（192
+  行）。
+     - 写标记/降级/SSR：dismissReminder 调
+  markAuthReminderSeen（authReminder.ts:44-53，先置内存 sessionSeen，再
+  try/catch 写 localStorage "1"）；hasSeenAuthReminder/getStorage 对无
+  window、localStorage 抛错均有降级（17-41 行）；SSR 下 useEffect 不执行，state
+  初始化安全（AuthScreen.test.ts:103-127 覆盖并通过）。
+     - 注册/登录原有逻辑（136-181、208-343 行）除底层窗口加 ref/aria-hidden
+  外未改动，字段、校验、busy 防重、错误提示、密码清理均不变；原有 AuthScreen/App
+  测试全部通过。
+     - 陈旧闭包/重复绑定/泄漏：effect 依赖 [showReminder]，闭包捕获
+  showReminder=true 那次渲染的 dismissReminder，期间底层窗口 inert
+  且无其他入口可改 tab/busy（仅 dismissReminder 自身触发且同时关闭提醒），不存在
+  陈旧状态误用；每次绑定与清理使用同一函数引用，仅 true→false
+  一次切换，无重复绑定或泄漏；eslint-disable 注释有合理说明。
+     - SSR/无 window：不执行 DOM/effect 路径，测试通过。
+  3) 改动范围与构建复核
+     - mtime 显示其余改动文件（App.test.ts、settlement.css、ARCHITECTURE.md、aut
+  hReminder.ts/test、AuthScreen.test.ts）均在
+  22:21–22:22:53（T-444/T-445），AuthScreen.tsx 为
+  22:27:52，之后无其他源码/文档变更；diff 内容与任务单描述完全一致（第 1 行导入
+  MouseEvent/原生 KeyboardEvent、authWindowRef 42 行、focus effect
+  55-61、dismissReminder 72-77、keydown 79-102、焦点限制 effect
+  106-127、mousedown 129-134、底层 ref/aria-hidden 189-193、遮罩 346-396 且
+  onKeyDown 已改 onMouseDown）。
+     - typecheck/test/build 结果见上：client 83/1177、server 15/318 与预期一致。
+  4) 已知遗留：BUG-445-02（node 无 DOM、交互测试仅 SSR 静态渲染
+  AuthScreen.test.ts:43-45）仍作为已知遗留，不重复计为阻断；本次
+  Esc/Tab/inert/focusin/遮罩 mousedown
+  行为为静态代码推演结论，未经真实浏览器自动化 E2E。
+
+  新发现问题: 无新问题。
+  非阻断观察（不算 bug）：(a) 为避免点击正文/空白转移焦点，遮罩 mousedown
+  对非按钮目标 preventDefault
+  会同时禁止弹窗正文的文本选中，属该交互方案的预期取舍；(b)
+  交互行为自动化覆盖不足即已登记的 BUG-445-02。
+
+  结论: 通过。BUG-445-01 修复有效且未引入回归，同意关闭该问题项。
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && cat >> docs/ARCHITECTURE.md
+      <<'EOF'…)
+  ⎿  (No output)
+
+⏺ Agent "T-447 复检提醒焦点修复" finished · 2m 4s
+
+  Thought for 5s (ctrl+o to expand)
+
+⏺ ✅ 启动首屏注册提醒已完成并通过检测与复检。
+
+  效果
+
+  - 新玩家首次打开游戏（Loading 之后、注册/登录页之前）先弹出「首次游玩提醒」：
+    - 正文：“首次游玩请先注册账号”，说明账号用于保存云端进度、章节结算与排行榜，
+      已有账号可直接登录；
+    - 主按钮【去注册】→ 关闭提醒，进入默认“注册”页签并聚焦用户名；
+    - 次按钮【已有账号，去登录】→ 关闭提醒并切到“登录”页签；
+    - 没有匿名/跳过入口。
+  - 关闭后本机记住（xp-auth-reminder-seen，只存标记不存账号密码），刷新或退出登
+    录再回到该页不再自动弹；已有本地凭证自动登录/恢复会话不弹；localStorage
+    不可用时降级为内存只弹一次，不报错。
+  - 弹窗打开期间 Esc 等价【去注册】、Tab/Shift+Tab
+    仅在两个按钮间循环，底层注册表单被屏蔽不可操作。
+
+  任务与检测
+
+  - T-444 前端实现（新增 authReminder.ts、改 AuthScreen.tsx /
+    settlement.css、新增测试）。
+  - T-445 检测：P0 0 / P1 0 / P2 2 —— 发现点击弹窗空白后焦点可逃逸到 body 导致
+    Esc/Tab 失效（P2）。
+  - T-446 修复焦点逃逸（document 级键盘监听 + focusin 兜底 + 底层窗口 inert +
+    遮罩 mousedown 处理）。
+  - T-447 复检：通过（P0/P1/P2 均 0）；剩余一条测试环境限制（node 无
+    DOM，交互靠纯函数/SSR/静态审阅验证）记为已知项，记入 ARCHITECTURE.md §20.3
+    (docs/ARCHITECTURE.md)。
+
+  核验
+
+  - npm run typecheck ✓
+  - client：83 文件 / 1177 项 ✓；server：15 文件 / 318 项 ✓
+  - npm run build ✓
+
+  攻略.md (docs/攻略.md) 开头“通用”说明已同步这条提醒。刷新现有页面（或清
+  localStorage 后）即可看到首屏弹窗；未做 git 提交。
+
+❯ <ide_opened_file>The user opened the file
+  /Users/sukeying/Desktop/项目/解谜游戏/server/.env.example in the IDE. This
+  may or may not be related to the current task.</ide_opened_file>
+
+❯ 煤球的提示，使用暗号：今天是周一，可以获得该环节的攻略答案和解析；顺便有点煤
+  球的个性化语言，提示目前有点没有逻辑的零散
+  ⎿  2 skills available
+
+  Thought for 4s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && ls -R client/src/agent |
+      head -60 && echo ---- && ls server/src agent 2>/dev/null | head -40 &&
+      echo ---- && grep -rn "h…)
+  ⎿  BlackCatAgent.tsx
+     CatSprite.tsx
+     WhiteCat.css
+     … +55 lines (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && cat
+      client/src/agent/hints.ts && echo ====== && cat
+      client/src/agent/persona.ts && echo ====== && sed -n 1,120p client/s…)
+  ⎿  /**
+      * 提示选择（纯逻辑）：基于 chapter.json 的 hints 数据 + 只读进度，
+      * 按主线顺序挑选“当前最相关且还有下一级”的提示；不直接贴答案。
+     … +376 lines (ctrl+o to expand)
+
+  Thought for 8s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && node -e "
+      for (const ch of ['chapter-01','chapter-02','chapter-03']) {…)
+  ⎿  === chapter-01 hints: 10
+     - hint-owner-password | 林工的主账户密码 |
+     ["开机画面与访客桌面的照片各
+     藏着一半。","机器编号里的数字是生日；照片描述里是“第一行代码”。","把
+     … +57 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && wc -l client/src/agent/*.ts
+      client/src/agent/*.tsx server/src/agent/* server/src/routes/*.ts | tail
+      -40 && echo ---- &&…)
+  ⎿       441 client/src/agent/chapter01.test.ts
+         1369 client/src/agent/chapter02.test.ts
+          559 client/src/agent/chapter02.ts
+     … +196 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 160,292p
+      client/src/agent/engine.ts && echo ====== && cat
+      server/src/routes/agent.ts && echo ====== && cat server…)
+  ⎿  export interface FreeInputResult extends AgentReply {
+       intent: AgentIntent;
+       /** 是否允许组件在本地规则之外尝试 LLM（提示/目标/答案/问候/感谢为 f
+     … +341 lines (ctrl+o to expand)
+
+  Thought for 3s (ctrl+o to expand)
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -n
+      "handleFreeInput\|input\|freeInput\|chatInput\|onSubmit\|CH3"
+      client/src/agent/BlackCatAgent.tsx | head -40 && e…)
+  ⎿  17:import { MAX_AGENT_INPUT_LENGTH, handleFreeInput, handleQuickAction
+      } from "./engine";
+     121:async function probePassphraseFromStore(puzzleId: string, input: s
+     … +131 lines (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 320,440p
+      client/src/agent/BlackCatAgent.tsx && echo ---- && cat
+      client/src/agent/silence.ts | head -80)
+  ⎿          action,
+             progress,
+             hints,
+     … +199 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && cat
+      server/src/routes/chapters.ts && grep -n "sanitize\|answer"
+      server/src/services/contentService.ts | head -40 && echo…)
+  ⎿  import { Router } from "express";
+     import { sendError } from "../http.js";
+     import type { ContentStore } from "../services/contentService.js";
+     … +62 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 480,500p
+      client/src/api/types.ts && echo ---- && sed -n 1,90p
+      server/src/services/sanitizeService.ts && echo ----…)
+  ⎿  }
+
+     export interface Hint {
+     … +79 lines (ctrl+o to expand)
+
+  Thought for 6s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 1,120p
+      client/src/api/client.ts && echo ---- && sed -n 1,80p
+      server/src/routes/players.ts && echo ---- && grep -n…)
+  ⎿  import type {
+       ApiErrorBody,
+       AuthCredentials,
+     … +213 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Answered Claude's questions:
+  ⎿  · 暗号「今天是周一」在哪些章节可用？ → 三章通用（推荐）
+     · 用暗号获取答案是否计入「提示次数」（影响结算成就与结局档位）？ →
+     计入提示次数（推荐）
+     · 玩家怎么知道暗号「今天是周一」？ → 闲聊时偶尔暗示
+     · 现有提示“有点没逻辑、零散”怎么改？ → 全部重写（推荐）
+
+  Thought for 20s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -n "CH2_HINT_ORDER" -A
+      25 client/src/agent/chapter02.ts | head -45 && echo ---- && grep -n
+      "isCh2HintPending" -A 60…)
+  ⎿  51:export const CH2_HINT_ORDER = [
+     52-  "hint-recycle",
+     53-  "hint-zip",
+     … +119 lines (ctrl+o to expand)
+
+  Thought for 6s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 1,140p
+      client/src/agent/progress.ts && echo ==== && grep -n "export function
+      is\|export function has" client/src/…)
+  ⎿  /**
+      * 进度检测（只读）：从章节状态推导阶段/目标指引/LLM 上下文。
+      * 不修改任何状态；不读取 notes、不拼接任何答案。
+     … +165 lines (ctrl+o to expand)
+
+  Thought for 9s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 108,310p
+      client/src/agent/chapter02.ts)
+  ⎿    return p.solvedPuzzles.includes(puzzleId);
+     }
+     … +200 lines (ctrl+o to expand)
+
+  Thought for 10s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && cat >> docs/ARCHITECTURE.md
+      <<'EOF'…)
+  ⎿  (No output)
+
+  Thought for 13s (ctrl+o to expand)
+
+⏺ 2 background agents launched (↓ to manage)
+   ├ backend-engineer (T-448 暗号接口与提示重写)
+   └ frontend-engineer (T-449 暗号 API 与提示计数动作)
+
+  Thought for 6s (ctrl+o to expand)
+
+⏺ 已确认方案并写入 ARCHITECTURE.md §21 (docs/ARCHITECTURE.md)，正在并行推进：
+
+  - T-448（后端）：三章新增服务端专用 walkthrough 攻略数据（每章 10 / 12 / 12
+    个环节，含该环节答案 + 煤球口吻解析）；新增 POST /api/agent/walkthrough（暗
+    号校验「今天是周一」/前缀与语气词容错、按进度返回当前待解环节、限流 20
+    次/分、错误暗号不泄露）；脱敏确保公开内容不含
+    walkthrough；重写第一、二章全部 22 条提示为 3 级递进逻辑链 +
+    煤球口吻（id/顺序不变）。
+  - T-449（前端基础）：新增 resolveWalkthrough API 与
+    gameStore.recordHintUsed()（每次用暗号看答案 +1 提示次数并立即保存）。
+
+  待 T-449 完成后再派 agent
+  工程师：黑猫自由输入识别暗号（排在第二章“沉默”之后、2026
+  口令校验之前，错暗号不扣错不计错）、展示答案与解析、闲聊时每 4
+  次偶尔暗示暗号（三章通用）。
+
+› Message from frontend-engineer
+  任务编号: T-449
+  状态: 完成
+  变更文件:
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/api/types.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/api/client.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/api/client.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/state/gameStore.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/state/gameStore.test.ts
+
+  实现说明:
+  1. types.ts：按 §21.1 新增 4 个契约类型（字段严格一致）——`WalkthroughSegment`
+  、`WalkthroughProgress`、`WalkthroughRequest`、`WalkthroughResponse`（`matched
+  : true`、`segment: WalkthroughSegment | null` 等）。
+  2. client.ts：新增 `resolveWalkthrough(payload: WalkthroughRequest, signal?:
+  AbortSignal): Promise<WalkthroughResponse>`，调用既有
+  `request<WalkthroughResponse>("/agent/walkthrough", { method: "POST", body:
+  payload, signal })`；不传 token；非 2xx 由既有 `request` 抛出 `ApiError`（保留
+  status/code/message，如 403 INVALID_CODE、429 RATE_LIMITED）。参数命名为
+  `payload` 以避免遮蔽模块内 `request` 辅助函数。未改动既有函数。
+  3. gameStore.ts：在 `GameStore` 接口与实现中、`revealHint` 旁新增
+  `recordHintUsed: () => boolean`：无 state 或无当前章节 state 返回 false
+  不写入；否则用 `updateChapterState` + `chapterStats` 将当前章节
+  `stats.hintsUsed + 1`（其余 stats/flags 含 `hintLevels` 保持原样），`set` 后
+  `void saveNowInternal()` 立即持久化并返回 true。未修改 `revealHint` 行为。
+  4. 测试：client.test.ts 新增 `resolveWalkthrough` 5 项（成功请求路径/方法/无
+  Authorization/Content-Type/body JSON 序列化/signal 透传；complete=true
+  segment=null 响应；403 INVALID_CODE 映射为 ApiError 含 message；429
+  RATE_LIMITED；网络错误 NETWORK_ERROR status 0）；gameStore.test.ts 新增
+  `recordHintUsed` 4 项（hintsUsed +1 且立即 put 持久化、不改 hintLevels 与其他
+  stats；连续两次 +1 并写入存档且不影响其他章节；无 state 返回 false
+  不写入不保存；无当前章节 state 返回 false 不写入不保存）。
+
+  接口/契约使用情况:
+  - 完全按 docs/ARCHITECTURE.md
+  §21.1/§21.4；接口路径、请求/响应字段、错误码均未改动。无需后端配合项。
+
+  自测结果:
+  - `npx vitest run client/src/api/client.test.ts
+  client/src/state/gameStore.test.ts`：2 文件 38 项全部通过。
+  - `npm test -w client`：83 文件 1186 项全部通过（基线 83 文件 1177 项，新增 9
+  项，未削弱既有断言）。
+  - `npm run typecheck -w client`：通过（tsc --noEmit 无报错）。
+  - `npm run build -w client`：通过（vite build 成功，仅有既有 chunk
+  体积提示）。
+  - 注：`docs/ARCHITECTURE.md` 的 M 状态为任务开始前已存在，本任务未修改。
+
+  遗留问题/风险: 无。后续需 agent 工程师在 client/src/agent/** 中按 §21.4 调用
+  `resolveWalkthrough` 与 `recordHintUsed()`。
+
+  Thought for 7s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && python3 - <<'EOF'
+      import io…)
+  ⎿  ok
+
+⏺ Agent "T-449 暗号 API 与提示计数动作" finished · 1m 37s
+
+⏺ agent-engineer(T-450 黑猫暗号交互与闲聊暗示)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+⏺ T-449 完成（resolveWalkthrough API + recordHintUsed 动作，client 1186
+  项测试通过）。已派 T-450（agent 工程师）实现黑猫暗号交互与闲聊暗示；T-448（后
+  端内容与接口）仍在运行。完成后我会统一核验并走检测。
+
+› Message from agent-engineer
+  任务编号: T-450
+  状态: 完成
+
+  变更文件（均在授权范围 client/src/agent/**
+  内，未改其他目录、未触碰共享文件/契约）:
+  -
+  /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/walkthrough.ts（新增）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/walkthrough.test.ts（
+  新增）
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/persona.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/engine.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/BlackCatAgent.tsx
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/engine.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/chapter03.test.ts
+
+  实现说明:
+  1) 暗号识别与 resolver（walkthrough.ts）:
+  - isWalkthroughCodeAttempt(raw)：NFKC + trim 后，含“暗号/暗语”，或匹配
+  /今天是周[一二三四五六日天]/，或含“今天是周一”即命中；不因“口令”单独触发。
+  - resolveWalkthroughCode(rawInput, progress, deps)：仅发送 { chapterId:
+  progress.chapterId, code: rawInput, progress: { solvedPuzzles, flags } }
+  调用注入的 resolve（默认 api/client.resolveWalkthrough，即 POST
+  /api/agent/walkthrough）；deps 支持注入 resolve 与 recordHintUsed，测试另通过
+  vi.stubGlobal("fetch", fakeFetch) 走真实 client 路径，不真实联网。
+  - 成功且 complete=false 且有合法 segment：按 API 返回的
+  title/where/answer/explanation 生成煤球口吻多行消息（“喵，这一环我给你摆出来——
+  / 「title」/ 该看哪 / 答案 / 为什么：· 逐条 /
+  这一条我记一次提示哦，喵。”），并调用 deps.recordHintUsed()
+  恰好一次；每次成功返回 segment 都
+  +1。complete=true：回“这一章环节都走完”类台词，不计数。403 INVALID_CODE、429
+  RATE_LIMITED、网络/500/响应异常分别回煤球口吻提示，均不计数、不抛错、不写状态
+  ，且 handled 恒为 true，不回落意图/口令/LLM。暗号文案只引用 segment
+  字段，无任何答案明文。
+  2) 组件接入优先级（BlackCatAgent.tsx handleSubmit）:
+  - 顺序：appendItems(user) + readCurrentProgress →
+  第二章沉默（resolveSilenceFreeInput，原样保留）→
+  暗号拦截（isWalkthroughCodeAttempt → busy 防重复 → resolveWalkthroughCode →
+  追加助手消息并 return）→ 第二章 2026 口令（resolvePassphraseFreeInput）→
+  普通规则/LLM。
+  - 暗号分支不写 flags、不计 wrongAttempts、不调口令/规则/LLM，也不触碰 LLM
+  冷却；失败后下一次输入照常走原流程。三章通用（含第二章 2026
+  场景）。输入框/按钮/busy/无障碍逻辑未改。
+  - 计数复用 gameStore.recordHintUsed()（通过 walkthroughStoreDeps
+  注入），未新增状态。
+  3) 闲聊偶尔暗示暗号:
+  - persona.ts 新增 WALKTHROUGH_HINT_LINES（3 条，煤球口吻，提到“今天是周一”、会
+  给当前环节答案和解析、记一次提示，无答案明文/无红线词）及确定性规则
+  shouldAppendWalkthroughHint(loreIndex)（loreIndex % 4 ===
+  3，递增前判断）、pickWalkthroughHint（每 4
+  轮轮换）、appendWalkthroughHint（换行拼接）。
+  - engine.ts：handleQuickAction("chat")（ch1/2 COMPUTER_LORE、ch3
+  CH3_LORE）、handleFreeInput 的 lore（含 LORE_RULES 定向应答与
+  COMPUTER_LORE）与 fallback 兜底、handleCh3FreeInput 的 lore 与 fallback 在
+  %4===3 时追加暗示；hint/goal/answer/thanks/greeting 一律不追加；既有
+  loreIndex/轮换文案与前 3 次回复不变。
+  - LLM 路径：组件在调用 handleFreeInput 前记录递增前
+  loreIndexBefore，仅当该轮为 lore/fallback 且 %4===3 时，若最终采用 LLM
+  回复（llmReply !== null）则在组件侧追加一次暗示；本地回复由引擎追加、组件不重
+  复加（同一判定、只加一次）。
+  - 第二节“周一是谁”沉默与“我在楼下”2026 口令流程均不受影响。
+
+  契约使用情况:
+  - 使用既有契约：POST /api/agent/walkthrough（WalkthroughRequest/WalkthroughRes
+  ponse/WalkthroughSegment，经
+  api/client.resolveWalkthrough）、gameStore.recordHintUsed、AgentProgress.chapt
+  erId/solvedPuzzles/flags；未改任何契约字段/路径。无契约变更需总工更新。
+
+  自测结果:
+  - npm run typecheck -w client：通过。
+  - npm test -w client：84 文件、1238 项全部通过（基线 83 文件 1186 项，新增
+  walkthrough.test.ts 47 项及 engine/ chapter03 新断言；仅按新行为更新了
+  engine.test“聊聊这台电脑”与 chapter03.test 闲聊轮换断言，未削弱安全性断言）。
+  - npm run build -w client：通过（dist 中不含测试占位答案）。
+  - 新测试覆盖：isWalkthroughCodeAttempt 正反例；fake fetch 成功
+  segment（展示字段、计数一次、请求体仅
+  chapterId/code/progress(solvedPuzzles,flags) 白名单）、complete、403/429/网络/
+  500/异常响应（不计数不抛错）、非暗号不请求；三章拦截优先级（沉默之后、2026
+  口令之前，不调 validate/probe/setFlag/recordWrongAttempt，不写 flags，不影响后
+  续口令）；第二章首次“周一是谁”仍沉默、第二次正常；“今天是周一”在 2026
+  场景走暗号；三章 %4===3 暗示轮换、提示/目标/答案不追加、LLM
+  追加去重；文案红线与答案明文扫描。
+
+  遗留问题/风险:
+  - 当前测试环境为 node（无 DOM/testing-library），BlackCatAgent.tsx
+  内的分支顺序沿用既有 silence.test.ts 的“simulateSubmit 复现 handleSubmit
+  顺序”方式验证，未直接驱动组件事件；组件内新增代码仅为薄胶水，typecheck/build
+  通过。
+  - T-448 后端接口未做真实端到端联调（任务禁止真实外部请求），仅以契约字段与
+  fake fetch 验证；若后端响应字段有出入，readSegment
+  防御式读取会降级为“连不上，稍后再试”且不计数。
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 2 lines, removed 1 line
+      285 
+      286  ## 六、卡关提示与常见问题
+      287 
+      288 -- 每章都有常驻黑猫，点它可按分级给提示（会增加 `hintsUsed`，影
+          -响成就/结局档位）；第三章黑猫不给提示。                       
+      288 +- 每章都有常驻黑猫，点它可按分级给提示（会增加 `hintsUsed`，影
+          +响成就/结局档位）；第三章黑猫不给普通提示。                   
+      289 +- **暗号「今天是周一」（三章通用）**：对煤球自由输入 `今天是周
+          +一`（或 `暗号：今天是周一`、`今天是周一喵` 等）→ 煤球给出**当 
+          +前环节**的攻略答案 + 解析（已完成的环节自动跳过到下一个；全章 
+          +走完会提示没有待解环节）；每次成功查看计 1 次提示次数（影响成 
+          +就/结局档位）。暗号输错只回“暗号不对”，不计数、不扣错。与煤球 
+          +闲聊（聊聊这台电脑/随便聊）每 4 次左右，煤球会偶尔暗示这个暗号
+          +。                                                            
+      290  - 黑客控制台数学题：用纸笔算即可；RSA 先算 φ(n)=(p−1)(q−1) 再
+           用扩展欧几里得/试乘找 d；第二章进第三章「入侵程序 · CHEN-WS」
+           的密钥破解还会考模逆元（找一个 k 使 a·k ≡ 1 mod m，试乘即可）
+           ；卡住可点“换一题（-5 秒）”。
+      291  - 第二章双击 `chen_ws.img` 后进入「入侵程序 · CHEN-WS」三关（
+           进程清理 / 序列记忆 / 数学题），全部可重试且不计错误次数；进程
+           清理只点闪烁的异常进程，点正常进程扣 3 秒；序列关点错扣 3 秒。
+      292  - 第三章 `导出记录.csv` 看不清工具在哪：窗口顶部有三个大页签（
+           原始数据 / 按目的地汇总 / 按日期汇总），可按【条数】排序；属性
+           看窗口顶部信息条或【属性】按钮；`sys_events.log` 顶部固定显示“
+           最后写入：2003-10-17 18:03”。
+
+⏺ Agent "T-450 黑猫暗号交互与闲聊暗示" finished · 4m 12s
+
+  Thought for 5s (ctrl+o to expand)
+
+⏺ Update(docs/攻略.md)
+  ⎿  Added 1 line, removed 1 line
+      1  # 《解谜游戏》完整攻略（第一章 ~ 第三章 + 结局）
+      2 
+      3 -> 版本：v1.1（2026-12-20，对应已实现内容：第一章 v1.1、第二章 v1
+        -.2 / v0.3、第三章《上面的人》v1.7 + 结局层改版（真搜索 / 现代桌 
+        -面 / 年度提交 / 黑猫引子）、第二章→第三章入侵小游戏、第三章界面 
+        -改版）                                                          
+      3 +> 版本：v1.2（2026-12-21，对应已实现内容：第一章 v1.1、第二章 v1
+        +.2 / v0.3、第三章《上面的人》v1.7 + 结局层改版（真搜索 / 现代桌 
+        +面 / 年度提交 / 黑猫引子）、第二章→第三章入侵小游戏、第三章界面 
+        +改版；启动首屏注册提醒；煤球提示重写 + 暗号「今天是周一」答案与 
+        +解析）                                                          
+      4  > 说明：本文含**完整剧透与谜底**。游戏内可随时向小黑猫（煤球）要
+         分级提示；每章答案均为服务端校验，本文答案按当前实现整理。
+      5  > 通用：首次进入会先弹出“首次游玩提醒”——提示先注册账号（用于保存
+         云端进度、结算与排行榜），点【去注册】进入注册页，已有账号可点【
+         已有账号，去登录】；注册需用户名 2–20 字 + 密码 6–64 字；开始菜
+         单可切换章节、重置当前章节/全部、切换账号、“结算与排行榜”；章节
+         通关以“线索邮件成功发送”为准；错误次数/提示次数影响结算成就与结
+         局档位。
+      6 
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-450 完成（client 84 文件 1238 项测试通过；暗号拦截顺序：第二章沉默 → 暗号 →
+  2026 口令，三章通用；闲聊每 4 次暗示）。攻略已同步暗号说明。T-448（后端
+  walkthrough + 提示重写）仍在运行，完成后统一联调核验并进入检测。
+
+› Message from backend-engineer
+  任务编号: T-448
+  状态: 完成
+
+  变更文件:
+  -
+  /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-01/chapter.json
+  -
+  /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-02/chapter.json
+  -
+  /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-03/chapter.json
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/src/types.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/src/services/contentService.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/src/services/sanitizeService.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/src/services/walkthroughService
+  .ts（新增）
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/src/routes/agent.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/src/app.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/src/middleware/rateLimit.ts
+  -
+  /Users/sukeying/Desktop/项目/解谜游戏/server/tests/walkthrough.test.ts（新增）
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/tests/sanitizeService.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/tests/chapterContent.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/tests/chapter02V03.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/tests/chapter03.test.ts
+  - /Users/sukeying/Desktop/项目/解谜游戏/server/tests/rateLimit.test.ts
+
+  实现说明:
+  1) 内容（content）
+  - 三章顶层新增服务端专用 `walkthrough`：
+    - chapter-01 10 条（顺序同 HINT_ORDER）：wt-owner-password、wt-mysql-login、
+  wt-mail-login、wt-encrypted-memo、wt-mail-send、wt-site-login、wt-ddos、wt-cap
+  ture、wt-zhou-mail、wt-commit-forge。
+    - chapter-02 12 条：wt-recycle、wt-zip、wt-log-gap、wt-ghost-entry、wt-duty
+  、wt-2026-search、wt-2026-source、wt-passphrase、wt-shadow、wt-access-card、wt
+  -merge、wt-cleanup。
+    - chapter-03 12
+  条：wt3-login、wt3-zip-session、wt3-vss、wt3-diff、wt3-pivot、wt3-forgery、wt3
+  -receipt、wt3-signature、wt3-outlook、wt3-drawer、wt3-audit、wt3-bridge。
+  - 每条 `{ id, title, where, answer, explanation }`，explanation 均为 3
+  条煤球口吻短句（线索在哪 → 怎么推 →
+  答案怎么用），无红线词/真实外链；关键多答案条目已写清（owner
+  密码两种拼法、pz3-bridge 任意两个不同字母/最佳 A+B、pz3-audit 必含卡 2/3/5
+  且不含 4、wt3-outlook 写 scanpst 修复 outlook.pst 及被删邮件内容、wt3-drawer
+  0203、wt-merge 拖拽合并 handover.part1+part2 → 名单.md 等）。
+  - 重写 chapter-01 10 条 hints（保持原 id/条数/文件顺序/3 级）与 chapter-02 12
+  条 hints（同样保持），每级形成“看哪里/方向 → 找到什么/怎么拼 →
+  怎么用/接近答案”的递进链与煤球口吻；未新增完整答案明文，未编造线索；chapter-03
+  hints 保持 `[]`。chapter-02 既有 §16 hackConsole、flags、v1.2 内容均未改动。
+  2) 服务端
+  - `types.ts`：新增 `WalkthroughEntry`；`Chapter.walkthrough?`；`PublicChapter`
+  排除 `walkthrough`。
+  - `contentService.ts`：存在 walkthrough 时必须为数组；id
+  非空且唯一；title/where/answer 非空字符串；explanation 非空字符串数组。
+  - `sanitizeService.ts`：深拷贝后删除整个 `walkthrough`（连同其中 `answer`
+  与解析），不改原对象。
+  - `walkthroughService.ts`（纯函数）：
+    - 暗号归一化：NFKC → trim → 去空白 → 可选前缀 `暗号/口令/暗语` 及冒号/顿逗等
+  → 去中英文标点 → 去句末语气词（喵/啦/呀/吧/啊/嘛/哦/呢/呐/咯/哟/呗）→
+  必须等于 `今天是周一`；错误文案固定 `暗号不对。再想想，喵。`
+    - 请求校验：body plain object、JSON ≤ 8192 字节、chapterId 非空字符串、code
+  字符串、progress 为对象；solvedPuzzles 为字符串数组 ≤200 项且每项 ≤64
+  字符；flags 为 plain object ≤100 键；`progress.solvedPuzzles/flags`
+  缺省按空处理（§21.2 注）。
+    - 完成判定：按 chapter.walkthrough 顺序等价的 §21.2 规则；flags 严格 `===
+  true`；puzzle 出现在 solvedPuzzles 即完成；newsClues 兼容对象/数组，目标数取
+  `webSearch.gate.requiresCollected` 长度（缺省 4）；覆盖 site-login
+  双账号、2026 搜索/源码/口令跳过链、`downloaded:handover.part1`、第 3 章各
+  flag/puzzle 规则。返回第一条未完成环节，`remaining`
+  为含当前在内的未完成条数；全部完成返回 `complete:true, segment:null,
+  remaining:0`。
+  - `routes/agent.ts`：新增 `POST /api/agent/walkthrough`（挂在现有 `/api/agent`
+  路由，不改 `/api/agent/chat`）；先校验请求体（400 INVALID_REQUEST）→
+  章节存在性（404 CHAPTER_NOT_FOUND）→ 暗号（403
+  INVALID_CODE，不泄露任何环节信息）→ 200 返回结果。不记录/打印 code 或
+  progress，不调用 LLM/外部请求。
+  - `app.ts`：`createAgentRouter(agentService, contentStore)`；walkthrough
+  的非法 JSON 与超大请求体（>512kb）统一映射 400 INVALID_REQUEST。
+  - `rateLimit.ts`：新增独立桶 `agent:walkthrough`（20 次/分钟/IP），受
+  `RATE_LIMIT_DISABLED`/`TRUST_PROXY` 控制；`agent:chat` 桶规则不变。
+
+  接口/契约使用情况:
+  - 新接口：`POST /api/agent/walkthrough`
+    - 请求 `{ chapterId, code, progress: { solvedPuzzles, flags } }`
+    - 200 `{ matched:true, chapterId, complete,
+  segment:{id,title,where,answer,explanation}|null, total, remaining }`
+    - 400 `INVALID_REQUEST`；404 `CHAPTER_NOT_FOUND`；403
+  `INVALID_CODE`（message "暗号不对。再想想，喵。"）；429 `RATE_LIMITED`
+  - 公开接口 `GET /api/chapters/:id/content` 完全不含 `walkthrough`
+  与其中答案/解析。
+  - 现有 `/api/agent/chat` 行为与 20/min 限流未变。
+  - 需前端/agent 配合项：按 §21.4 已有前端/agent 侧接入（client
+  侧文件由对应工程师负责，本次未触碰 client/**）。
+
+  自测结果:
+  - `npm run typecheck -w server`：通过。
+  - `npm test -w server`：16 个测试文件、348 项全部通过（原基线 15 文件 318
+  项，新增 walkthrough.test.ts 29 项 + sanitizeService 1 项；原受影响断言按 §21
+  更新，未削弱公开内容答案安全断言）。
+  - `npm run build -w server`：通过。
+  - 新测试覆盖：暗号正确/错误/变体/前缀/语气词/全角/空白；三章真实 chapter.json
+  各条目顺序与逐步完成判定；empty progress 返回第一条；全部完成 complete；pz3
+  puzzle 完成与 flag 完成双路径；newsClues 对象/数组及 requiresCollected
+  长度；400（类型、超限、恰好 8KB 通过/8193 拒绝、非法
+  JSON、>512kb）、404、403、429 与 60s
+  恢复；错误暗号响应不含任何环节信息且不打印 code/progress；公开内容无
+  walkthrough；三章 walkthrough 结构/无红线词/无外链；22 条 hints 3
+  级递进、煤球口吻、无红线词与答案明文；第三章 hints 为空。
+
+  遗留问题/风险:
+  - 既有内容逻辑不一致（未修改、不属本次修复范围）：`pz2-duty-table`
+  官方答案与容错为“赵明/赵组长”（值班表批注也写 10-21
+  赵明值夜），但按表头规则（名单 赵明→周工→林工→小陈，10-01
+  起一人一天，周末不排班顺延）严格推算到 10-21 应为“林工”（10-16 小陈、10-17
+  赵明、10-20 周工、10-21 林工）；`docs/第二章文案草案.md` 中“10-20 小陈 → 10-21
+  赵明”的推导本身也跳过了周工/林工。wt-duty 的 answer
+  按游戏既有判定写为“赵明（也接受 赵组长）”，explanation 未展开中间每日映射，避
+  免与错误推导冲突。建议总工确认是否另派单修订该题答案/表样例。
+  - 既有跨章日期/答案计数测试已改为“排除服务端专用 walkthrough
+  后再核对原始内容出现位置”，并另断言公开脱敏内容仍完全无
+  walkthrough/answer；如后续改动 walkthrough
+  文案，这些测试不会因服务端专用答案重复而误报。
+  - 无其他阻塞。
+
+  Thought for 5s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run typecheck 2>&1 |
+      tail -4 && npm test -w server 2>&1 | tail -5 && npm test -w client 2>&1 |
+      tail -5 && npm run bu…)
+  ⎿  > client@1.0.0 typecheck
+     > tsc --noEmit
+     … +14 lines (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && node -e "
+      const c=require('./content/chapters/chapter-02/chapter.json');…)
+  ⎿  .description "周工的旧笔记本镜像。24
+     份工作日志、公司资料与生活记录、一
+     个被删掉的文件名、一张值班表，以及她留给下一个人的两半名单。"
+     .files.6.content "10-05  03:00\n今天值班表换了新格式，没人通知。\n煤球
+     … +56 lines (ctrl+o to expand)
+
+⏺ Agent "T-448 暗号接口与提示重写" finished · 12m 10s
+
+  Thought for 1m 7s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -rn
+      "10-21\|10-21\|值班\|排班" docs/第二章*.md docs/完整故事线.md 2>/dev/null
+      | head -40 && node -e "
+      const c=require('./conten…)
+  ⎿  docs/完整故事线.md:68:| 2003-10-21 02:14 | 神秘发件人（周工）邮件：“请
+     帮我传递一条信息” | 第一章中段钩子 |
+     docs/完整故事线.md:159:- **周工笔记本（2003）**：单一账户 `zhouyi`
+     免密
+     … +92 lines (ctrl+o to expand)
+
+  Thought for 13s (ctrl+o to expand)
+
+⏺ 全量核验通过（server 16 文件 348 项、client 84 文件 1238 项、typecheck/build
+  ✓）。派 T-451 集成检测。
+
+⏺ bug-detector(T-451 检测暗号与提示重写)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 8s (ctrl+o to expand)
+
+⏺ Answered Claude's questions:
+  ⎿  · 检测中发现一个既有问题：值班表按表头规则（一人一天、周末不排班）和现有样
+     例（10-01 赵明…10-15 林工）严格推算，10-21
+     应为林工，但游戏答案与后续剧情（新闻、批注）都是“赵明”。怎么处理？ →
+     修正值班表样例（推荐）
+
+  Thought for 2s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -rn
+      "10-13\|10-14\|10-15\|10-01 由\|值班人\|10-21"
+      content/chapters/chapter-02/chapter.json | head -20 && echo ---- &&…)
+  ⎿  content/chapters/chapter-02/chapter.json:276:      "id": "work-10-13",
+     content/chapters/chapter-02/chapter.json:281:      "name": "10-13.txt"
+     ,
+     … +82 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && node -e "
+      const c=require('./content/chapters/chapter-02/chapter.json');…)
+  ⎿  [
+      {
+       "id": "hint-recycle",
+     … +42 lines (ctrl+o to expand)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-451 集成检测正在运行。另外已确认要修正排班表样例（改起始与样例行，使严格推算
+  10-21 =
+  赵明，答案与剧情不变）；等检测结束后统一派修改，避免与检测同时改文件。
+
+› Message from bug-detector
+  任务编号: T-451 / 复检轮次: 第 1 轮
+  结论: 通过（P0 0 个 / P1 0 个 / P2 3 个；P2
+  均为文案/字面契约小项，不影响功能、计数与答案安全）
+  说明: 验证期间仓库 HEAD 已更新为 c60e8bb（v1.6 提示词修改，工作区
+  clean），以下均基于该提交只读检测。
+
+  验证方式:
+  - 阅读契约 docs/ARCHITECTURE.md §21（1428–1531 行）及全部改动文件。
+  - 脚本核对三章 chapter.json 的 walkthrough/hints 条目、与 §21.2
+  逐条比对、与真实谜题/线索内容交叉核对、红线词扫描、答案对照 puzzles[].answer。
+  - 全量扫描 client/src 与 client/dist 是否含 walkthrough 数据或新增答案明文。
+  - 运行 `npm run typecheck`、`npm test`（server 16 文件 348 项 / client 84 文件
+  1238 项）、`npm run build`，全部通过。
+  - 用编译后服务（DB_PATH=/tmp 临时库、PORT=41337/41339、CONTENT_DIR 指向仓库
+  content、LLM_API_KEY 与 SMTP 置空；未读取/打印 server/.env、未发外部请求、未动
+  server/data/game.db）做两组真实联调：①RATE_LIMIT_DISABLED=1 功能冒烟（54
+  项断言）；②默认限流 20 次→429 联调（6 项断言）。结束后已清理进程与 /tmp
+  临时目录。
+
+  逐项证据:
+  A1 接口与安全（通过）:
+  - server/src/services/walkthroughService.ts:54-75：NFKC→trim→去空白→可选前缀（
+  暗号/口令/暗语+冒号）→去 \p{P} 标点→去句末语气词→必须等于「今天是周一」。实测
+  「今天是周一」「暗号：今天是周一」「今天是周一喵！」「今天是周一。」「  今天是
+  周一  」「暗语 今天是周一喵」均 200；「今天是周二」「今天周一」「周一是谁」「
+  我在楼下」「」「暗号」「今天周三」均 403 INVALID_CODE，响应仅
+  error.code/message，无 wt-/segment/answer/explanation/谜底字段。
+  - walkthroughService.ts:90-150：非对象/缺 chapterId/非字符串 code/progress
+  非对象/solvedPuzzles 非数组或 >200 或项 >64 字符/flags 非 plain object 或 >100
+  键/JSON >8KB → 400 INVALID_REQUEST（实测 10 类 + 非法 JSON 全通过）；未知
+  chapterId → 404 CHAPTER_NOT_FOUND（且先于 403）；solvedPuzzles/flags
+  缺省按空处理。
+  - middleware/rateLimit.ts:46,291 独立桶 agent:walkthrough 20/min/IP；实测第 21
+  次 429 RATE_LIMITED + Retry-After≥1 +
+  RateLimit-Limit=20/Remaining=0，响应不含答案；随后 POST /api/agent/chat 返回
+  503 LLM_NOT_CONFIGURED（未被 429，未削弱）。RATE_LIMIT_DISABLED=1 时 >20 次均
+  200。
+  - 服务日志仅 `[rate-limit] 429 RATE_LIMITED bucket=agent:walkthrough
+  method=POST`，全程无 code/progress/暗号明文（路由与 service 内无 console
+  调用）。app.ts:209-210,222-223 将超长/非法 JSON 映射为 400 INVALID_REQUEST。
+
+  A2 完成判定与响应（通过）:
+  - walkthroughService.ts:187-241 与 §21.2 的 10+12+12 条逐一一致（flag 严格 ===
+  true、puzzle solvedPuzzles、site-login 需 admin 与 zhou 两者、newsClues
+  兼容对象/数组且按 requiresCollected 长度、downloaded:handover.part1、ch3 各
+  flag/puzzle；ch1 wt-capture 与 ch3 wt3-outlook/wt3-drawer 仅 flag）。
+  - 三章 chapter.json 的 walkthrough 数组顺序与 §21.2
+  顺序一致；实测空进度返回各章第 1 条（total 10/12/12，remaining 同
+  total）；部分进度跳过正确（如 ch1 ownerUnlocked→wt-mysql-login remaining 9；仅
+  pz-site-admin-login→仍停在 wt-site-login；两者齐→wt-ddos；ch2 newsClues 4
+  篇对象/数组→wt-2026-source；passphraseAccepted/returnedToZhou→wt-shadow；downl
+  oaded:handover.part1→wt-access-card；ch3
+  pz3-boot→wt3-zip-session）；全完成返回
+  complete:true、segment:null、remaining:0。非严格 true 的
+  flag（"true"/1）不计完成。
+  - 每条 segment 字段与 chapter.json 条目完全一致，explanation 全部为 3
+  条且含煤球口吻；34 条 walkthrough 的 where/answer/explanation
+  已与真实线索交叉核对（ch1 Machine ID 0713/合影属性/mysql_hint.png 数字
+  1-4-13-9-14→admin/邮箱笔记/todo/看球笔记 02-15/site_users/capture
+  握手与十六进制解码/提交 a41f2c8；ch2 回收站/1902/matches.js 注释/日志
+  10-13/10-19/四项新闻/源代码注释三行日记+「我在楼下」/keys.txt/0203 与 chenhao
+  (0203)/news③/merge 与 cleanup 配置；ch3 980604/2001.06.04 薇薇/2002-09-02/97%
+  filter_v09.cpp/NORTHBRIDGE/导出 10-17 约 19 万条/2003-11-14 09:12/audit
+  2003-10-22 04:07 412MB/签字日期 10-18/outlook 草稿/0203/cardSet [2,3,5] forbid
+  4/choiceSet 与 32-16 字节规则）均准确，仅发现 BUG-451-01/02
+  两处文案归因/命名问题。
+  - 答案与 puzzles[].answer 一致（owner 0713hello-world、mysql root:admin、mail
+  sys_2003lin、memo 0215、mail-send 贝克街221B、site
+  admin:hy_admin/zhouyi:oldtrafford、ddos STOP、zhou-mail matchday99、commit
+  a41f2c8；ch2 记忆/1902/10-13/赵明/赵组长/我在楼下/我在楼下。/wk01:matchday99/
+  陈浩/小陈/10-19 等；ch3 各 oneOf/cardSet/choiceSet 均符合）。
+
+  A3 答案安全（通过，见 BUG-451-03 字面重合说明）:
+  - 实测 GET /api/chapters/{01,02,03}/content 均 200 且响应文本无 walkthrough
+  键及任何 walkthrough 字段；sanitizeService.ts:20-25 深拷贝后删除
+  walkthrough；contentService.ts:1040-1072 校验 walkthrough 结构。
+  - content 扫描：所有 walkthrough.where 均不在公开内容；answer/explanation
+  与公开内容的整句重合仅有既有线索巧合（0215/记忆/1902/10-13/980604/0203，父提交
+  68f35c3 已存在）及一处新增同句（见 BUG-451-03，非答案）。
+  - client/src 与 build 后 client/dist
+  扫描答案明文：仅命中既有剧情/标题/测试占位（如
+  wk01、2003-11-14、陈浩、我在楼下、0713 分段拼接的旧测试），无新增 walkthrough
+  答案或解析；walkthrough.test.ts 使用占位 FAKE_SEGMENT。
+  - 公开 hints 新文案未新增完整答案明文（对比 68f35c3 旧 hint，第 3
+  级不更直接，如 sys+2003+lin 改为“代号+年份+lin”）。
+
+  A4 内容质量与红线（有 2 处 P2）:
+  - ch1 hints 10 条、ch2 hints 12 条：id/条数/顺序与 68f35c3 及
+  HINT_ORDER/CH2_HINT_ORDER 完全一致，全部
+  steps.length=3，均为“看哪→线索怎么拼→怎么用”递进；每条含煤球口吻。
+  - 三章 hints+walkthrough 红线词扫描 0 命中；ch3 hints 保持 []；ch2
+  相对父提交仅 hints 与 walkthrough 变化，hackConsole/其他 flags 内容未动（ch3
+  仅新增 walkthrough）。
+  - 发现 BUG-451-01（编造“备注”）、BUG-451-02（roster.md 与可见文件名 名单.md
+  不一致）。
+
+  B5 优先级（通过）:
+  - client/src/agent/BlackCatAgent.tsx:364-388 顺序为 silence → walkthrough
+  →（ch2）passphrase → 规则/LLM；walkthrough 命中后直接 return，不调用
+  validate/口令/LLM，不写 flags、不计 wrongAttempts。
+  - walkthrough.ts:57-64 触发条件包含 暗号/暗语、/今天是周[一二三四五六日天]/、
+  今天是周一；不单独因“口令”触发（“口令是什么”不命中，测试
+  walkthrough.test.ts:310,658）；“周一是谁”仍走沉默（:616）；“我在楼下”仍走口令
+  （:544）；“暗号不对/今天周二”→403 不计数不写状态不回落（:585）。三章通用。
+
+  B6 计数（通过）:
+  - client/src/agent/walkthrough.ts:178-200：仅 matched 且 complete!==true 且
+  segment 有效时调用 recordHintUsed
+  一次；complete/403/429/网络/500/异常响应均不调用。
+  - gameStore.ts:835-846：只加当前章节 stats.hintsUsed，不碰
+  hintLevels/其他字段，立即 saveNowInternal；无 state/无章节返回 false；测试
+  gameStore.test.ts:309-385 覆盖。
+
+  B7 展示（通过）:
+  - walkthrough.ts:83-98 展示 title/where/answer/explanation 与“记一次提示”，无
+  硬编码答案；complete/403/429/网络文案均为煤球口吻；失败路径不进入 LLM
+  冷却、不影响后续对话（测试 walkthrough.test.ts:679）。
+
+  B8 闲聊暗示（通过）:
+  - persona.ts:135-167：loreIndex%4===3
+  追加暗示，文案三章通用、提到今天是周一/答案与解析/记一次提示；首 3 次不追加。
+  - engine.ts:152-158（快捷 chat 含 ch3）、194-200/215-221（ch3
+  lore/fallback）、263-271/287-293（ch1/2
+  lore/fallback）追加；hint/goal/answer/greeting/thanks 不追加；reply
+  文案中无其他主动提及暗号处。
+  - BlackCatAgent.tsx:426-459：LLM 成功时用递增前 loreIndex
+  对最终回复补一次，失败回退本地文案（已含暗示），不丢失不重复；ch3 不走 LLM。
+
+  B9 真实联调（通过）:
+  - 见“验证方式”：ch1/ch2/ch3
+  空进度、部分进度、错误暗号、完成态、参数校验、404、限流 20→429、chat
+  桶隔离、GET content 无 walkthrough、服务日志无 code/progress 全部符合契约。
+
+  C10 命令回归（通过）:
+  - `npm run typecheck` 通过；`npm test`：server 16 文件 348 项全过，client 84
+  文件 1238 项全过；`npm run build`（vite + tsc）通过；无遗留进程、/tmp
+  临时文件已清。
+
+  问题清单:
+    [BUG-451-01] 级别: P2
+      位置: /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-02/ch
+  apter.json:1852（wt-access-card explanation[0]）与 :1966（hint-access-card
+  steps[0]）；对照 :750（门禁记录.txt）
+      现象: 新文案称“门禁记录里……备注说这张卡不是周工的/不是她的”；但游戏内
+  门禁记录.txt 的备注原文只有“备注：夜间进出需值班人陪同。”，全章没有任何“备注”
+  说卡不属于周工（“他的卡在我这儿”只出现在合并后的交接清单/名单中）。
+      期望: §21.3 要求线索信息准确、不编造游戏内不存在的线索；可写“这张卡不是她
+  的（他的卡在交接材料里提到过）”或直接删除“备注说”。
+      复现步骤: 1) 进入第二章，打开桌面的 门禁记录.txt；2) 查看底部备注；3) 对照
+  hint-access-card 第 1 级或暗号返回的 wt-access-card 解析第 1 句。
+      原因推测: 改写提示时把“卡不是她的”这一推断误写成门禁记录备注的原文。
+      修复建议方向:
+  删除“备注说”或将表述改为与门禁记录/交接清单实际内容一致，不改变谜底与线索链。
+
+    [BUG-451-02] 级别: P2
+      位置: /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-02/ch
+  apter.json:1872 / :1875（wt-cleanup answer/explanation）、:1976（hint-cleanup
+  steps[1]）；对照 :861-869（roster.md 的 name 为“名单.md”）与 :1861（wt-merge
+  answer“得到 名单.md”）
+      现象: 同一组攻略中 wt-merge 告诉玩家合并得到“名单.md”，但紧接着的
+  wt-cleanup 答案/解析与 hint-cleanup 第 2
+  级让玩家拖拽“roster.md”；而桌面上实际显示的文件名是“名单.md”（roster.md
+  只是内部 file id）。
+      期望:
+  面向玩家的答案/提示应使用桌面可见文件名“名单.md”，或在括号中明确“名单.md（内部
+  id roster.md）”，与 wt-merge 保持一致。
+      复现步骤: 1) 推进到名单合并后查看桌面新文件名为“名单.md”；2)
+  对煤球说“今天是周一”取 wt-cleanup，或查看 hint-cleanup；3) 文案写的是
+  roster.md。
+      原因推测: 文案直接引用了 cleanup.requiredFileIds 的内部 id，而非
+  files[].name。
+      修复建议方向: 将 wt-cleanup 与 hint-cleanup 中的 roster.md
+  改为“名单.md”（可括注 id），不动 requiredFileIds 与谜题逻辑。
+
+    [BUG-451-03] 级别: P2
+      位置: /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-02/ch
+  apter.json:1831（wt-passphrase explanation[1]）与 :1931（hint-passphrase
+  steps[1]）
+      现象: 公开 hint 与 walkthrough 解析存在整句完全相同文本“别找错对象——是对跟
+  着你的煤球说，不是桌面上的小猫程序。”，导致 GET
+  /api/chapters/chapter-02/content 的公开内容字面上包含一条
+  walkthrough.explanation 原文（父提交 68f35c3 中不存在该重合）。
+      期望: §21.1/任务重点3 要求 GET content（sanitize 后）不得含 walkthrough
+  或其任何 answer/explanation
+  内容。该句不含答案明文、无安全泄露，但字面上重合；建议改写其中一处措辞（如
+  hint 用“是对跟着你的煤球说，不是桌面上那只小猫程序”）。
+      复现步骤: 1) GET /api/chapters/chapter-02/content；2)
+  搜索“别找错对象——是对跟着你的煤球说，不是桌面上的小猫程序”；3) 对照 POST
+  /api/agent/walkthrough 返回的 wt-passphrase.explanation[1]。
+      原因推测: 新 hint 与 walkthrough 解析复用了同一句文案。
+      修复建议方向: 微调 hint 或 explanation 的措辞，使公开内容不出现
+  walkthrough 原句；不改答案与结构。
+
+  待确认项:
+  1) 客户端暗号触发仅做 NFKC+trim（walkthrough.ts:42-64），因此 UI 输入“今天
+  是周一”“今 天 是 周 一”等带字间空格的写法不会被识别为暗号（服务端 normalize
+  本身接受）；若直接 POST 则 200。§21.4 触发规则按字面写明的是
+  /今天是周[一二三四五六日天]/
+  或含“今天是周一”，当前实现合规，仅作为体验/契约不对称提示，未计为 bug。
+  2) 服务端有意将“今天是周一吗”判为无效（server/tests/walkthrough.test.ts:200-22
+  0），客户端会触发暗号后收到 403；任务重点1
+  的通过/拒绝样例不包含“吗”，按现有契约不判为 bug，如需支持可加入语气词。
+  3) 少数 walkthrough answer 未列出验证器同时接受的全部写法（如 wt3-diff 未提
+  NORTHBRIDGE CONSULTING LTD.、wt3-pivot/receipt/forgery/signature
+  未提无横线写法 20031017 等），但给出的答案均可通过校验，不影响解题。
+  4) 已知遗留：pz2-duty-table
+  排队规则严格推算与既有答案“赵明”的既有不一致按要求未列入本轮；当前 hint-duty
+  与 wt-duty（answer 赵明/赵组长）与既有谜题答案保持一致。
+
+  Thought for 4s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && grep -rn "值班表\|10-16
+      小陈\|roster.md\|别找错对象\|备注说" server/tests client/src/agent
+      content/chapters/chapter-02/chapter.json |…)
+  ⎿  server/tests/m2Backend.test.ts:96:          "值班表.xls",
+     server/tests/m2Backend.test.ts:100:          "roster.md",
+     server/tests/m2Backend.test.ts:141:        id: "值班表.xls",
+     … +63 lines (ctrl+o to expand)
+⏺ Agent "T-451 检测暗号与提示重写" finished · 9m 7s
+
+  Thought for 8s (ctrl+o to expand)
+
+⏺ T-451 检测通过（P0 0 / P1 0 / P2 3，均为文案小项；真实接口联调、限流、脱敏、计
+  数、暗号优先级、闲聊暗示均符合契约）。现并行派发两个小修：T-452（后端：3 个 P2
+  文案 + 你确认的排班表样例修正）与 T-453（bug修改：暗号触发兼容字间空格）。
+
+⏺ 2 background agents launched (↓ to manage)
+   ├ backend-engineer (T-452 修复文案与排班表样例)
+   └ bug-fixer (T-453 暗号触发兼容字间空格)
+
+  Thought for 10s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && python3 - <<'EOF'
+      import io…)
+  ⎿  docs updated
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-452（内容修正 + 值班表样例重排）与 T-453（暗号触发兼容字间空格）正在运行；我
+  已同步更新攻略和第二章相关文档里的排班表样例。完成后核验并复检。
+
+› Message from backend-engineer
+  任务编号: T-452
+  状态: 完成
+  变更文件: /Users/sukeying/Desktop/项目/解谜游戏/content/chapters/chapter-02/ch
+  apter.json（仅此一处；未改 client/**、docs/**、server/src/** 及其他章节）
+
+  实现说明:
+  1. 排班表样例修正（duty-table.xls，file id 未变）：
+     - 起始改为「10-01 由林工当值」，规则与名单顺序（赵明 → 周工 → 林工 →
+  小陈）保持不变。
+     - 样例表 10-01～10-15 已按新起始重排：10-01 林工、10-02 小陈、10-03
+  赵明、10-04/05 周末、10-06 周工、10-07 林工、10-08 小陈、10-09 赵明、10-10
+  周工、10-11/12 周末、10-13 林工、10-14 小陈、10-15 赵明；10-16
+  以后保留「请按规则自行推算」。
+     - 严格推算验证：10-16 周工 → 10-17 林工 → 10-18/19 周末 → 10-20 小陈 →
+  10-21 赵明。与 pz2-duty-table
+  答案（赵明/赵组长）、worksheet.unlockedContent「10-21 赵明
+  值夜（本人签字）」、news-3「当晚值班人为赵明（赵组长）」一致。
+     - hint-duty 检查后确认现有 3 级文案在新起始下已完全准确（step1 规则；step2
+  从 10-16 跳过周末数到 10-21；step3 落在名单第一个人身上），未改动，保持 3
+  级与煤球口吻，也不泄露名单首人姓名。
+     - wt-duty answer 保持「赵明（也接受 赵组长）」；explanation 重写为 3
+  条：规则+起始 10-01 林工、关键推导「10-15 赵明，10-16 周工、10-17 林工、10-20
+  小陈、10-21 赵明」、填写答案（含「赵组长」也认），煤球口吻。
+  2. BUG-451-01：hint-access-card steps[0] 改为「门禁记录里 10-21 凌晨刷的是卡号
+  0203——那不是周工的卡，先想想它登记在谁名下。」；wt-access-card explanation[0]
+  改为「门禁记录里 10-21 凌晨反复刷的是卡号
+  0203，而这张卡并不属于周工——先想想它登记在谁名下。」两处不再编造门禁备注，线索
+  链与答案「陈浩/小陈」不变，且两处措辞不同、无整句/子句重复。
+  3. BUG-451-02：wt-cleanup answer 与 explanation[1]、hint-cleanup steps[1] 中的
+  `roster.md` 均改为桌面可见文件名 `名单.md`（wt answer：「把 名单.md 和
+  card_0203.jpg 拖到…」；wt explanation：「合成后的名单（文件名
+  名单.md）和工牌复印件 card_0203.jpg」；hint：「合成后的名单（桌面上叫
+  名单.md）和那张工牌复印件（card_0203.jpg）」）。cleanup.requiredFileIds、merge
+  .resultFileId、文件 id 等逻辑字段未改。
+  4. BUG-451-03：hint-passphrase steps[1] 改为「这句话是说给一路跟着你的煤球听的
+  ，不是给桌面上那只小猫程序听的——认准黑猫喵。」；wt-passphrase explanation[1]
+  保持原句。两处仍准确区分黑猫煤球与桌面小猫.exe，答案与逻辑不变，公开 hints
+  不再包含 walkthrough 原句。
+
+  接口/契约使用情况: 无接口改动，无契约变更；数据格式无变更（仅文本内容），无存
+  档兼容性影响；无需前端配合。
+
+  自测结果:
+  - `npm run typecheck -w server`：通过。
+  - `npm test -w server`：通过，16 个测试文件 / 348
+  项全部通过（与基线一致，无需改动既有测试；既有测试无对新文案的精确断言）。
+  - `npm run build -w server`：通过。
+  - 验证脚本（基于构建产物 loadContentStore / validateChapterContent /
+  sanitizeChapter）：
+    - 三章 chapter.json 校验错误均为 0；
+    - 三章脱敏公开内容均不含 walkthrough 键/字样、不含 "answer"；
+    - 公开内容与 walkthrough 整句重合数三章均为 0；hint-passphrase 与
+  wt-passphrase explanation 无整句重合；
+    - 按表头规则逐行重算 10-01～10-15 全部与样例一致，10-16～10-21 推算为
+  周工/林工/周末/周末/小陈/赵明，10-21 = 赵明；
+    - 红线词/答案安全测试（walkthrough.test.ts、chapter02V03.test.ts）继续通过。
+
+  遗留问题/风险: 无功能性问题。说明：当前工作区 `git status` 还显示
+  client/src/agent/walkthrough.ts、client/src/agent/walkthrough.test.ts 及三份
+  docs/*.md 有修改，这些不是本任务单改动的文件（我仅修改了
+  content/chapters/chapter-02/chapter.json），请总工程师知悉并核对归属。另：按任
+  务约定未处理已确认不修的 BUG-451 P2 边界项。
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-452 完成（排班表样例重排与 10-21 = 赵明 验证通过，3 个 P2 文案修正，server
+  348 项通过）。T-453 仍在进行中。
+
+⏺ Agent "T-452 修复文案与排班表样例" finished · 1m 55s
+
+› Message from bug-fixer
+  任务编号: T-453（第 1 轮）
+  状态: 部分完成（核心修复已完成且自测通过；验收标准中一条与既有规则/架构矛盾，
+  未擅自修改，待总工程师决定）
+
+  修复清单:
+    [T-453] 修复方式: isWalkthroughCodeAttempt 在 NFKC+trim 后新增 `compact =
+  text.replace(/\s+/g, "")`（`\s` 覆盖全角空格 U+3000）；“暗号/暗语”在原文或
+  compact 中命中即触发；WALKTHROUGH_CODE_PATTERN 与“今天是周一”改为对 compact
+  判断。resolver 调用、请求体、文案、计数逻辑均未改动。同步更新模块与函数注释。
+      修改文件: /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/walkthrou
+  gh.ts:57-65（另注释 3-4、21 行）
+      自测: 在 /Users/sukeying/Desktop/项目/解谜游戏/client/src/agent/walkthroug
+  h.test.ts:127-131 增加正例“今 天 是 周 一”“今天 是 周 一”“今天
+  是周一”“今　天　是　周　一”“暗 号：今 天 是 周 一”；:142-152 增加反例“我 在 楼
+  下”“我　在　楼　下”“周 一 是 谁”“周 一 是 谁？”“口 令 是 什 么”。
+      `npm run typecheck -w client` 通过；`npm test -w client` 84 文件 1248
+  项全部通过（基线 1238，+10）；`npm run build -w client` 通过。
+
+  未修复项及原因:
+    - 验收标准中“今天是周二仍不触发”不成立：既有的 `WALKTHROUGH_CODE_PATTERN =
+  /今天是周[一二三四五六日天]/`（任务期望也明确沿用该正则）字符类包含“二”，基线
+  上“今天是周二”就已判定为暗号请求；且 docs/ARCHITECTURE.md:1515
+  明确规定该正则触发、服务端 tests 也把“今天是周二”作为错暗号 INVALID_CODE
+  用例（煤球回“暗号不对”而非走普通对话）。若按该条验收改为不触发，需要收窄正则（
+  如去掉“二”），这会改变既有行为、违背“其他行为不变”与 ARCHITECTURE
+  §21.4，超出本次“字间空格兼容”最小改动范围，因此未改正则，也未把该矛盾用例写入
+  测试。请总工程师确认：维持现有“今天是周X（含周二）均视为暗号请求”行为，还是另
+  行立项调整正则；若维持，建议把该验收条目改为“今天周二”不触发（已在既有反例中）
+  。
+
+  遗留风险:
+    - 仅修改了允许范围内的两个文件；工作区中 content/**
+  等既有未提交改动非本次任务产生，未触碰。
+    - 验收中其余正反例（带空格/全角空格、“周 一 是
+  谁”“我在楼下”“口令是什么”“暗号：今天是周一”）均已覆盖并通过。
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ T-453 完成（字间空格兼容已加；今天是周X 沿用既有“视为暗号请求、由服务端回暗号
+  不对”行为，保持契约不变）。现做全量核验并派复检。
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && npm run typecheck 2>&1 |
+      tail -4 && npm test -w server 2>&1 | tail -5 && npm test -w client 2>&1 |
+      tail -5 && npm run bu…)
+  ⎿  > client@1.0.0 typecheck
+     > tsc --noEmit
+     … +24 lines (ctrl+o to expand)
+
+⏺ bug-detector(T-454 复检 T-452/453 修复)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+⏺ Agent "T-453 暗号触发兼容字间空格" finished · 1m 57s
+
+  Thought for 1m 2s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && cat >> docs/ARCHITECTURE.md
+      <<'EOF'…)
+  ⎿  (No output)
+
+  Thought for 1s (ctrl+o to expand)
+
+⏺ 全量核验通过（server 16 文件 348 项、client 84 文件 1248 项、typecheck/build
+  ✓）；T-454 复检进行中，完成后给最终汇总。
+
+› Message from bug-detector
+  任务编号: T-454（复检 T-452 与 T-453 修复）/ 复检轮次: 第 3 轮
+  结论: 通过（P0 0 个 / P1 0 个 / P2 0 个）
+
+  验证方式:
+  - 只读检查：git status/diff（工作区相对 HEAD 的 7 个文件改动）、逐行核对
+  content/chapters/chapter-02/chapter.json
+  相关段落、client/src/agent/walkthrough.ts 与
+  walkthrough.test.ts、server/src/services/walkthroughService.ts、server/tests/w
+  alkthrough.test.ts、server/tests/chapter02V03.test.ts。
+  - 用只读 node -e 脚本按表头规则独立重算 2003-10-01～10-21 值班表并比对
+  chapter.json 表格；另用脚本检查公开内容与 walkthrough 的整句/归一化整句重合。
+  - 运行 `npm run typecheck`、`npm test`（server 16 文件 / 348 项、client 84
+  文件 / 1248 项）、`npm run build`，全部通过。
+  - 未读取/打印 server/.env，未发起外部请求，未修改任何文件。
+
+  逐项证据:
+  A. 内容（T-452）
+  1) 值班表重算（content/chapters/chapter-02/chapter.json:698）：
+     - 名单顺序 赵明→周工→林工→小陈，一人一天，周末不排班顺延，起始 10-01 林工。
+     - 独立重算：10-01 三 林工、10-02 四 小陈、10-03 五 赵明、10-04/05
+  周末、10-06 一 周工、10-07 二 林工、10-08 三 小陈、10-09 四 赵明、10-10 五
+  周工、10-11/12 周末、10-13 一 林工、10-14 二 小陈、10-15 三 赵明、10-16 四
+  周工、10-17 五 林工、10-18/19 周末、10-20 一 小陈、10-21 二 赵明。
+     - 与文件内 10-01～10-15 逐行逐字一致；10-21 = 赵明 = 名单第一位，且
+  2003-10-21 为周二（非周末）。
+     - 与答案/批注/2026 新闻一致：pz2-duty-table 答案
+  赵明/赵组长（chapter.json:1087-1097）；worksheet.unlockedContent “10-21 赵明
+  值夜（本人签字）…登记姓名：—”（chapter.json:712）；2026
+  新闻③正文与摘要（chapter.json:1593、1610）及第三章复用新闻（chapter-03/chapter
+  .json:6487、6488-6490）均为“当晚值班人赵明（赵组长）”。
+     - 其余时间线不冲突：10-17 林工加班（chapter.json:607）正落新值班日；周工
+  10-21 02:20“我在楼下”（chapter.json:381、1648）与当晚值班人为赵明相符。
+  2) hint-duty（chapter.json:1900-1906）：3 级递进，未出现“赵明/赵组长”等答案词
+  （server/tests/walkthrough.test.ts:554-612、chapter02V03.test.ts:772-831
+  红线词/答案安全检查通过）。第 2 级“表已排到 10-15，从 10-16 跳过周末数到
+  10-21”与第 3 级“落在名单里第一个人身上（=赵明）”在新样例下均准确。需说明：git
+  diff 显示 hint-duty 文本本身未改，是样例重排后使其成立，属正确无需改动。
+  3) wt-duty（chapter.json:1792-1800）：answer “赵明（也接受
+  赵组长）”；explanation 明确起始 10-01 林工、10-15 赵明、10-16 周工 / 10-17
+  林工 / 10-20 小陈 / 10-21 赵明，含煤球口吻“喵”，准确。
+  4) BUG-451-01 已消除：门禁记录.txt 正文（chapter.json:750）没有任何“不是周工/
+  不是她的”备注；wt-access-card（chapter.json:1852）改为“而这张卡并不属于周工——
+  先想想它登记在谁名下”；hint-access-card（chapter.json:1966）改为“那不是周工的
+  卡，先想想它登记在谁名下”，不再编造门禁记录备注。
+  5) BUG-451-02 已消除：wt-cleanup
+  answer/explanation（chapter.json:1872、1875）与 hint-cleanup（chapter.json:197
+  6）面向玩家一律使用桌面文件名“名单.md”；roster.md 仅保留为内部 id/requiredFile
+  Ids/resultFileId（chapter.json:66、864、1699、1718），文件展示名 name
+  为“名单.md”（chapter.json:869），不符合玩家可见字段。
+  6) BUG-451-03 已消除：hint-passphrase steps[1]（chapter.json:1931）改为“这句话
+  是说给一路跟着你的煤球听的，不是给桌面上那只小猫程序听的——认准黑猫喵。”，与
+  wt-passphrase
+  explanation（chapter.json:1830-1832）无任何整句相同；wt-passphrase 保持原样。
+  7) 公开内容与 walkthrough 重合检查：脚本比对 chapter.json 全部公开字符串（file
+  s/hints/webSearch/clueEmail/hackConsole/merge/cleanup/passphrase
+  等，排除答案字段）与 walkthrough 的
+  title/where/answer/explanation，解释句、答案句、where
+  均无重合；仅剩集合内的正常谜题名重合（“卡号 0203 的登记人”对应
+  worksheet.puzzleTitle；“打开私人压缩包”对应 pz2-zip-password
+  title），不含答案泄露。
+  8) chapter-02 未被误改：git diff 仅 10 行替换（+10/-10），全部落在上述 7
+  处（worksheet 样例、wt-duty explanation、wt-access-card
+  explanation[0]、wt-cleanup answer/explanation[1]、hint-passphrase
+  steps[1]、hint-access-card steps[0]、hint-cleanup
+  steps[1]）；其余章节/字段无改动。
+  9) 文档同步（T-452 附带）：docs/完整故事线.md:161、docs/第二章内容整理.md:118
+  、docs/第二章文案草案.md:218
+  均已按新样例/新推算更新；docs/ARCHITECTURE.md:1532-1536 §21.6
+  为并发写入的检测修正记录（本角色未修改）。
+
+  B. 客户端（T-453）
+  1) 改动范围：client 仅 walkthrough.ts（+7/-6，含注释与
+  isWalkthroughCodeAttempt 第 57-64 行）与 walkthrough.test.ts（+10
+  测试用例）；resolver（walkthrough.ts:139-202）、格式化、计数（recordHintUsed）
+  、请求白名单逻辑均未改。
+  2) 识别逻辑（walkthrough.ts:57-64）：NFKC+trim → compact =
+  text.replace(/\s+/g,"")（\s 覆盖半角空格与全角空格 U+3000，NFKC
+  亦会归一全角空格）→ “暗号/暗语”（原文本或 compact 包含）→ compact 匹配
+  /今天是周[一二三四五六日天]/ → compact 含“今天是周一”。
+     - 应触发且测试通过（client/src/agent/walkthrough.test.ts:127-131）：`今 天
+  是 周 一`、`今天 是 周 一`、`今天 是周一`、`今　天　是　周　一`、`暗 号：今 天
+  是 周 一`；另有 `今天是周一`、`暗号：今天是周一`、`暗号:今天是周一`、`暗语
+  今天是周一`、`今天是周一喵！`、`  今天是周一  `、`请问暗号是什么`、`暗号`、`暗
+  语`、`今天是一周的第一天吗？今天是周一`、`今天是周天`、`今天是周日`（行
+  114-132）。
+     - 不应触发且测试通过（行 137-156）：`周 一 是 谁`、`周 一 是 谁？`、`我 在
+  楼 下`、`我　在　楼　下`、`口 令 是 什 么`、`今天周二`、`今天周三`、`口令`、`
+  口令是什么`、`密码是什么`、`我在楼下`、`周一是谁`、空串/空白等。
+     - 目标用例名称：`应识别为暗号请求：今 天 是 周 一`、`应识别为暗号请求：今天
+  是周一`、`应识别为暗号请求：今　天　是　周　一`、`不应识别为暗号请求：周 一
+  是 谁`、`不应识别为暗号请求：我 在 楼 下`、`不应识别为暗号请求：口 令 是 什
+  么`、`不应识别为暗号请求：今天周二` 等；单独运行 `npx -w client vitest run
+  src/agent/walkthrough.test.ts` 57/57 通过。
+  3) 服务端配合：server/src/services/walkthroughService.ts:62-75
+  normalizeWalkthroughCode 去除空白（含
+  \u3000）并支持前缀，因此带空格写法被客户端触发后服务端可按“今天是周一”校验通过
+  ；`今天是周X`（含周二等）仍按既有契约由服务端 403 INVALID_CODE，未作为 bug。
+  4) “暗号/口令”边界：WALKTHROUGH_CODE_WORDS 仍为
+  ["暗号","暗语"]，不因“口令”单独触发；带空格的“暗号”因 compact 仍命中。
+  5) 仅改允许的两个 client 文件。
+
+  C. 运行验证
+  - `npm run typecheck`：server tsc --noEmit、client tsc --noEmit 均通过（退出码
+  0）。
+  - `npm run test -w server`：Test Files 16 passed (16)，Tests 348 passed
+  (348)（walkthrough.test.ts 29 项、chapter02V03.test.ts 全通过）。
+  - `npm test` 的 client 段 / 单独运行：Test Files 84 passed (84)，Tests 1248
+  passed (1248)。
+  - `npm run build`：client `tsc --noEmit && vite build` 成功（仅既有 chunk
+  >500kB 提示），server `tsc -p tsconfig.json` 成功。
+  - 进程/临时文件：无遗留 vitest/vite/tsc 进程；仓库无新增未跟踪文件（build
+  仅更新被 .gitignore 忽略的 client/dist、server/dist）。
+  - 工作区状态：client/src/agent/walkthrough.ts、walkthrough.test.ts、content/ch
+  apters/chapter-02/chapter.json 及
+  docs/完整故事线.md、第二章内容整理.md、第二章文案草案.md（T-452
+  同步）、docs/ARCHITECTURE.md（并发写入，非本角色）有改动；本角色未写任何文件。
+
+  新发现问题: 无新问题（0 条）。
+
+  非阻断观察（不计入问题清单，供后续文档清理参考）:
+  - docs/第二章周工的秘密.md:160-176 仍保留旧规则/旧样例（该文件头部已声明“保留
+  为用户原始大纲，冲突处以后者为准”，属历史稿，非本次误改）。
+  - docs/第二章文案草案.md:183-216 §4.11 代码块仍展示旧“10-01
+  由赵明当值”样例，但紧邻其下 218
+  行已有明确修正备注给出新样例；docs/第二章内容整理.md:118
+  已列全新样例与推算，27/179 行未提“起始改为林工”（信息在第 118
+  行完整保留）。若后续做文档整理可统一，但不影响游戏内容、解谜可解性或测试。
+
+
+  Thought for 2s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && sed -n 183,218p
+      docs/第二章文案草案.md)
+  ⎿  宏远科技 · 运维夜间值班表（2003 年 10 月）
+     规则：按名单顺序轮值，一人一天；周末不排班，顺延至下周一继续。
+     名单顺序：赵明 → 周工 → 林工 → 小陈
+     … +40 lines (ctrl+o to expand)
+
+⏺ Agent "T-454 复检 T-452/453 修复" finished · 2m 52s
+
+  Thought for 4s (ctrl+o to expand)
+
+⏺ Bash(cd "/Users/sukeying/Desktop/项目/解谜游戏" && python3 - <<'EOF'
+      p='docs/第二章文案草案.md'…)
+  ⎿  ok
+
+⏺ 已完成并通过检测与复检。最终汇总：
+
+  ✅ 煤球提示体系升级 + 暗号「今天是周一」
+
+  暗号用法（三章通用）
+  - 对煤球自由输入 今天是周一（也支持 暗号：今天是周一、今天是周一喵！、“今 天
+    是 周 一”等带空格写法）→ 煤球给出当前待解环节的攻略答案 + 解析（线索在哪 →
+    怎么推 → 答案怎么填），煤球口吻；
+  - 已完成的环节自动跳过；全章走完会提示没有待解环节；输错暗号只回“暗号不对”，不
+    计错、不扣次数、不写进度；
+  - 每次成功查看答案 计 1 次提示次数（影响结算成就/结局档位）；
+  - 与煤球闲聊（聊聊这台电脑 / 随便聊）每 4
+    次左右，煤球会偶尔暗示这个暗号；提示/索要答案时不主动提；
+  - 暗号拦截顺序：第二章“周一是谁”沉默 → 暗号 → 2026 口令校验，互不干扰；第二章
+    2026 场景不会被误当口令扣错。
+
+  提示重写
+  - 第一、二章全部 22 条提示重写为 3 级递进逻辑链（看哪里 → 找到什么/怎么拼 →
+    怎么用）+ 煤球口吻；hint id、条数、顺序不变，第 3 级不新增完整答案明文；
+  - 第三章仍不给普通提示，但暗号可用（12 个环节答案与解析）。
+
+  实现与安全
+  - 三章新增服务端专用 walkthrough（10 / 12 / 12 个环节）；POST
+    /api/agent/walkthrough（暗号校验、按进度返回当前环节、20
+    次/分限流、错误暗号不泄露）；GET /api/chapters/:id/content 与 client/dist
+    均不含 walkthrough 与新增答案；
+  - 顺带修正既有问题：值班表样例按你确认重排（10-01 由林工当值），严格推算 10-16
+    周工 → 10-17 林工 → 10-20 小陈 → 10-21 赵明
+    ✓，答案/批注/新闻/剧情不变，提示与解析已同步。
+
+  🐞 检测与复检
+
+  - T-451 检测通过（P0 0 / P1 0 / P2 3
+    文案小项；真实接口联调、限流、脱敏、计数、优先级、闲聊暗示均符合契约）→
+    T-452/T-453 修正 → T-454 复检通过（P0/P1/P2 均 0）。
+
+  核验与文档
+
+  - npm run typecheck ✓；server 16 文件 / 348 项 ✓；client 84 文件 / 1248 项
+    ✓；npm run build ✓
+  - 攻略.md (docs/攻略.md) 已更新到
+    v1.2（暗号用法、提示说明、值班表新样例）；第二章相关文档与 ARCHITECTURE.md
+    §21 (docs/ARCHITECTURE.md) 已同步。
+
+❯ 怎么更新到云服务器
+
+  Thought for 5s, read 1 file (ctrl+o to expand)
+
+⏺ 按 DEPLOY.md 第 11.1 节 (docs/DEPLOY.md) 的部署结构（服务器目录
+  /opt/puzzle）更新即可。本次更新没有新增依赖、没有新增环境变量，所以不用动
+  server/.env、也不用 npm ci，但改了 chapter.json，必须重启服务。
+
+  1. 本地构建
+
+  在本地项目根目录 /Users/sukeying/Desktop/项目/解谜游戏：
+
+  npm run build
+  # 可选：npm run typecheck && npm test
+
+  确认产物存在：client/dist/index.html、client/dist/audio/bgm.mp3、server/dist/i
+  ndex.js。
+
+  2. 服务器先备份（SSH 登录服务器）
+
+  sudo -u puzzle /usr/local/bin/puzzle-db-backup
+  sudo -u puzzle tar -czf /opt/puzzle/backups/release-$(date +%F-%H%M%S).tar.gz
+  \
+    -C /opt/puzzle client/dist server/dist content \
+    package.json package-lock.json client/package.json server/package.json
+
+  3. 本地 rsync 上传（把 <SERVER_IP> 换成你的 IP）
+
+  rsync -avz --delete client/dist/   puzzle@<SERVER_IP>:/opt/puzzle/client/dist/
+  rsync -avz --delete server/dist/   puzzle@<SERVER_IP>:/opt/puzzle/server/dist/
+  rsync -avz --delete content/       puzzle@<SERVER_IP>:/opt/puzzle/content/
+
+  # 若 package.json / package-lock.json 有变化才需要（本次没有变化，可跳过）
+  rsync -avz package.json package-lock.json puzzle@<SERVER_IP>:/opt/puzzle/
+  rsync -avz client/package.json
+  puzzle@<SERVER_IP>:/opt/puzzle/client/
+  rsync -avz server/package.json
+  puzzle@<SERVER_IP>:/opt/puzzle/server/
+
+  ▎ 不要把本地 server/.env 传上去覆盖服务器已有配置；--delete
+  ▎ 只清旧哈希资源/旧内容文件。没有 rsync 就用 scp -r。
+
+  4. 服务器重启并验证
+
+  sudo systemctl restart puzzle
+  sudo systemctl status puzzle --no-pager
+  journalctl -u puzzle -n 40 --no-pager
+  curl -fsS http://127.0.0.1:3001/api/health
+  curl -fsS http://127.0.0.1:3001/api/chapters     # 应能看到 chapter-01/02/03
+
+  浏览器打开站点强制刷新（Ctrl/Cmd+Shift+R）验证：
+  - 首次进入（清 localStorage 后）弹出“首次游玩提醒”；
+  - 对黑猫说 今天是周一 能返回当前环节答案 + 解析（并计一次提示次数）；
+  - 第二章进第三章有「入侵程序」小游戏；
+  - 结局 2026 是现代桌面 + 真搜索 + 年度提交 + 黑猫引子。
+
+  如果出问题回滚
+
+  sudo systemctl stop puzzle
+  sudo -u puzzle tar -xzf /opt/puzzle/backups/release-<时间戳>.tar.gz -C
+  /opt/puzzle
+  sudo systemctl start puzzle
+  curl -fsS http://127.0.0.1:3001/api/health
+  （数据库结构本次无变更，一般不用回滚数据库；恢复数据库按 DEPLOY.md 10.3
+  操作。）
+
+  注意：如果服务器上 /opt/puzzle 路径不同或有自己 nginx
+  配置，按实际路径替换；本次不需要改 Nginx 配置。

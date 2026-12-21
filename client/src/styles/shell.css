@@ -268,3 +268,174 @@
   font-size: 12px;
   color: #444;
 }
+
+/* ============================================================
+   T-455 / ARCHITECTURE §22：开机/登录/错误界面手机端适配
+   ============================================================ */
+
+.is-touch .xp-boot {
+  height: var(--xp-vh, 100vh);
+  font-size: 14px;
+  line-height: 1.6;
+  padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 0
+    max(6px, env(safe-area-inset-left));
+}
+
+.is-touch .xp-boot-inner {
+  padding: 4vh 4vw 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-boot-hint {
+  padding: 10px 5vw calc(12px + env(safe-area-inset-bottom));
+  font-size: 13px;
+  color: #bcd4ee;
+}
+
+.is-touch .xp-boot.is-touch-boot {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.is-touch .xp-error-screen {
+  height: var(--xp-vh, 100vh);
+  overflow: auto;
+  align-items: flex-start;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+
+.is-touch .xp-error-dialog {
+  margin: auto 0;
+  max-width: calc(var(--xp-vw, 100vw) - 20px);
+}
+
+/* 登录 / 注册 / 第三章专属登录：可滚动、安全区避让、横屏紧凑 */
+.is-touch .xp-login-screen {
+  height: var(--xp-vh, 100vh);
+  align-items: flex-start;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-login-window {
+  margin: auto 0;
+  max-width: 100%;
+}
+
+.is-touch .xp-login-body {
+  padding: 8px 10px;
+}
+
+.is-touch .xp-login-machine {
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  gap: 6px;
+}
+
+.is-touch .xp-login-machine-name {
+  font-size: 13px;
+}
+
+.is-touch .xp-login-machine-sub {
+  font-size: 12px;
+}
+
+.is-touch .xp-login-machine-id {
+  padding: 2px 6px;
+  font-size: 13px;
+}
+
+.is-touch .xp-login-prompt {
+  margin-bottom: 6px;
+}
+
+.is-touch .xp-login-accounts {
+  gap: 6px;
+}
+
+.is-touch .xp-login-account {
+  min-height: 44px;
+  padding: 6px 8px;
+  gap: 8px;
+}
+
+.is-touch .xp-login-account-name {
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-login-avatar svg {
+  width: 40px;
+  height: 40px;
+}
+
+.is-mobile-portrait .xp-login-accounts {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-touch .xp-login-password {
+  margin-top: 6px;
+  padding: 6px 8px;
+}
+
+.is-touch .xp-login-password-head {
+  margin-bottom: 6px;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.is-touch .xp-login-password-input {
+  max-width: none;
+}
+
+.is-touch .xp-login-password-actions {
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-login-error {
+  min-height: 16px;
+  font-size: 12px;
+}
+
+.is-touch .xp-login-footer {
+  margin-top: 6px;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.is-touch .xp-chen-login-form {
+  padding: 8px;
+  gap: 6px;
+}
+
+.is-touch .xp-chen-login-row {
+  gap: 6px;
+}
+
+.is-touch .xp-chen-login-label {
+  flex-basis: 48px;
+  font-size: 12px;
+}
+
+.is-touch .xp-chen-login-hint-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.is-touch .xp-chen-login-hint {
+  flex: 1 1 150px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.is-mobile-landscape .xp-login-body {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.is-mobile-landscape .xp-auth-intro {
+  margin-bottom: 6px;
+}

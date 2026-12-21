@@ -192,6 +192,105 @@
   outline-offset: -5px;
 }
 
+/* T-455 / §22：注册/登录界面与首屏注册提醒的手机端适配（仅 .xp-login-* / .xp-auth-*） */
+
+.is-touch .xp-auth-window {
+  width: 520px;
+}
+
+.is-touch .xp-auth-tabs {
+  margin-bottom: 6px;
+}
+
+.is-touch .xp-auth-tab {
+  min-height: 36px;
+  padding: 6px 18px;
+  font-size: 14px;
+}
+
+.is-touch .xp-auth-panel {
+  padding: 8px 10px 4px;
+}
+
+.is-touch .xp-auth-intro {
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.is-touch .xp-auth-field {
+  margin-bottom: 6px;
+  gap: 2px;
+}
+
+.is-touch .xp-auth-label {
+  font-size: 12px;
+}
+
+.is-touch .xp-auth-hint {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.is-touch .xp-auth-error {
+  min-height: 16px;
+  font-size: 12px;
+}
+
+.is-touch .xp-auth-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.is-touch .xp-auth-submit {
+  min-width: 132px;
+}
+
+.is-touch .xp-auth-reminder-backdrop {
+  height: var(--xp-vh, 100vh);
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-touch .xp-auth-reminder-dialog {
+  max-width: calc(var(--xp-vw, 100vw) - 20px);
+  max-height: calc(var(--xp-vh, 100vh) - 16px);
+}
+
+.is-touch .xp-auth-reminder-body {
+  overflow: auto;
+  padding: 10px 12px;
+}
+
+.is-mobile-landscape .xp-auth-reminder-main {
+  gap: 10px;
+}
+
+.is-mobile-landscape .xp-auth-reminder-headline {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-auth-reminder-desc {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.is-touch .xp-auth-reminder-actions {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-auth-reminder-actions .xp-btn {
+  min-width: 96px;
+}
+
+.is-touch .xp-auth-tabs {
+  flex-wrap: wrap;
+}
+
 /* ---------- 通用结算面板 ---------- */
 
 .xp-settlement {
@@ -633,4 +732,112 @@
   .xp-settlement-badges {
     grid-template-columns: 1fr;
   }
+}
+
+/* ============================================================
+   T-456 / ARCHITECTURE §22：章节结算 / 通关总结算 / 排行榜 手机横屏与触屏适配
+   仅由 html.is-touch / html.is-mobile-landscape 命中；桌面端不变。
+   （登录/注册/提醒部分样式由 T-455/T-459 负责，不在此处。）
+   ============================================================ */
+
+.is-touch .xp-leaderboard-tabs {
+  flex-wrap: wrap;
+}
+
+.is-touch .xp-leaderboard-tab {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.is-touch .xp-leaderboard-table-wrap,
+.is-touch .xp-settlement-table-wrap {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-touch .xp-leaderboard-table th,
+.is-touch .xp-leaderboard-table td,
+.is-touch .xp-settlement-table th,
+.is-touch .xp-settlement-table td {
+  padding: 6px 7px;
+}
+
+.is-touch .xp-settlement-badge-desc,
+.is-touch .xp-settlement-hint,
+.is-touch .xp-settlement-kicker,
+.is-touch .xp-settlement-stat-label,
+.is-touch .xp-leaderboard-secondary,
+.is-touch .xp-leaderboard-me-tag,
+.is-touch .xp-leaderboard-anon-tag,
+.is-touch .xp-settlement-uncleared {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-settlement {
+  gap: 8px;
+}
+
+.is-mobile-landscape .xp-settlement-head {
+  padding: 6px 8px 8px;
+  gap: 2px;
+}
+
+.is-mobile-landscape .xp-settlement-chapter-title {
+  font-size: 16px;
+}
+
+.is-mobile-landscape .xp-settlement-stats,
+.is-mobile-landscape .xp-final-settlement .xp-settlement-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-settlement-stat {
+  padding: 5px 6px;
+  gap: 2px;
+}
+
+.is-mobile-landscape .xp-settlement-stat-value {
+  font-size: 14px;
+}
+
+.is-mobile-landscape .xp-settlement-badges {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-settlement-badge {
+  padding: 6px 8px;
+}
+
+.is-mobile-landscape .xp-settlement-section {
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-settlement-error-actions {
+  flex-wrap: wrap;
+}
+
+.is-mobile-landscape .xp-leaderboard-view {
+  gap: 10px;
+  min-height: 0;
+}
+
+.is-mobile-landscape .xp-leaderboard-section {
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-leaderboard-section-head {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-leaderboard-panel {
+  padding: 6px;
+  min-height: 0;
+}
+
+.is-mobile-landscape .xp-leaderboard-table-wrap {
+  max-height: 200px;
 }

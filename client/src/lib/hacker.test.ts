@@ -14,6 +14,7 @@ import {
   FIREWALL_PENALTY_MS,
   MOUNT_DURATION_MS,
   advanceMathQuestion,
+  applyTouchTimeLimitToHackerConfig,
   clickFirewallNode,
   clickScanNode,
   createHackerGame,
@@ -662,5 +663,79 @@ describe("展示辅助", () => {
     expect(hackerSecondsLeft(1)).toBe(1);
     expect(hackerSecondsLeft(0)).toBe(0);
     expect(hackerSecondsLeft(-10)).toBe(0);
+  });
+});
+
+describe("触屏限时放宽 50%（T-456 / §22.2）", () => {
+  const base = resolveHackerConfig({ fileId: "wk_backup.img", timeLimitSec: 20, math: { timeLimitSec: 30, wrongPenaltySec: 5 } });
+
+  it("非触屏原样返回同一配置对象（桌面端不变）", () => {
+    expect(applyTouchTimeLimitToHackerConfig(base, false)).toBe(base);
+    expect(hackerTimeLimitMs(base)).toBe(20_000);
+    expect(hackerMathTimeLimitMs(base)).toBe(30_000);
+  });
+
+  it("触屏：阶段与数学题限时均 × 1.5，扣时惩罚不变", () => {
+    const touch = applyTouchTimeLimitToHackerConfig(base, true);
+    expect(touch.timeLimitSec).toBe(30);
+    expect(touch.math.timeLimitSec).toBe(45);
+    expect(hackerTimeLimitMs(touch)).toBe(30_000);
+    expect(hackerMathTimeLimitMs(touch)).toBe(45_000);
+    expect(FIREWALL_PENALTY_MS).toBe(3000);
+    expect(hackerMathPenaltyMs(touch)).toBe(5000);
+  });
+
+  it("默认 45 秒配置触屏后为 67.5 秒（67500ms）", () => {
+    const defaults = resolveHackerConfig(undefined);
+    const touch = applyTouchTimeLimitToHackerConfig(defaults, true);
+    expect(touch.timeLimitSec).toBe(67.5);
+    expect(hackerTimeLimitMs(touch)).toBe(67_500);
+    expect(hackerMathTimeLimitMs(touch)).toBe(67_500);
+  });
+
+  it("初始化/开始/前进/换题/重试全部使用有效限时；超时判定按 1.5 倍边界", () => {
+    const touch = applyTouchTimeLimitToHackerConfig(base, true);
+    const created = createHackerGame(touch, makeRng(3));
+    expect(created.timeLeftMs).toBe(30_000);
+    let state = startHackerGame(created, touch, makeRng(3));
+    expect(state.timeLeftMs).toBe(30_000);
+    // 20 秒后（原限时已到）触屏仍剩余 10 秒，不超时
+    state = tickHacker(state, 20_000);
+    expect(state.failure).toBeNull();
+    expect(state.timeLeftMs).toBe(10_000);
+    // 到达 30 秒边界才超时
+    state = tickHacker(state, 10_000);
+    expect(state.failure).toBe("scan-timeout");
+    const retried = retryHacker(state, touch, makeRng(4));
+    expect(retried.phase).toBe("scan");
+    expect(retried.timeLeftMs).toBe(30_000);
+    // 进入数学题：每题 45 秒（30 × 1.5）
+    let inject = retried;
+    for (const node of inject.scanNodes.filter((n) => n.open)) inject = clickScanNode(inject, node.id, touch, makeRng(5));
+    const services = inject.firewallNodes.filter((n) => n.kind === "service");
+    const visited = new Set<string>();
+    for (const node of services) {
+      if (visited.has(node.id)) continue;
+      const partner = services.find((n) => n.id !== node.id && n.pairId === node.pairId);
+      if (!partner || visited.has(partner.id)) continue;
+      inject = clickFirewallNode(inject, node.id, touch);
+      inject = clickFirewallNode(inject, partner.id, touch);
+      visited.add(node.id);
+      visited.add(partner.id);
+    }
+    expect(inject.phase).toBe("inject");
+    inject = submitInjectCode(setInjectInput(inject, inject.shortCode), touch, makeRng(6));
+    expect(inject.phase).toBe("math");
+    expect(inject.timeLeftMs).toBe(45_000);
+    const answered = submitMathAnswer(setMathInput(inject, inject.mathQuestions[0]!.answer), touch);
+    const advanced = advanceMathQuestion(answered, touch);
+    if (advanced.phase === "math") expect(advanced.timeLeftMs).toBe(45_000);
+    // 答错仍扣 5 秒（惩罚不变）
+    const wrongAnswer = "zz"; // 非数字/非十六进制：对任何题型都必然判错
+    const wrong = submitMathAnswer(setMathInput(inject, wrongAnswer), touch);
+    expect(wrong.timeLeftMs).toBe(40_000);
+    // 换一题仍扣 5 秒
+    const skipped = skipMathQuestion(inject, touch, makeRng(7));
+    expect(skipped.timeLeftMs).toBe(40_000);
   });
 });

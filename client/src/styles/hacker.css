@@ -678,3 +678,190 @@
 .xp-hack-success .xp-hacker-h2 {
   font-size: 22px;
 }
+
+/* ============================================================
+   T-456 / ARCHITECTURE §22：黑客控制台 / 入侵程序 手机横屏与触屏适配
+   仅由 html.is-touch / html.is-mobile-landscape 命中；桌面端外观与行为不变。
+   ============================================================ */
+
+.is-touch .xp-hacker-overlay {
+  height: var(--xp-vh, 100vh);
+  max-height: var(--xp-vh, 100vh);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+
+.is-touch .xp-hacker-panel {
+  min-height: 0;
+  max-height: calc(var(--xp-vh, 100vh) - 16px);
+}
+
+.is-mobile-landscape .xp-hacker-overlay {
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  align-items: stretch;
+}
+
+.is-mobile-landscape .xp-hacker-panel {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: auto;
+}
+
+.is-mobile-landscape .xp-hacker-bar {
+  padding: 5px 8px;
+  gap: 4px 8px;
+}
+
+.is-mobile-landscape .xp-hacker-title {
+  font-size: 13px;
+}
+
+.is-touch .xp-hacker-target,
+.is-touch .xp-hacker-guide,
+.is-touch .xp-hacker-port-state,
+.is-touch .xp-hacker-fw-tag,
+.is-touch .xp-hacker-code-label,
+.is-touch .xp-hacker-math-type,
+.is-touch .xp-hacker-feedback,
+.is-touch .xp-hack-proc-meta,
+.is-touch .xp-hack-proc-status,
+.is-touch .xp-hack-seq-progress {
+  font-size: 12px;
+}
+
+.is-mobile-landscape .xp-hacker-guide {
+  padding: 3px 8px;
+  line-height: 1.4;
+}
+
+.is-touch .xp-hacker-body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.is-mobile-landscape .xp-hacker-body {
+  padding: 8px 10px 10px;
+}
+
+.is-mobile-landscape .xp-hacker-screen,
+.is-mobile-landscape .xp-hacker-stage {
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-hacker-h2 {
+  font-size: 17px;
+}
+
+.is-mobile-landscape .xp-hacker-line {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.is-mobile-landscape .xp-hacker-actions {
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.is-touch .xp-hacker-topbtns {
+  gap: 6px;
+}
+
+.is-mobile-landscape .xp-hacker-grid {
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 6px;
+}
+
+.is-touch .xp-hacker-port,
+.is-touch .xp-hacker-fw {
+  min-height: 54px;
+}
+
+.is-mobile-landscape .xp-hacker-port,
+.is-mobile-landscape .xp-hacker-fw {
+  padding: 4px 3px;
+}
+
+.is-touch .xp-hacker-port-num,
+.is-touch .xp-hacker-fw-src {
+  font-size: 13px;
+}
+
+.is-touch .xp-hacker-code {
+  padding: 6px 8px;
+}
+
+.is-touch .xp-hacker-code-value {
+  font-size: 26px;
+  letter-spacing: 4px;
+}
+
+.is-touch .xp-hacker-inject-form {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.is-touch .xp-hacker-input {
+  flex: 1 1 150px;
+  min-height: 40px;
+  font-size: 16px;
+}
+
+.is-mobile-landscape .xp-hacker-math-prompt {
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.is-touch .xp-hacker-math-actions {
+  gap: 6px;
+}
+
+/* 第 2 关（入侵程序）：进程 / 序列 / 数学题横屏紧凑 */
+
+.is-mobile-landscape .xp-hack-proc-grid {
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 6px;
+}
+
+.is-touch .xp-hack-proc {
+  min-height: 52px;
+  padding: 6px 8px;
+}
+
+.is-mobile-landscape .xp-hack-proc-name {
+  font-size: 13px;
+}
+
+.is-mobile-landscape .xp-hack-seq-slots {
+  gap: 6px;
+  padding: 8px 6px;
+}
+
+.is-mobile-landscape .xp-hack-seq-slot {
+  width: 38px;
+  height: 42px;
+  font-size: 18px;
+}
+
+.is-touch .xp-hack-keypad {
+  gap: 5px;
+}
+
+.is-touch .xp-hack-key {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.is-mobile-landscape .xp-hack-key {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+
+.is-mobile-landscape .xp-hack-success .xp-hacker-h2 {
+  font-size: 19px;
+}

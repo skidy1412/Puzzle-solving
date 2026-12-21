@@ -17,15 +17,20 @@ import { CHAPTER_03_ID, readCh3Thresholds } from "./chapter03";
 import { MAX_AGENT_INPUT_LENGTH, handleFreeInput, handleQuickAction } from "./engine";
 import { buildAgentChatPayload, requestAgentLlmReply } from "./llm";
 import {
-  BUBBLE_WIDTH,
   CAT_WIDTH,
+  TASKBAR_HEIGHT_FALLBACK,
+  ZERO_INSETS,
   clampAgentPosition,
-  computeBubblePosition,
-  computePanelPosition,
+  computeAgentLayout,
   defaultAgentPosition,
+  isKeyboardCompactViewport,
   readStoredAgentPosition,
+  resolveAgentViewport,
+  viewportsEqual,
   writeStoredAgentPosition,
   type AgentPosition,
+  type AgentViewportState,
+  type ViewportInsets,
   type ViewportSize,
 } from "./position";
 import {
@@ -63,25 +68,112 @@ interface ChatItem {
 let messageSeq = 0;
 
 const DRAG_THRESHOLD = 5;
+/** 触屏手指抖动更大：阈值略放大，避免轻点被误判为拖动。 */
+const DRAG_THRESHOLD_TOUCH = 8;
+/** 触屏拖动结束后抑制随后的 click（部分移动浏览器 click 略晚于 pointerup）。 */
+const TOUCH_CLICK_SUPPRESS_MS = 350;
+/** 输入框聚焦/失焦后补一次视口读取（部分浏览器 visualViewport 更新略滞后于键盘动画）。 */
+const VIEWPORT_SYNC_DELAY_MS = 320;
 const BUBBLE_HIDE_MS = 8000;
 const IDLE_CHECK_MS = 30_000;
 const MAX_UI_HISTORY = 80;
 /** LLM 调用失败后短暂冷却：避免未配置/不可达时每次自由输入都重复请求（浏览器网络日志也只有一个 503）。 */
 const LLM_RETRY_COOLDOWN_MS = 60_000;
 
-function readViewport(): ViewportSize {
-  if (typeof window === "undefined") return { width: 1280, height: 800 };
-  return { width: window.innerWidth, height: window.innerHeight };
+interface AgentViewportSnapshot {
+  viewport: AgentViewportState;
+  insets: ViewportInsets;
 }
 
-function useViewportSize(): ViewportSize {
-  const [size, setSize] = useState<ViewportSize>(readViewport);
-  useEffect(() => {
-    const onResize = (): void => setSize(readViewport());
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+function insetsEqual(a: ViewportInsets, b: ViewportInsets): boolean {
+  return a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
+}
+
+/** 用隐藏探针读取 CSS env(safe-area-inset-*) 的像素值（SSR/无 document 时返回 0）。 */
+function readSafeAreaInsets(): ViewportInsets {
+  if (typeof window === "undefined" || typeof document === "undefined" || !document.body) {
+    return ZERO_INSETS;
+  }
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.position = "fixed";
+  probe.style.left = "0";
+  probe.style.top = "0";
+  probe.style.width = "0";
+  probe.style.height = "0";
+  probe.style.visibility = "hidden";
+  probe.style.pointerEvents = "none";
+  probe.style.paddingTop = "env(safe-area-inset-top, 0px)";
+  probe.style.paddingRight = "env(safe-area-inset-right, 0px)";
+  probe.style.paddingBottom = "env(safe-area-inset-bottom, 0px)";
+  probe.style.paddingLeft = "env(safe-area-inset-left, 0px)";
+  document.body.appendChild(probe);
+  let computed: CSSStyleDeclaration | null = null;
+  try {
+    computed = window.getComputedStyle(probe);
+  } catch {
+    computed = null;
+  }
+  const parse = (value: string | undefined): number => {
+    const parsed = Number.parseFloat(value ?? "");
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  };
+  const insets: ViewportInsets = computed
+    ? {
+        top: parse(computed.paddingTop),
+        right: parse(computed.paddingRight),
+        bottom: parse(computed.paddingBottom),
+        left: parse(computed.paddingLeft),
+      }
+    : ZERO_INSETS;
+  probe.remove();
+  return insets;
+}
+
+function readViewportSnapshot(): AgentViewportSnapshot {
+  const win = typeof window === "undefined" ? null : window;
+  return { viewport: resolveAgentViewport(win), insets: readSafeAreaInsets() };
+}
+
+function useAgentViewport(): AgentViewportSnapshot & { refresh: () => void } {
+  const [snapshot, setSnapshot] = useState<AgentViewportSnapshot>(readViewportSnapshot);
+
+  const refresh = useCallback((): void => {
+    const next = readViewportSnapshot();
+    setSnapshot((prev) =>
+      viewportsEqual(prev.viewport, next.viewport) && insetsEqual(prev.insets, next.insets) ? prev : next,
+    );
   }, []);
-  return size;
+
+  useEffect(() => {
+    refresh();
+    if (typeof window === "undefined") return;
+    const win = window;
+    const vv = win.visualViewport;
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
+    const onResize = (): void => refresh();
+    const onOrientation = (): void => {
+      refresh();
+      if (settleTimer !== null) clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        settleTimer = null;
+        refresh();
+      }, VIEWPORT_SYNC_DELAY_MS);
+    };
+    win.addEventListener("resize", onResize);
+    win.addEventListener("orientationchange", onOrientation);
+    vv?.addEventListener("resize", onResize);
+    vv?.addEventListener("scroll", onResize);
+    return () => {
+      if (settleTimer !== null) clearTimeout(settleTimer);
+      win.removeEventListener("resize", onResize);
+      win.removeEventListener("orientationchange", onOrientation);
+      vv?.removeEventListener("resize", onResize);
+      vv?.removeEventListener("scroll", onResize);
+    };
+  }, [refresh]);
+
+  return { ...snapshot, refresh };
 }
 
 function getSessionStorage(): Storage | null {
@@ -92,10 +184,12 @@ function getSessionStorage(): Storage | null {
   }
 }
 
-function initialPosition(): AgentPosition {
-  const viewport = readViewport();
+function initialPosition(viewport: AgentViewportState, insets: ViewportInsets): AgentPosition {
+  const visible: ViewportSize = { width: viewport.width, height: viewport.height };
   const stored = readStoredAgentPosition(getSessionStorage());
-  return stored ? clampAgentPosition(stored.x, stored.y, viewport) : defaultAgentPosition(viewport);
+  return stored
+    ? clampAgentPosition(stored.x, stored.y, visible, insets)
+    : defaultAgentPosition(visible, TASKBAR_HEIGHT_FALLBACK, insets);
 }
 
 /** 当前章节 id：chapterId 或当前内容 id 任一为 chapter-02 / chapter-03 即视为对应章节。 */
@@ -152,6 +246,7 @@ const walkthroughStoreDeps: WalkthroughDeps = {
 /** 点击事件里的坐标/布局小工具：开始拖动时记录起点。 */
 interface DragState {
   pointerId: number;
+  pointerType: string;
   startX: number;
   startY: number;
   originX: number;
@@ -184,14 +279,14 @@ export function BlackCatAgent(): ReactElement | null {
     () => toAgentProgress(chapterId, chapter, allChapters),
     [chapterId, chapter, allChapters],
   );
-  const viewport = useViewportSize();
+  const { viewport, insets, refresh: refreshViewport } = useAgentViewport();
 
   const activeRef = useRef(active);
   activeRef.current = active;
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
 
-  const [position, setPosition] = useState<AgentPosition>(initialPosition);
+  const [position, setPosition] = useState<AgentPosition>(() => initialPosition(viewport, insets));
   const positionRef = useRef(position);
   positionRef.current = position;
 
@@ -209,6 +304,8 @@ export function BlackCatAgent(): ReactElement | null {
   const listRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const justDraggedRef = useRef(false);
+  const dragSuppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewportSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionGenerationRef = useRef(getAgentSessionGeneration());
 
   const clearBubbleTimer = useCallback((): void => {
@@ -290,13 +387,16 @@ export function BlackCatAgent(): ReactElement | null {
     return () => clearInterval(timer);
   }, [applyProactive, ch3Thresholds]);
 
-  // 视口变化时把猫夹回屏幕内
+  // 视口变化时把猫夹回屏幕内（桌面端保持既有行为；触屏下仅在渲染层夹取，
+  // 避免虚拟键盘弹出/收起或横竖屏切换把持久位置永久挪走）
   useEffect(() => {
+    if (viewport.touch) return;
+    const full: ViewportSize = { width: viewport.fullWidth, height: viewport.fullHeight };
     setPosition((prev) => {
-      const next = clampAgentPosition(prev.x, prev.y, viewport);
+      const next = clampAgentPosition(prev.x, prev.y, full, insets);
       return next.x === prev.x && next.y === prev.y ? prev : next;
     });
-  }, [viewport]);
+  }, [viewport.touch, viewport.fullWidth, viewport.fullHeight, insets]);
 
   // 卸载清理
   useEffect(() => {
@@ -304,14 +404,32 @@ export function BlackCatAgent(): ReactElement | null {
     return () => {
       mountedRef.current = false;
       clearBubbleTimer();
+      if (dragSuppressTimerRef.current !== null) {
+        clearTimeout(dragSuppressTimerRef.current);
+        dragSuppressTimerRef.current = null;
+      }
+      if (viewportSyncTimerRef.current !== null) {
+        clearTimeout(viewportSyncTimerRef.current);
+        viewportSyncTimerRef.current = null;
+      }
     };
   }, [clearBubbleTimer]);
 
-  // 面板内消息自动滚到底部
+  /** 输入框聚焦/失焦时补读视口：键盘动画结束后再校准一次，避免面板停在错位。 */
+  const scheduleViewportRefresh = useCallback((): void => {
+    refreshViewport();
+    if (viewportSyncTimerRef.current !== null) clearTimeout(viewportSyncTimerRef.current);
+    viewportSyncTimerRef.current = setTimeout(() => {
+      viewportSyncTimerRef.current = null;
+      refreshViewport();
+    }, VIEWPORT_SYNC_DELAY_MS);
+  }, [refreshViewport]);
+
+  // 面板内消息自动滚到底部（视口变矮/键盘弹出时也保持最新消息可见）
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [history, busy, open]);
+  }, [history, busy, open, viewport.height]);
 
   const openPanel = useCallback((): void => {
     noteAgentActivity();
@@ -461,14 +579,23 @@ export function BlackCatAgent(): ReactElement | null {
     [appendItems, hints, input, newsTotal],
   );
 
+  // 当前可见视口内的猫/面板/气泡布局（键盘弹出时视口高度变小，自动重新夹取）
+  const layout = computeAgentLayout(position, viewport, insets);
+  const fixedOffsetStyle = { offsetLeft: viewport.offsetLeft, offsetTop: viewport.offsetTop };
+
+  const dragThresholdFor = (pointerType: string): number =>
+    pointerType === "mouse" ? DRAG_THRESHOLD : DRAG_THRESHOLD_TOUCH;
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>): void => {
     if (event.button !== 0) return;
     dragRef.current = {
       pointerId: event.pointerId,
+      pointerType: event.pointerType || "mouse",
       startX: event.clientX,
       startY: event.clientY,
-      originX: positionRef.current.x,
-      originY: positionRef.current.y,
+      // 以当前可见位置上显示的猫为拖动起点（键盘弹出时猫可能被临时夹到上方）
+      originX: layout.cat.x,
+      originY: layout.cat.y,
       moved: false,
     };
     try {
@@ -483,9 +610,10 @@ export function BlackCatAgent(): ReactElement | null {
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!drag.moved && Math.hypot(dx, dy) < dragThresholdFor(drag.pointerType)) return;
     drag.moved = true;
-    const next = clampAgentPosition(drag.originX + dx, drag.originY + dy, readViewport());
+    const visible: ViewportSize = { width: viewport.width, height: viewport.height };
+    const next = clampAgentPosition(drag.originX + dx, drag.originY + dy, visible, insets);
     positionRef.current = next;
     setPosition(next);
   };
@@ -500,11 +628,17 @@ export function BlackCatAgent(): ReactElement | null {
       // ignore
     }
     if (drag.moved) {
-      // 拖动结束不触发展开：短暂抑制随后的 click
+      // 拖动结束不触发展开：短暂抑制随后的 click（触屏下 click 可能略晚于 pointerup）
       justDraggedRef.current = true;
-      window.setTimeout(() => {
+      if (dragSuppressTimerRef.current !== null) {
+        clearTimeout(dragSuppressTimerRef.current);
+        dragSuppressTimerRef.current = null;
+      }
+      const suppressMs = drag.pointerType === "touch" ? TOUCH_CLICK_SUPPRESS_MS : 0;
+      dragSuppressTimerRef.current = setTimeout(() => {
+        dragSuppressTimerRef.current = null;
         justDraggedRef.current = false;
-      }, 0);
+      }, suppressMs);
       writeStoredAgentPosition(getSessionStorage(), positionRef.current);
       if (!cancelled) noteAgentActivity();
     }
@@ -513,6 +647,10 @@ export function BlackCatAgent(): ReactElement | null {
   const handleCatClick = (): void => {
     if (justDraggedRef.current) {
       justDraggedRef.current = false;
+      if (dragSuppressTimerRef.current !== null) {
+        clearTimeout(dragSuppressTimerRef.current);
+        dragSuppressTimerRef.current = null;
+      }
       return;
     }
     openPanel();
@@ -520,8 +658,18 @@ export function BlackCatAgent(): ReactElement | null {
 
   if (!active) return null;
 
-  const panelPos = computePanelPosition(position, viewport);
-  const bubblePos = computeBubblePosition(position, viewport);
+  const panelStyle = {
+    left: layout.panel.x + fixedOffsetStyle.offsetLeft,
+    top: layout.panel.y + fixedOffsetStyle.offsetTop,
+    width: layout.panel.width,
+    height: layout.panel.height,
+  };
+  const bubbleStyle = {
+    left: layout.bubble.x + fixedOffsetStyle.offsetLeft,
+    top: layout.bubble.y + fixedOffsetStyle.offsetTop,
+    width: layout.bubble.width,
+    maxHeight: layout.bubble.height,
+  };
 
   return (
     <>
@@ -529,7 +677,7 @@ export function BlackCatAgent(): ReactElement | null {
         <button
           type="button"
           className="xp-agent-bubble"
-          style={{ left: bubblePos.x, top: bubblePos.y, width: BUBBLE_WIDTH }}
+          style={bubbleStyle}
           onClick={openPanel}
           aria-label="小黑猫的提示，点击展开对话"
         >
@@ -540,7 +688,10 @@ export function BlackCatAgent(): ReactElement | null {
       <button
         type="button"
         className={`xp-agent-cat${open ? " is-open" : ""}`}
-        style={{ left: position.x, top: position.y }}
+        style={{
+          left: layout.cat.x + fixedOffsetStyle.offsetLeft,
+          top: layout.cat.y + fixedOffsetStyle.offsetTop,
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={(event) => endDrag(event, false)}
@@ -558,8 +709,8 @@ export function BlackCatAgent(): ReactElement | null {
 
       {open && (
         <section
-          className="xp-agent-panel"
-          style={{ left: panelPos.x, top: panelPos.y }}
+          className={`xp-agent-panel${isKeyboardCompactViewport(viewport) ? " is-keyboard-compact" : ""}`}
+          style={panelStyle}
           role="dialog"
           aria-label="小黑猫对话"
         >
@@ -634,6 +785,8 @@ export function BlackCatAgent(): ReactElement | null {
               type="text"
               value={input}
               onChange={(event) => setInput(event.target.value.slice(0, MAX_AGENT_INPUT_LENGTH))}
+              onFocus={scheduleViewportRefresh}
+              onBlur={scheduleViewportRefresh}
               placeholder="和小黑猫说点什么…"
               aria-label="和小黑猫说点什么"
               maxLength={MAX_AGENT_INPUT_LENGTH}
